@@ -1,0 +1,6 @@
+{
+  "name": "ParkMitra Admin Portal",
+  "description": "Enterprise administration dashboard for ParkMitra to manage bookings, verify parking spots, and generate monthly revenue reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

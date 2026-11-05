@@ -1,0 +1,268 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Design Tokens & Theme System (ParkMitra Admin)
+   Calm, quiet operations system with teal (default) and amber palettes.
+   ========================================================================== */
+
+/* Universal Sidebar Tokens (Dark ink look in both light and dark themes) */
+:root {
+  --sidebar-bg: #0C0F12;
+  --sidebar-surface: #171C21;
+  --sidebar-surface-2: #171C21;
+  --sidebar-border: #20272D;
+  --sidebar-border-strong: #263039;
+  --sidebar-text: #F1F4F5;
+  --sidebar-text-muted: #9AA5AF;
+  --sidebar-text-subtle: #75808A;
+}
+
+/* ==========================================================================
+   Palette A: "teal" (Default)
+   ========================================================================== */
+
+/* Teal Light */
+:root,
+:root[data-palette="teal"] {
+  color-scheme: light;
+  --bg: #F4F5F5;
+  --surface: #FFFFFF;
+  --surface-2: #F8F9F9;
+  --border: #E3E6E8;
+  --border-strong: #CBD1D5;
+  --text: #14181B;
+  --text-muted: #566067;
+  --text-subtle: #6B7680;
+  --accent: #0F766E;
+  --on-accent: #FFFFFF;
+  --accent-hover: #115E59;
+  --accent-text: #0F766E;
+  --accent-subtle: rgba(15, 118, 110, 0.08);
+  --focus-ring: #0F766E;
+
+  /* Semantic Status (Light: soft tinted background ~8% + dark text) */
+  --status-success: #15803D;
+  --status-success-bg: rgba(21, 128, 61, 0.08);
+  --status-success-border: rgba(21, 128, 61, 0.22);
+
+  --status-warning: #A16207;
+  --status-warning-bg: rgba(161, 98, 7, 0.08);
+  --status-warning-border: rgba(161, 98, 7, 0.22);
+
+  --status-info: #1D4ED8;
+  --status-info-bg: rgba(29, 78, 216, 0.08);
+  --status-info-border: rgba(29, 78, 216, 0.22);
+
+  --status-danger: #B91C1C;
+  --status-danger-bg: rgba(185, 28, 28, 0.08);
+  --status-danger-border: rgba(185, 28, 28, 0.24);
+}
+
+/* Teal Dark */
+:root.dark,
+:root.dark[data-palette="teal"] {
+  color-scheme: dark;
+  --bg: #0E1114;
+  --surface: #151A1F;
+  --surface-2: #1C2228;
+  --border: #263039;
+  --border-strong: #34414C;
+  --text: #E8ECEF;
+  --text-muted: #9AA5AF;
+  --text-subtle: #75808A;
+  --accent: #14B8A6;
+  --on-accent: #04201C;
+  --accent-hover: #2DD4BF;
+  --accent-text: #5EEAD4;
+  --accent-subtle: rgba(20, 184, 166, 0.12);
+  --focus-ring: #5EEAD4;
+
+  /* Semantic Status (Dark: soft tinted background ~12% + bright text) */
+  --status-success: #4ADE80;
+  --status-success-bg: rgba(74, 222, 128, 0.12);
+  --status-success-border: rgba(74, 222, 128, 0.25);
+
+  --status-warning: #F5B83D;
+  --status-warning-bg: rgba(245, 184, 61, 0.12);
+  --status-warning-border: rgba(245, 184, 61, 0.25);
+
+  --status-info: #7DB8F7;
+  --status-info-bg: rgba(125, 184, 247, 0.12);
+  --status-info-border: rgba(125, 184, 247, 0.25);
+
+  --status-danger: #F87171;
+  --status-danger-bg: rgba(248, 113, 113, 0.12);
+  --status-danger-border: rgba(248, 113, 113, 0.25);
+}
+
+/* ==========================================================================
+   Palette B: "amber" (Alternative, switchable via data-palette)
+   ========================================================================== */
+
+/* Amber Light */
+:root[data-palette="amber"] {
+  color-scheme: light;
+  --bg: #F4F5F5;
+  --surface: #FFFFFF;
+  --surface-2: #F8F9F9;
+  --border: #E3E6E8;
+  --border-strong: #CBD1D5;
+  --text: #14181B;
+  --text-muted: #566067;
+  --text-subtle: #6B7680;
+  --accent: #B45309;
+  --on-accent: #FFFFFF;
+  --accent-hover: #92400E;
+  --accent-text: #92400E;
+  --accent-subtle: rgba(180, 83, 9, 0.08);
+  --focus-ring: #B45309;
+
+  --status-success: #15803D;
+  --status-success-bg: rgba(21, 128, 61, 0.08);
+  --status-success-border: rgba(21, 128, 61, 0.22);
+
+  --status-warning: #A16207;
+  --status-warning-bg: rgba(161, 98, 7, 0.08);
+  --status-warning-border: rgba(161, 98, 7, 0.22);
+
+  --status-info: #1D4ED8;
+  --status-info-bg: rgba(29, 78, 216, 0.08);
+  --status-info-border: rgba(29, 78, 216, 0.22);
+
+  --status-danger: #B91C1C;
+  --status-danger-bg: rgba(185, 28, 28, 0.08);
+  --status-danger-border: rgba(185, 28, 28, 0.24);
+}
+
+/* Amber Dark */
+:root.dark[data-palette="amber"] {
+  color-scheme: dark;
+  --bg: #0E1114;
+  --surface: #151A1F;
+  --surface-2: #1C2228;
+  --border: #263039;
+  --border-strong: #34414C;
+  --text: #E8ECEF;
+  --text-muted: #9AA5AF;
+  --text-subtle: #75808A;
+  --accent: #F2B33D;
+  --on-accent: #1A1203;
+  --accent-hover: #F7C566;
+  --accent-text: #F5C461;
+  --accent-subtle: rgba(242, 179, 61, 0.12);
+  --focus-ring: #F5C461;
+
+  --status-success: #4ADE80;
+  --status-success-bg: rgba(74, 222, 128, 0.12);
+  --status-success-border: rgba(74, 222, 128, 0.25);
+
+  --status-warning: #F5B83D;
+  --status-warning-bg: rgba(245, 184, 61, 0.12);
+  --status-warning-border: rgba(245, 184, 61, 0.25);
+
+  --status-info: #7DB8F7;
+  --status-info-bg: rgba(125, 184, 247, 0.12);
+  --status-info-border: rgba(125, 184, 247, 0.25);
+
+  --status-danger: #F87171;
+  --status-danger-bg: rgba(248, 113, 113, 0.12);
+  --status-danger-border: rgba(248, 113, 113, 0.25);
+}
+
+/* Base resets & typography */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+  }
+
+  .font-mono,
+  .tabular-nums {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Custom Scrollbars using Design Tokens */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-subtle);
+}
+
+/* Utilities for touch & animations */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Hide scrollbars for snap tabs on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ==========================================================================
+   Print Overrides (Mandatory White Background & Dark Text for A4)
+   ========================================================================== */
+@media print {
+  *,
+  *::before,
+  *::after {
+    background: transparent !important;
+    color: #14181B !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  html,
+  body {
+    background-color: #FFFFFF !important;
+    color: #14181B !important;
+    font-size: 11pt !important;
+  }
+
+  .print\:hidden,
+  aside,
+  header,
+  nav {
+    display: none !important;
+  }
+
+  .print\:block {
+    display: block !important;
+  }
+
+  @page {
+    margin: 1.5cm;
+    size: A4 portrait;
+  }
+}

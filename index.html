@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-palette="teal">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>ParkMitra Admin Portal | Smart Parking Operations & Revenue</title>
+    <meta name="description" content="All-in-one administration site for ParkMitra to manage user bookings, verify parking spots, and generate monthly revenue reports." />
+    <meta property="og:title" content="ParkMitra Admin Portal | Smart Parking Operations & Revenue" />
+    <meta property="og:description" content="All-in-one administration site for ParkMitra to manage user bookings, verify parking spots, and generate monthly revenue reports." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0E1114" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      (function() {
+        try {
+          var savedTheme = localStorage.getItem('parkmitra_theme') || 'system';
+          var isDark = savedTheme === 'dark' || (savedTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          var savedPalette = localStorage.getItem('parkmitra_palette') || 'teal';
+          if (savedPalette !== 'teal' && savedPalette !== 'amber') {
+            savedPalette = 'teal';
+          }
+          document.documentElement.setAttribute('data-palette', savedPalette);
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) {
+            metaTheme.setAttribute('content', isDark ? '#0E1114' : '#F4F5F5');
+          }
+        } catch(e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[var(--bg)] text-[var(--text)] antialiased selection:bg-[var(--accent-subtle)] selection:text-[var(--accent)] min-h-[100dvh]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
