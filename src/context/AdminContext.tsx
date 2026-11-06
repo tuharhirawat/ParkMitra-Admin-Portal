@@ -53,6 +53,7 @@ interface AdminContextType {
   // Navigation
   activeTab: AdminTab;
   setActiveTab: (tab: AdminTab, updateHistory?: 'push' | 'replace' | 'none') => void;
+  currentPath: string;
 
   // Responsive Navigation
   isMobileSidebarOpen: boolean;
@@ -152,6 +153,12 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const [activeTab, setActiveTabState] = useState<AdminTab>(getInitialTab);
+  const [currentPath, setCurrentPath] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      return window.location.pathname;
+    }
+    return '/overview';
+  });
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
@@ -357,6 +364,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setActiveTabState(tab);
       if (typeof window !== 'undefined') {
         const targetPath = ADMIN_ROUTES[tab];
+        setCurrentPath(targetPath);
         if (updateHistory === 'push' && window.location.pathname !== targetPath) {
           window.history.pushState({}, '', targetPath);
         } else if (updateHistory === 'replace' && window.location.pathname !== targetPath) {
@@ -367,38 +375,54 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     []
   );
 
+  // Synchronize route state when browser Back/Forward (popstate) occurs
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      setCurrentPath(path);
+      const tab = getTabFromPath(path);
+      if (tab) {
+        setActiveTabState(tab);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const checkRoleAccess = (role: AdminRole | null, tab: AdminTab): boolean => {
+    if (!role) return false;
+    if (role === 'super_admin') return true;
+
+    switch (tab) {
+      case 'overview':
+        return true;
+      case 'bookings':
+        return role === 'operations';
+      case 'spot-verification':
+        return role === 'field_officer';
+      case 'spots-directory':
+        return role === 'operations' || role === 'field_officer';
+      case 'users':
+        return role === 'operations';
+      case 'banners':
+        return role === 'operations';
+      case 'revenue-reports':
+        return role === 'finance';
+      case 'audit-logs':
+        return role === 'operations' || role === 'finance';
+      case 'settings':
+        return true;
+      case 'design':
+        return false;
+      default:
+        return false;
+    }
+  };
+
   // Role Access Checker
   const canAccessTab = useCallback(
     (tab: AdminTab): boolean => {
-      if (!currentUser || currentUser.role === null) return false;
-      const role = currentUser.role;
-      if (role === 'super_admin') return true;
-
-      switch (tab) {
-        case 'overview':
-          return true;
-        case 'bookings':
-          return role === 'operations';
-        case 'spot-verification':
-          return role === 'field_officer';
-        case 'spots-directory':
-          return role === 'operations' || role === 'field_officer';
-        case 'users':
-          return role === 'operations';
-        case 'banners':
-          return role === 'operations';
-        case 'revenue-reports':
-          return role === 'finance';
-        case 'audit-logs':
-          return role === 'operations' || role === 'finance';
-        case 'settings':
-          return true;
-        case 'design':
-          // Section 3: Design System is restricted to Super Admin ONLY
-          return false;
-        default:
-          return false;
-      }
+      return checkRoleAccess(currentUser?.role ?? null, tab);
     },
     [currentUser]
   );
@@ -420,7 +444,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setCurrentUser(updated);
 
     // Redirect to overview if current tab is not accessible under previewed role
-    if (!canAccessTab(activeTab)) {
+    if (!checkRoleAccess(newRole, activeTab)) {
       setActiveTab('overview');
     }
   };
@@ -442,6 +466,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await authService.logout();
     setCurrentUser(null);
     setIsAuthenticated(false);
+    setCurrentPath('/login');
     if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
       window.history.pushState({}, '', '/login');
     }
@@ -735,6 +760,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         activeTab,
         setActiveTab,
+        currentPath,
         isMobileSidebarOpen,
         setIsMobileSidebarOpen,
         isSidebarCollapsed,

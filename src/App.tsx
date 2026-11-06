@@ -15,10 +15,11 @@ import { BannersManager } from './components/BannersManager';
 import { DesignSystemShowcase } from './components/DesignSystemShowcase';
 import { LoginView } from './components/LoginView';
 import { UnauthorizedView } from './components/UnauthorizedView';
+import { NotFoundView } from './components/NotFoundView';
 import { NewBookingModal } from './components/NewBookingModal';
 import { DemoPaymentModal } from './components/DemoPaymentModal';
 import { AdminTab } from './types';
-import { getTabFromPath } from './utils/routes';
+import { getTabFromPath, isValidRoute } from './utils/routes';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 
 const AdminLayout: React.FC = () => {
@@ -27,7 +28,6 @@ const AdminLayout: React.FC = () => {
     setActiveTab,
     isSidebarCollapsed,
     currentUser,
-    canAccessTab,
   } = useAdmin();
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
   const shouldReduceMotion = useReducedMotion();
@@ -48,30 +48,6 @@ const AdminLayout: React.FC = () => {
     };
     document.title = titles[activeTab] || 'ParkMitra Admin Portal';
   }, [activeTab]);
-
-  // Sync route from URL pathname (e.g. /bookings, /spot-verification) and listen for browser Back/Forward (popstate)
-  useEffect(() => {
-    const checkRoute = () => {
-      const tabFromPath = getTabFromPath(window.location.pathname);
-
-      if (tabFromPath) {
-        if (canAccessTab(tabFromPath)) {
-          setActiveTab(tabFromPath, 'none');
-        } else {
-          setActiveTab('overview', 'replace');
-        }
-      } else if (window.location.pathname === '/' || window.location.pathname === '/login') {
-        setActiveTab('overview', 'replace');
-      } else {
-        // Unknown route -> fallback to overview
-        setActiveTab('overview', 'replace');
-      }
-    };
-
-    checkRoute();
-    window.addEventListener('popstate', checkRoute);
-    return () => window.removeEventListener('popstate', checkRoute);
-  }, [setActiveTab, canAccessTab]);
 
   const isSuperAdmin = currentUser?.role === 'super_admin';
 
@@ -166,27 +142,57 @@ const AdminLayout: React.FC = () => {
 };
 
 const RootRouter: React.FC = () => {
-  const { isAuthenticated, currentUser } = useAdmin();
+  const { isAuthenticated, currentUser, currentPath, canAccessTab } = useAdmin();
 
-  // 1. Unauthenticated -> Login View
+  // 1. Invalid route (URL does not match any existing Admin Portal route)
+  // Show 404 Not Found page without redirecting
+  if (!isValidRoute(currentPath)) {
+    return <NotFoundView pathname={currentPath} />;
+  }
+
+  // 2. /login route explicitly requested
+  if (currentPath === '/login') {
+    return <LoginView />;
+  }
+
+  // 3. Root '/' route: if unauthenticated -> /login; if authenticated with role -> /overview
+  if (currentPath === '/') {
+    if (!isAuthenticated) {
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({}, '', '/login');
+      }
+      return <LoginView />;
+    }
+    if (!currentUser || currentUser.role === null) {
+      return <UnauthorizedView />;
+    }
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({}, '', '/overview');
+    }
+    return <AdminLayout />;
+  }
+
+  // 4. Any other valid route: requires authentication
   if (!isAuthenticated) {
-    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+    if (typeof window !== 'undefined') {
       window.history.replaceState({}, '', '/login');
     }
     return <LoginView />;
   }
 
-  // 2. Session with role null -> Unauthorized View ("You don't have access to the admin portal")
+  // 5. Authenticated but user has role === null (no admin access)
   if (!currentUser || currentUser.role === null) {
     return <UnauthorizedView />;
   }
 
-  // 3. Authenticated Admin -> Portal Workspace
-  // If user was on /login or / (root), navigate to /overview
-  if (typeof window !== 'undefined' && (window.location.pathname === '/login' || window.location.pathname === '/')) {
-    window.history.replaceState({}, '', '/overview');
+  // 6. Valid route, but current user's role does not have access to it
+  // Show existing Unauthorized page without redirecting
+  const tabFromPath = getTabFromPath(currentPath);
+  if (tabFromPath && !canAccessTab(tabFromPath)) {
+    return <UnauthorizedView unauthorizedTab={tabFromPath} />;
   }
 
+  // 7. Authenticated Admin on authorized valid route -> Portal Workspace
   return <AdminLayout />;
 };
 

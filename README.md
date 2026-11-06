@@ -394,13 +394,25 @@ The portal is built mobile-first and guarantees zero horizontal scroll from 320p
 | **1024px – 1440px** | Laptops & Desktops | Full 280px collapsible sidebar | Complete data grid with column sorting & multi-filter toolbar | Full action buttons & detail inspectors |
 | **1440px – 2560px** | Monitors & Ultra-Wide | Full sidebar with centered content frame (`max-w-[1440px]`) | 4-column KPI cards grid, dual-column analytics charts | Generous desktop padding (32px) |
 
-### 7.1. Dev-Only Design System Showcase Route
-To inspect and verify all color tokens, typography hierarchy, button states, form inputs, badges, and skeletons in both palettes and both themes, visit:
-```
-http://localhost:3000/?view=design
-# or
-http://localhost:3000/#design
-```
+### 7.1. Clean Route URLs & 404 Not Found Handling
+
+The portal uses simple clean URLs with HTML5 History synchronization:
+- `/login` — Sign-in portal
+- `/overview` — Operations Overview & Live KPIs
+- `/bookings` — Vehicle Bookings Management
+- `/spot-verification` — Spot Verification Queue
+- `/spots-directory` — Parking Inventory Directory
+- `/users` — User & Driver Directory
+- `/banners` — Promotional Hero Banners
+- `/revenue-reports` — Revenue & Financial Statements
+- `/audit-logs` — Audit Trail & Security Logs
+- `/settings` — Platform Settings & Team Management
+- `/design` — Dev-Only Design System Audit (Super Admin only)
+
+**Route Resolution & Protection Rules**:
+1. **Invalid / Unknown URLs**: When an address does not match any valid route (e.g. `/unknown-page`, `/random/test`), a simple, token-compliant **404 Not Found** screen is rendered directly. The browser URL is preserved without redirecting to `/overview`.
+2. **Valid but Unauthorized URLs**: When a logged-in administrator visits a valid route that their role cannot access (e.g., a Field Officer accessing `/revenue-reports`), the existing **Unauthorized Page** is displayed while keeping the URL intact in the address bar.
+3. **Session with Role Null**: Users authenticated without an active administrative role continue to see the dedicated Access Restricted view.
 
 ---
 
@@ -411,4 +423,4 @@ Going forward, **this `README.md` must be updated on every subsequent change or 
 2. Whenever financial calculation formulas, commission models, or tax logic change, update Section 4.
 3. Whenever new test suites or modules are created, document them under Section 5.
 4. Whenever design tokens, palettes, or responsive breakpoints change, update Section 6 and Section 7.
-5. Ensure all code modifications pass `npx --yes tsx --test src/utils/revenue.test.ts` and `tsc --noEmit`.
+5. Ensure all code modifications pass `npm test` (`npx tsx --test src/utils/*.test.ts`, 10 tests) and `tsc --noEmit`.
