@@ -47,11 +47,12 @@ import {
   settingsService,
 } from '../services';
 import { computeBookingStatus } from '../services/bookingsService';
+import { ADMIN_ROUTES, getTabFromPath } from '../utils/routes';
 
 interface AdminContextType {
   // Navigation
   activeTab: AdminTab;
-  setActiveTab: (tab: AdminTab) => void;
+  setActiveTab: (tab: AdminTab, updateHistory?: 'push' | 'replace' | 'none') => void;
 
   // Responsive Navigation
   isMobileSidebarOpen: boolean;
@@ -144,23 +145,8 @@ const AdminContext = createContext<AdminContextType | undefined>(undefined);
 export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const getInitialTab = (): AdminTab => {
     if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      const tabParam = urlParams.get('tab');
-      if (
-        tabParam &&
-        [
-          'overview',
-          'bookings',
-          'spot-verification',
-          'spots-directory',
-          'users',
-          'revenue-reports',
-          'audit-logs',
-          'settings',
-        ].includes(tabParam)
-      ) {
-        return tabParam as AdminTab;
-      }
+      const tab = getTabFromPath(window.location.pathname);
+      if (tab) return tab;
     }
     return 'overview';
   };
@@ -365,20 +351,21 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [selectedSpotForReview, setSelectedSpotForReview] = useState<ParkingSpot | null>(null);
   const [selectedBookingForDetail, setSelectedBookingForDetail] = useState<Booking | null>(null);
 
-  // Sync activeTab to URL query parameters
-  const setActiveTab = (tab: AdminTab) => {
-    setActiveTabState(tab);
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      if (tab === 'overview') {
-        url.searchParams.delete('tab');
-      } else {
-        url.searchParams.set('tab', tab);
+  // Sync activeTab to clean URL pathname
+  const setActiveTab = useCallback(
+    (tab: AdminTab, updateHistory: 'push' | 'replace' | 'none' = 'push') => {
+      setActiveTabState(tab);
+      if (typeof window !== 'undefined') {
+        const targetPath = ADMIN_ROUTES[tab];
+        if (updateHistory === 'push' && window.location.pathname !== targetPath) {
+          window.history.pushState({}, '', targetPath);
+        } else if (updateHistory === 'replace' && window.location.pathname !== targetPath) {
+          window.history.replaceState({}, '', targetPath);
+        }
       }
-      url.searchParams.delete('view');
-      window.history.pushState({}, '', url.toString());
-    }
-  };
+    },
+    []
+  );
 
   // Role Access Checker
   const canAccessTab = useCallback(
@@ -443,6 +430,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const res = await authService.login(credentials);
     setCurrentUser(res.admin);
     setIsAuthenticated(true);
+    if (typeof window !== 'undefined') {
+      if (res.admin.role !== null) {
+        setActiveTab('overview', 'replace');
+      }
+    }
     return res;
   };
 
@@ -450,6 +442,9 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await authService.logout();
     setCurrentUser(null);
     setIsAuthenticated(false);
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      window.history.pushState({}, '', '/login');
+    }
   };
 
   // Audit Log helper

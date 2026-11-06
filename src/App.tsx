@@ -18,6 +18,7 @@ import { UnauthorizedView } from './components/UnauthorizedView';
 import { NewBookingModal } from './components/NewBookingModal';
 import { DemoPaymentModal } from './components/DemoPaymentModal';
 import { AdminTab } from './types';
+import { getTabFromPath } from './utils/routes';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 
 const AdminLayout: React.FC = () => {
@@ -48,30 +49,22 @@ const AdminLayout: React.FC = () => {
     document.title = titles[activeTab] || 'ParkMitra Admin Portal';
   }, [activeTab]);
 
-  // Sync route from URL search parameter (e.g. ?tab=bookings)
+  // Sync route from URL pathname (e.g. /bookings, /spot-verification) and listen for browser Back/Forward (popstate)
   useEffect(() => {
     const checkRoute = () => {
-      const searchParams = new URLSearchParams(window.location.search);
-      const tabParam = searchParams.get('tab') as AdminTab;
-      const validTabs: AdminTab[] = [
-        'overview',
-        'bookings',
-        'spot-verification',
-        'spots-directory',
-        'users',
-        'banners',
-        'revenue-reports',
-        'audit-logs',
-        'settings',
-        'design',
-      ];
+      const tabFromPath = getTabFromPath(window.location.pathname);
 
-      if (tabParam && validTabs.includes(tabParam)) {
-        if (canAccessTab(tabParam)) {
-          setActiveTab(tabParam);
+      if (tabFromPath) {
+        if (canAccessTab(tabFromPath)) {
+          setActiveTab(tabFromPath, 'none');
         } else {
-          setActiveTab('overview');
+          setActiveTab('overview', 'replace');
         }
+      } else if (window.location.pathname === '/' || window.location.pathname === '/login') {
+        setActiveTab('overview', 'replace');
+      } else {
+        // Unknown route -> fallback to overview
+        setActiveTab('overview', 'replace');
       }
     };
 
@@ -177,6 +170,9 @@ const RootRouter: React.FC = () => {
 
   // 1. Unauthenticated -> Login View
   if (!isAuthenticated) {
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      window.history.replaceState({}, '', '/login');
+    }
     return <LoginView />;
   }
 
@@ -185,7 +181,12 @@ const RootRouter: React.FC = () => {
     return <UnauthorizedView />;
   }
 
-  // 3. Session with an admin role -> Portal Workspace
+  // 3. Authenticated Admin -> Portal Workspace
+  // If user was on /login or / (root), navigate to /overview
+  if (typeof window !== 'undefined' && (window.location.pathname === '/login' || window.location.pathname === '/')) {
+    window.history.replaceState({}, '', '/overview');
+  }
+
   return <AdminLayout />;
 };
 
