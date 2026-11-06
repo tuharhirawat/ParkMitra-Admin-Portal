@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Car, Lock, Mail, ArrowRight, AlertCircle, Sparkles, KeyRound, ShieldCheck, UserX, RotateCcw } from 'lucide-react';
+import { Car, Lock, Mail, ArrowRight, AlertCircle, Sparkles, KeyRound, ShieldCheck, UserX } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 
 export const LoginView: React.FC = () => {
-  const { login, bootstrapStatus, resetBootstrapState } = useAdmin();
+  const { login } = useAdmin();
   const [email, setEmail] = useState('admin@parkmitra.in');
   const [password, setPassword] = useState('••••••••••••');
   const [error, setError] = useState<string | null>(null);
@@ -14,7 +14,7 @@ export const LoginView: React.FC = () => {
    * Endpoint: POST /admin/auth/login
    * Request: { email: string, password?: string }
    * Response: { admin: AdminUser }
-   * Cookie: Sets HttpOnly cookie "access_token"
+   * Cookie: Sets HttpOnly cookie "admin_access_token"
    * Access Model: Only existing ParkMitra users can sign in using ParkMitra credentials.
    */
   const handleLogin = async (e: React.FormEvent) => {
@@ -195,20 +195,6 @@ export const LoginView: React.FC = () => {
               Regular User
             </div>
             <div className="text-[10px] text-[var(--text-subtle)] truncate">Aarav Patel (No Admin)</div>
-          </button>
-        </div>
-
-        {/* Bootstrap State Simulation Button */}
-        <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between text-[11px] text-[var(--text-subtle)]">
-          <span>Bootstrap: {bootstrapStatus?.superAdminExists ? 'Claimed' : 'Unclaimed'}</span>
-          <button
-            type="button"
-            onClick={resetBootstrapState}
-            className="flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
-            title="Toggle between claimed and unclaimed Super Admin state for testing"
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>{bootstrapStatus?.superAdminExists ? 'Simulate Unclaimed' : 'Restore Seeded'}</span>
           </button>
         </div>
       </div>

@@ -141,6 +141,12 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
 
   const hasActiveFilters = cityFilter !== 'all' || vehicleFilter !== 'all';
 
+  const resetAllFilters = () => {
+    setCityFilter('all');
+    setVehicleFilter('all');
+    setSearchQuery('');
+  };
+
   // Initiate cancellation flow
   const handleStartCancel = (booking: Booking) => {
     setCancelTarget(booking);

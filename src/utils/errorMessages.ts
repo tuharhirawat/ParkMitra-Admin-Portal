@@ -58,6 +58,22 @@ export const ERROR_CODE_MAP: Record<string, FriendlyError> = {
     title: 'Authentication Required',
     message: 'Your administrative session has expired or is invalid. Please sign in again.',
   },
+  NOT_AN_ADMIN: {
+    title: 'Not an Administrator',
+    message: 'This ParkMitra account is valid but does not have administrative access assigned in the system.',
+  },
+  FORBIDDEN_ROLE: {
+    title: 'Insufficient Permissions',
+    message: 'Your assigned administrative role does not have permission to access or modify this resource.',
+  },
+  MANDATORY_ITEMS_PENDING: {
+    title: 'Mandatory Verification Incomplete',
+    message: 'All mandatory physical and document verification items must be verified before approving this parking space.',
+  },
+  ALREADY_PAID: {
+    title: 'Payout Already Disbursed',
+    message: 'This host payout batch or transaction has already been settled and disbursed.',
+  },
   FORBIDDEN: {
     title: 'Access Denied',
     message: 'You do not have administrative permission to perform this specific action.',

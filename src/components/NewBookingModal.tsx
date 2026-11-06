@@ -467,6 +467,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClos
         start: startISO,
         end: endISO,
         paymentMethod: 'demo',
+        paymentReference: payment.reference || `DEMO-${Date.now()}`,
       };
 
       const created = await createBooking(bookingReq);

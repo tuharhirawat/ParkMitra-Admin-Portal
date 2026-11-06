@@ -1,9 +1,9 @@
 import React from 'react';
-import { ShieldAlert, LogOut, ArrowLeft, Mail } from 'lucide-react';
+import { ShieldAlert, LogOut, Mail } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 
 export const UnauthorizedView: React.FC = () => {
-  const { currentUser, logout, bootstrapStatus } = useAdmin();
+  const { currentUser, logout } = useAdmin();
 
   return (
     <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-[var(--bg)] text-[var(--text)] transition-colors select-none">
@@ -44,7 +44,7 @@ export const UnauthorizedView: React.FC = () => {
             <span>Need Operator Access?</span>
           </div>
           <p>
-            Contact your Super Admin ({bootstrapStatus?.superAdminEmail || 'admin@parkmitra.in'}) to request an invitation as Operations Lead, Field Officer, or Finance associate.
+            Contact your Super Admin (admin@parkmitra.in) to request an invitation as Operations Lead, Field Officer, or Finance associate.
           </p>
         </div>
 

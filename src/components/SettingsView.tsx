@@ -334,7 +334,7 @@ export const SettingsView: React.FC = () => {
     }
   };
 
-  const getRoleBadge = (role: AdminRole) => {
+  const getRoleBadge = (role: AdminRole | null) => {
     switch (role) {
       case 'super_admin':
         return (
@@ -909,7 +909,7 @@ export const SettingsView: React.FC = () => {
                       <>
                         {/* Role Change Selector */}
                         <select
-                          value={member.role}
+                          value={member.role || ''}
                           onChange={(e) => handleRoleChange(member.id, e.target.value as AssignableAdminRole)}
                           className="text-xs bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] rounded-lg px-2.5 py-1.5 cursor-pointer font-medium focus:outline-none"
                         >

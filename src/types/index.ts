@@ -170,6 +170,7 @@ export interface Booking {
   totalAmount: number;
   paymentMethod: PaymentMethod;
   paymentStatus: 'paid' | 'refunded' | 'pending';
+  paymentReference?: string;
   status: BookingStatus;
   cancellationReason?: string;
   refundAmount?: number;

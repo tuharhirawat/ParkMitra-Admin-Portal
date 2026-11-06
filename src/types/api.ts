@@ -35,37 +35,20 @@ export interface ApiResponse<T = void> {
 // Authentication & Team Roles
 // ---------------------------------------------------------------------------
 
-export type AdminRole = 'super_admin' | 'operations' | 'field_officer' | 'finance' | 'unassigned';
+export type AdminRole = 'super_admin' | 'operations' | 'field_officer' | 'finance';
 export type AssignableAdminRole = 'operations' | 'field_officer' | 'finance';
 
 export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: AdminRole;
+  role: AdminRole | null;
   title: string;
   avatar?: string;
   phone?: string;
   status: 'active' | 'deactivated';
   lastLoginAt?: string;
   createdAt: string;
-}
-
-export interface BootstrapStatusResponse {
-  superAdminExists: boolean;
-  superAdminEmail?: string;
-  superAdminName?: string;
-}
-
-export interface ClaimSuperAdminRequest {
-  setupCode: string;
-}
-
-export interface ClaimSuperAdminResponse {
-  success: boolean;
-  admin: AdminUser;
-  token?: string;
-  message: string;
 }
 
 export interface AddAdminRequest {
@@ -363,6 +346,7 @@ export interface CreateBookingRequest {
   end: string;
   paymentMethod?: string;
   paymentChannel?: string;
+  paymentReference?: string;
 }
 
 export interface BannerUploadResponse {

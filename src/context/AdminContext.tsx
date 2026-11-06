@@ -21,8 +21,6 @@ import {
   CompanyDetails,
   InviteTeamMemberRequest,
   UpdateTeamMemberRequest,
-  BootstrapStatusResponse,
-  ClaimSuperAdminResponse,
   AddAdminRequest,
   CreateBookingRequest,
   VerificationItemState,
@@ -76,11 +74,6 @@ interface AdminContextType {
   login: (credentials: LoginRequest) => Promise<LoginResponse>;
   logout: () => Promise<void>;
   canAccessTab: (tab: AdminTab) => boolean;
-
-  // Bootstrap state & Super Admin Claim
-  bootstrapStatus: BootstrapStatusResponse | null;
-  claimSuperAdmin: (setupCode: string) => Promise<ClaimSuperAdminResponse>;
-  resetBootstrapState: () => void;
 
   // Core Data Collections
   spots: ParkingSpot[];
@@ -193,8 +186,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   });
 
-  const [bootstrapStatus, setBootstrapStatus] = useState<BootstrapStatusResponse | null>(null);
-
   // Initial session check
   useEffect(() => {
     authService.getSession().then((session) => {
@@ -282,13 +273,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     document.documentElement.setAttribute('data-palette', palette);
   }, [palette]);
-
-  // Initial Bootstrap check
-  useEffect(() => {
-    authService.getBootstrapStatus().then((status) => {
-      setBootstrapStatus(status);
-    });
-  }, []);
 
   // Persistent Collections State
   const [spots, setSpots] = useState<ParkingSpot[]>(() => {
@@ -399,13 +383,13 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Role Access Checker
   const canAccessTab = useCallback(
     (tab: AdminTab): boolean => {
-      if (!currentUser) return false;
+      if (!currentUser || currentUser.role === null) return false;
       const role = currentUser.role;
       if (role === 'super_admin') return true;
 
       switch (tab) {
         case 'overview':
-          return role !== 'unassigned';
+          return true;
         case 'bookings':
           return role === 'operations';
         case 'spot-verification':
@@ -421,9 +405,9 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         case 'audit-logs':
           return role === 'operations' || role === 'finance';
         case 'settings':
-          return role !== 'unassigned';
+          return true;
         case 'design':
-          // Section 3: Design System is restricted to Super Admin ONLY (super_admin already returned true above)
+          // Section 3: Design System is restricted to Super Admin ONLY
           return false;
         default:
           return false;
@@ -440,7 +424,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       operations: 'Lead Operations Manager',
       field_officer: 'Senior Field Compliance Inspector',
       finance: 'Financial Controller & Tax Lead',
-      unassigned: 'ParkMitra Member',
     };
     const updated: AdminUser = {
       ...currentUser,
@@ -460,8 +443,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const res = await authService.login(credentials);
     setCurrentUser(res.admin);
     setIsAuthenticated(true);
-    const status = await authService.getBootstrapStatus();
-    setBootstrapStatus(status);
     return res;
   };
 
@@ -469,27 +450,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await authService.logout();
     setCurrentUser(null);
     setIsAuthenticated(false);
-  };
-
-  const claimSuperAdmin = async (setupCode: string): Promise<ClaimSuperAdminResponse> => {
-    const res = await authService.claimSuperAdmin({ setupCode });
-    setCurrentUser(res.admin);
-    setTeamMembersState((prev) => [res.admin, ...prev.filter((m) => m.id !== res.admin.id)]);
-    const updatedStatus = await authService.getBootstrapStatus();
-    setBootstrapStatus(updatedStatus);
-    return res;
-  };
-
-  const resetBootstrapState = async () => {
-    const currentlyClaimed = bootstrapStatus?.superAdminExists ?? true;
-    authService.setBootstrapClaimed(!currentlyClaimed);
-    const newStatus = await authService.getBootstrapStatus();
-    setBootstrapStatus(newStatus);
-    const updatedTeam = await settingsService.getTeamMembers();
-    setTeamMembersState(updatedTeam);
-    if (!currentlyClaimed) {
-      setCurrentUser(INITIAL_TEAM[0]);
-    }
   };
 
   // Audit Log helper
@@ -761,7 +721,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setTeamMembersState(INITIAL_TEAM);
     setCurrentUser(INITIAL_TEAM[0]);
     setIsAuthenticated(true);
-    authService.setBootstrapClaimed(true);
 
     localStorage.removeItem('parkmitra_admin_spots');
     localStorage.removeItem('parkmitra_admin_bookings');
@@ -772,7 +731,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     localStorage.removeItem('parkmitra_admin_company_details');
     localStorage.removeItem('parkmitra_admin_team');
     localStorage.removeItem('parkmitra_admin_auth_user');
-    localStorage.removeItem('parkmitra_super_admin_claimed');
 
     addAuditLog('DATA_RESET', 'system', 'SYS', 'Reset database to demo seed state');
   };
@@ -798,9 +756,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         login,
         logout,
         canAccessTab,
-        bootstrapStatus,
-        claimSuperAdmin,
-        resetBootstrapState,
         spots,
         bookings,
         payouts,

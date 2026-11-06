@@ -14,7 +14,6 @@ import { SettingsView } from './components/SettingsView';
 import { BannersManager } from './components/BannersManager';
 import { DesignSystemShowcase } from './components/DesignSystemShowcase';
 import { LoginView } from './components/LoginView';
-import { ClaimSuperAdminView } from './components/ClaimSuperAdminView';
 import { UnauthorizedView } from './components/UnauthorizedView';
 import { NewBookingModal } from './components/NewBookingModal';
 import { DemoPaymentModal } from './components/DemoPaymentModal';
@@ -174,24 +173,19 @@ const AdminLayout: React.FC = () => {
 };
 
 const RootRouter: React.FC = () => {
-  const { isAuthenticated, currentUser, bootstrapStatus } = useAdmin();
+  const { isAuthenticated, currentUser } = useAdmin();
 
   // 1. Unauthenticated -> Login View
   if (!isAuthenticated) {
     return <LoginView />;
   }
 
-  // 2. Initial Bootstrap Check: Super Admin does not exist yet -> Claim Screen
-  if (bootstrapStatus && !bootstrapStatus.superAdminExists) {
-    return <ClaimSuperAdminView />;
-  }
-
-  // 3. User has no admin role in team roster -> Unauthorized Screen
-  if (currentUser && (currentUser.role === 'unassigned' || !['super_admin', 'operations', 'field_officer', 'finance'].includes(currentUser.role))) {
+  // 2. Session with role null -> Unauthorized View ("You don't have access to the admin portal")
+  if (!currentUser || currentUser.role === null) {
     return <UnauthorizedView />;
   }
 
-  // 4. Authenticated Admin -> Portal Workspace
+  // 3. Session with an admin role -> Portal Workspace
   return <AdminLayout />;
 };
 

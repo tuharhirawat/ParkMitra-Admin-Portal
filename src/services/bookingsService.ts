@@ -464,6 +464,7 @@ export const bookingsService = {
       totalAmount: financials.totalAmount,
       paymentMethod: 'demo',
       paymentStatus: 'paid',
+      paymentReference: req.paymentReference || `DEMO-${Date.now()}`,
       status: 'confirmed',
       createdAt: new Date().toISOString(),
     };

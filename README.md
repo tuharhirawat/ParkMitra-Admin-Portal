@@ -259,14 +259,18 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 
 ---
 
-### 3.10. Access Model & Bootstrap Flow (`LoginView.tsx`, `ClaimSuperAdminView.tsx`, `UnauthorizedView.tsx`)
+### 3.10. Access Model & Role-Based Access Control (`LoginView.tsx`, `UnauthorizedView.tsx`)
 - **No Signup Anywhere**: Eliminates all user registration / account creation from the admin portal. Only existing ParkMitra users can sign in using their ParkMitra account credentials.
-- **Initial Bootstrap Check (`authService.getBootstrapStatus`)**:
-  - `superAdminExists = false`: Directs the authenticated active user to a one-time **Set up Super Admin** screen. Claiming requires a one-time master setup code (`VITE_MOCK_SETUP_CODE`, default `PARKMITRA-ROOT-2026`) and confirmation by typing `CONFIRM`. Once claimed, the endpoint and UI permanently lock with `409 SUPER_ADMIN_ALREADY_ASSIGNED`.
-  - `superAdminExists = true` with admin role: Grants access to the operations portal.
-  - `superAdminExists = true` with no admin role: Shows a dedicated **You don't have access to the admin portal** unauthorized page with a Logout button.
+- **Database-Assigned Super Admin**: Super Admin is assigned directly in the database and never through the portal. No API endpoint can create, assign, change, transfer, or remove Super Admin root authority.
+- **Application Startup Flow (`GET /admin/auth/me`)**:
+  - **No Session (401)**: Directs user to the `/login` view.
+  - **Session with `role: null`**: Shows the dedicated **You don't have access to the admin portal** unauthorized page with a Logout button.
+  - **Session with an Active Role**: Grants immediate access to authorized sections of the operations console.
+- **Permanent Super Admin Protections**:
+  - In the team roster, the Super Admin row displays a lock icon and a **Permanent Root** badge with role changes and deletion permanently disabled.
+  - Super Admin never appears as an assignable role in the "Add Admin" or "Change Role" dialogs (only `operations`, `field_officer`, and `finance` are assignable).
+  - The Design System token audit tab under Management is restricted strictly to the Super Admin.
 - **Fixed Viewport Sidebar Layout**: The navigation sidebar is fixed to the viewport (`100dvh`) with internal scrolling for navigation items while the header and footer remain pinned. Main content scrolls independently with offset matching the sidebar width.
-- **Super-Admin-Only Design System**: Design System token audit tab moved under `Management` in the sidebar, restricted strictly to the Super Admin. All public URL shortcuts (`?view=design`, `#design`) have been removed.
 
 ---
 
