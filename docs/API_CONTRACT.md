@@ -68,7 +68,7 @@ The portal enforces strict server-side Role-Based Access Control (RBAC). Non-adm
 | **`/admin/dashboard`** | ✅ Full Access | ✅ Full Access | ✅ Full Access | ✅ Full Access | ❌ `403 NOT_AN_ADMIN` |
 | **`/admin/bookings`** (List, Details, New Booking) | ✅ Full Access | ✅ Full Access | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 NOT_AN_ADMIN` |
 | **`/admin/bookings/preview-reschedule`** & Cancel | ✅ Full Access | ✅ Full Access | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 NOT_AN_ADMIN` |
-| **`/admin/spots`** (Inventory, Live Toggle) | ✅ Full Access | ✅ Full Access | ✅ View Only | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 NOT_AN_ADMIN` |
+| **`/admin/spots`** (Inventory, Live Toggle, Create Space) | ✅ Full Access | ✅ Full Access | ✅ View Only (Cannot create) | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 NOT_AN_ADMIN` |
 | **`/admin/spots/:id/verify`** & Checklist | ✅ Full Access | ❌ `403 FORBIDDEN_ROLE` | ✅ Full Access | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 NOT_AN_ADMIN` |
 | **`/admin/users`** (Directory, Block/Unblock) | ✅ Full Access | ✅ Full Access | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 NOT_AN_ADMIN` |
 | **`/admin/banners`** (Campaigns, Upload, Order) | ✅ Full Access | ✅ Full Access | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 FORBIDDEN_ROLE` | ❌ `403 NOT_AN_ADMIN` |
@@ -924,9 +924,15 @@ Standardized Indian states, union territories, and district cities for company a
 ]
 ```
 
-**Response (`GET /admin/locations/states/KA/cities`):**
+**Response (`GET /admin/locations/states/:stateId/cities`):**
 ```json
-["Bengaluru", "Mysuru", "Hubballi", "Mangaluru", "Belagavi"]
+[
+  { "id": "bengaluru", "name": "Bengaluru" },
+  { "id": "mysuru", "name": "Mysuru" },
+  { "id": "hubballi", "name": "Hubballi" },
+  { "id": "mangaluru", "name": "Mangaluru" },
+  { "id": "belagavi", "name": "Belagavi" }
+]
 ```
 
 ---
@@ -1275,6 +1281,142 @@ Updates display order.
 
 ---
 
+### 7.8. `POST /admin/spots`
+Allows an authorized administrator (`superadmin`, `operations`) to register a new parking facility on behalf of an existing ParkMitra user. The spot is created in `pending` verification status (`isLive: false`), slots are generated canonically according to bay capacities, and the platform default commission rate is applied.
+
+**Headers:**
+`Content-Type: application/json`
+
+**Request Body:**
+```json
+{
+  "hostId": "USR-101",
+  "title": "Koramangala 5th Block Secure Covered Parking",
+  "description": "Gated basement parking with 24/7 security guard and EV fast charging points.",
+  "address": "128, 1st Cross, 5th Block, Koramangala",
+  "state": "Karnataka",
+  "city": "Bengaluru",
+  "cityId": "bengaluru",
+  "coordinates": {
+    "lat": 12.9352,
+    "lng": 77.6245
+  },
+  "capacity": {
+    "fourWheeler": 16,
+    "twoWheeler": 25,
+    "evCharging": 4
+  },
+  "hourlyRate": 60,
+  "dailyRate": 400,
+  "features": ["CCTV", "Covered", "Gated", "Guard", "Well-Lit", "24/7 Access"],
+  "photos": [
+    "https://storage.parkmitra.co.in/spots/SPT-BLR-01/cover.webp",
+    "https://storage.parkmitra.co.in/spots/SPT-BLR-01/entrance.webp"
+  ]
+}
+```
+
+**Response (201 Created):**
+```json
+{
+  "id": "SPT-BLR-03",
+  "title": "Koramangala 5th Block Secure Covered Parking",
+  "description": "Gated basement parking with 24/7 security guard and EV fast charging points.",
+  "hostId": "USR-101",
+  "hostName": "Arjun Sharma",
+  "hostPhone": "+91 98105 •••••",
+  "hostEmail": "arjun.sharma@example.com",
+  "address": "128, 1st Cross, 5th Block, Koramangala",
+  "city": "Bengaluru",
+  "cityId": "bengaluru",
+  "area": "128, 1st Cross, 5th Block, Koramangala",
+  "pincode": "560095",
+  "coordinates": {
+    "lat": 12.9352,
+    "lng": 77.6245
+  },
+  "timezone": "Asia/Kolkata",
+  "spotType": "covered",
+  "allowedVehicles": ["car", "bike"],
+  "capacity": {
+    "fourWheeler": 16,
+    "twoWheeler": 25,
+    "evCharging": 4
+  },
+  "occupiedSlots": {
+    "fourWheeler": 0,
+    "twoWheeler": 0,
+    "evCharging": 0
+  },
+  "hourlyRate": 60,
+  "dailyRate": 400,
+  "monthlyPassRate": 5400,
+  "commissionPercent": 15,
+  "features": ["CCTV", "Covered", "Gated", "Guard", "Well-Lit", "24/7 Access"],
+  "photos": [
+    "https://storage.parkmitra.co.in/spots/SPT-BLR-01/cover.webp",
+    "https://storage.parkmitra.co.in/spots/SPT-BLR-01/entrance.webp"
+  ],
+  "slots": [
+    { "id": "A-01", "name": "Bay A-01", "vehicleType": "car", "category": "regular" },
+    { "id": "A-16", "name": "Bay A-16", "vehicleType": "car", "category": "regular" },
+    { "id": "TW-01", "name": "Two-Wheeler TW-01", "vehicleType": "bike", "category": "regular" },
+    { "id": "TW-25", "name": "Two-Wheeler TW-25", "vehicleType": "bike", "category": "regular" },
+    { "id": "EV-01", "name": "EV Fast Bay EV-01", "vehicleType": "car", "category": "ev_charging" },
+    { "id": "EV-04", "name": "EV Fast Bay EV-04", "vehicleType": "car", "category": "ev_charging" }
+  ],
+  "verificationStatus": "pending",
+  "isLive": false,
+  "submittedAt": "2026-11-07T12:00:00Z",
+  "rating": 0,
+  "reviewCount": 0,
+  "totalBookingsCompleted": 0,
+  "totalEarningsINR": 0
+}
+```
+
+**Error Responses:**
+- `400 INVALID_INPUT`: Missing required fields, capacity out of range (total bays must be 1–500), hourly rate <= 0, daily rate < hourly rate, invalid coordinates, or invalid amenity values.
+- `403 FORBIDDEN_ROLE`: User is not a Super Admin or Operations personnel.
+- `403 ACCOUNT_BLOCKED`: The specified host account is blocked and cannot register parking spaces.
+- `404 USER_NOT_FOUND`: The selected `hostId` does not exist in ParkMitra.
+
+---
+
+### 7.9. `POST /admin/spots/upload-image`
+Uploads a parking facility photograph (JPG, PNG, or WebP up to 2MB). Returns the hosted image URL.
+
+**Request:** `multipart/form-data` with `file`
+
+**Response (200 OK):**
+```json
+{
+  "url": "https://storage.parkmitra.co.in/spots/SPT-TMP/img-17935500.webp"
+}
+```
+
+**Error Responses:**
+- `400 INVALID_FILE_TYPE`: Only JPG, PNG, or WebP images are permitted.
+- `413 FILE_TOO_LARGE`: Image file exceeds 2MB limit.
+
+---
+
+### 7.10. Parking Space Amenities Specification
+The ParkMitra platform recognizes a standardized canonical list of amenities verified during spot inspection:
+
+| Value | Display Label | Description |
+| :--- | :--- | :--- |
+| `"CCTV"` | CCTV | Continuous closed-circuit surveillance |
+| `"Covered"` | Covered | Overhead roof or basement shelter protecting vehicles from weather |
+| `"Gated"` | Gated | Controlled boundary access or automated boom barrier |
+| `"Guard"` | Guard | On-site security personnel / attendant present |
+| `"Well-Lit"` | Well-Lit | Night illumination throughout driveways and bays |
+| `"24/7 Access"` | 24/7 Access | Unrestricted entry and exit around the clock |
+
+Any amenity passed to `POST /admin/spots` must belong to this allowed set.
+
+---
+
 ## 8. Revenue & Settlements Endpoints
 
 ### 8.1. `GET /admin/revenue/stats`
@@ -1495,6 +1637,7 @@ The portal logs administrative actions across four target types (`spot`, `bookin
 | `SPOT_REJECTED` | `spot` | `Spot <title> status updated to rejected (Reason: <reason>)` |
 | `SPOT_VERIFICATION_STATUS` | `spot` | `Spot <title> status updated to <status> (Notes: <notes>)` |
 | `SPOT_VERIFICATION_ITEMS_UPDATED` | `spot` | `Updated <N> verification item state(s) for <title>` |
+| `SPOT_CREATED_BY_ADMIN` | `spot` | `Created parking space "<title>" for <host name> (<email>) with <N> amenities` |
 | `COMMISSION_UPDATED` | `spot` | `Commission updated to <commissionPercent>%` |
 | `SPOT_LIVE_TOGGLED` | `spot` | `Spot live status changed to: <true\|false>` |
 | `CHECKLIST_ITEM_ADDED` | `system` | `Added global checklist item "<label>"` |

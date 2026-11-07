@@ -8,6 +8,9 @@ import {
   Power,
   Search,
   ExternalLink,
+  Plus,
+  CheckCircle2,
+  X,
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { ParkingSpot } from '../types';
@@ -15,12 +18,26 @@ import { formatINR } from '../utils/revenue';
 import { SafeImage } from './common/SafeImage';
 import { EmptyState } from './common/EmptyState';
 import { ConfirmDialog } from './ConfirmDialog';
+import { AddParkingSpotModal } from './AddParkingSpotModal';
+import { AMENITIES } from '../constants/amenities';
 
 export const SpotsDirectory: React.FC = () => {
-  const { spots, toggleSpotLive, setSelectedSpotForReview, setActiveTab } = useAdmin();
+  const { spots, toggleSpotLive, setSelectedSpotForReview, setActiveTab, currentUser } = useAdmin();
   const [searchQuery, setSearchQuery] = useState('');
   const [cityFilter, setCityFilter] = useState('all');
   const [spotToToggle, setSpotToToggle] = useState<ParkingSpot | null>(null);
+  const [isAddSpotOpen, setIsAddSpotOpen] = useState(false);
+  const [toast, setToast] = useState<{ message: string; spot: ParkingSpot } | null>(null);
+
+  const canAddSpace = currentUser?.role === 'superadmin' || currentUser?.role === 'operations';
+
+  const handleSpotCreated = (newSpot: ParkingSpot) => {
+    setIsAddSpotOpen(false);
+    setToast({
+      message: `Parking space "${newSpot.title}" created successfully.`,
+      spot: newSpot,
+    });
+  };
 
   const filteredSpots = spots.filter((s) => {
     if (cityFilter !== 'all' && s.city !== cityFilter) return false;
@@ -47,12 +64,50 @@ export const SpotsDirectory: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Primary Semantic Page Heading */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)]">Parking Inventory</h1>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">Directory of all live, paused, and registered partner parking facilities</p>
         </div>
+        {canAddSpace && (
+          <button
+            onClick={() => setIsAddSpotOpen(true)}
+            className="min-h-[44px] px-4 py-2 bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)] font-semibold rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs shrink-0 touch-manipulation"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add parking space</span>
+          </button>
+        )}
       </div>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="flex items-center justify-between gap-3 bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] px-4 py-3 rounded-lg shadow-lg text-xs sm:text-sm">
+          <div className="flex items-center gap-2 min-w-0">
+            <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0" />
+            <span className="truncate">{toast.message}</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => {
+                setSelectedSpotForReview(toast.spot);
+                setActiveTab('spot-verification');
+                setToast(null);
+              }}
+              className="px-2.5 py-1 text-xs font-semibold rounded bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+            >
+              View in Spot Verification
+            </button>
+            <button
+              onClick={() => setToast(null)}
+              className="p-1 text-[var(--text-subtle)] hover:text-[var(--text)] rounded cursor-pointer"
+              aria-label="Dismiss toast"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Header and Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -128,6 +183,30 @@ export const SpotsDirectory: React.FC = () => {
                     {formatINR(spot.hourlyRate)}/hr
                   </span>
                 </div>
+              </div>
+
+              {/* Amenities */}
+              <div className="py-2 border-b border-[var(--border)]">
+                <span className="text-[10px] text-[var(--text-subtle)] block mb-1">AMENITIES:</span>
+                {spot.features && spot.features.length > 0 ? (
+                  <div className="flex flex-wrap gap-1">
+                    {spot.features.map((featureName) => {
+                      const amenity = AMENITIES.find((a) => a.value === featureName);
+                      const Icon = amenity?.icon;
+                      return (
+                        <span
+                          key={featureName}
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border)]"
+                        >
+                          {Icon && <Icon className="w-2.5 h-2.5 text-[var(--accent-text)]" />}
+                          <span>{featureName}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <span className="text-[10px] text-[var(--text-subtle)] italic">No amenities listed</span>
+                )}
               </div>
 
               <div className="flex items-center justify-between pt-1">
@@ -222,9 +301,30 @@ export const SpotsDirectory: React.FC = () => {
                           <div className="font-semibold text-[var(--text)] line-clamp-1">
                             {spot.title}
                           </div>
-                          <span className="font-mono text-[10px] text-[var(--text-subtle)] capitalize">
+                          <span className="font-mono text-[10px] text-[var(--text-subtle)] capitalize block">
                             {spot.id} · {spot.spotType.replace('_', ' ')}
                           </span>
+                          <div className="mt-1">
+                            {spot.features && spot.features.length > 0 ? (
+                              <div className="flex flex-wrap gap-1">
+                                {spot.features.map((featureName) => {
+                                  const amenity = AMENITIES.find((a) => a.value === featureName);
+                                  const Icon = amenity?.icon;
+                                  return (
+                                    <span
+                                      key={featureName}
+                                      className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border)]"
+                                    >
+                                      {Icon && <Icon className="w-2.5 h-2.5 text-[var(--accent-text)]" />}
+                                      <span>{featureName}</span>
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <span className="text-[10px] text-[var(--text-subtle)] italic">No amenities listed</span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -331,6 +431,15 @@ export const SpotsDirectory: React.FC = () => {
         confirmLabel={spotToToggle?.isLive ? 'Pause Facility' : 'Make Facility Live'}
         variant={spotToToggle?.isLive ? 'danger' : 'primary'}
       />
+
+      {/* Add Parking Space Modal */}
+      {isAddSpotOpen && (
+        <AddParkingSpotModal
+          isOpen={isAddSpotOpen}
+          onClose={() => setIsAddSpotOpen(false)}
+          onSuccess={handleSpotCreated}
+        />
+      )}
     </div>
   );
 };

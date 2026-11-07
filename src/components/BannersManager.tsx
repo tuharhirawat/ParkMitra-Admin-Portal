@@ -168,7 +168,7 @@ export const BannersManager: React.FC = () => {
           'BANNER_UPDATED',
           'system',
           updated.id,
-          `Banner "${updated.title}" updated by ${currentAdmin.name}.`
+          `Banner "${updated.title}" updated by ${currentAdmin?.fullName || currentAdmin?.name || 'Admin'}.`
         );
         showToast('Banner updated successfully.');
       } else {
@@ -186,7 +186,7 @@ export const BannersManager: React.FC = () => {
           'BANNER_CREATED',
           'system',
           created.id,
-          `Banner "${created.title}" created by ${currentAdmin.name}.`
+          `Banner "${created.title}" created by ${currentAdmin?.fullName || currentAdmin?.name || 'Admin'}.`
         );
         showToast('New banner added successfully.');
       }
@@ -231,7 +231,7 @@ export const BannersManager: React.FC = () => {
         updated.isActive ? 'BANNER_ACTIVATED' : 'BANNER_DEACTIVATED',
         'system',
         updated.id,
-        `Banner "${updated.title}" set to ${updated.isActive ? 'Active' : 'Hidden'} by ${currentAdmin.name}.`
+        `Banner "${updated.title}" set to ${updated.isActive ? 'Active' : 'Hidden'} by ${currentAdmin?.fullName || currentAdmin?.name || 'Admin'}.`
       );
       showToast(`Banner "${updated.title}" is now ${updated.isActive ? 'active' : 'hidden'}.`);
       setToggleVisibilityTarget(null);
@@ -250,7 +250,7 @@ export const BannersManager: React.FC = () => {
         'BANNER_DELETED',
         'system',
         deleteTarget.id,
-        `Banner "${deleteTarget.title}" deleted by ${currentAdmin.name}.`
+        `Banner "${deleteTarget.title}" deleted by ${currentAdmin?.fullName || currentAdmin?.name || 'Admin'}.`
       );
       showToast('Banner deleted successfully.');
       setDeleteTarget(null);

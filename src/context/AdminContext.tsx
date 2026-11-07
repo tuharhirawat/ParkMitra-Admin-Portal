@@ -23,6 +23,7 @@ import {
   UpdateTeamMemberRequest,
   AddAdminRequest,
   CreateBookingRequest,
+  CreateSpotRequest,
   VerificationItemState,
   CommissionHistoryRecord,
   ConfirmRescheduleRequest,
@@ -54,6 +55,7 @@ interface AdminContextType {
   activeTab: AdminTab;
   setActiveTab: (tab: AdminTab, updateHistory?: 'push' | 'replace' | 'none') => void;
   currentPath: string;
+  navigate: (path: string, replace?: boolean) => void;
 
   // Responsive Navigation
   isMobileSidebarOpen: boolean;
@@ -73,9 +75,11 @@ interface AdminContextType {
   setCurrentUser: (user: AdminUser | null) => void;
   switchRole: (role: AdminRole) => void;
   isAuthenticated: boolean;
+  authLoading: boolean;
   login: (credentials: LoginRequest) => Promise<LoginResponse>;
   logout: () => Promise<void>;
   canAccessTab: (tab: AdminTab) => boolean;
+  actualAdminRole: AdminRole | null;
 
   // Core Data Collections
   spots: ParkingSpot[];
@@ -102,6 +106,7 @@ interface AdminContextType {
     notes?: string,
     clarificationMessage?: string
   ) => Promise<void>;
+  createSpot: (req: CreateSpotRequest) => Promise<ParkingSpot>;
   toggleSpotLive: (spotId: string) => Promise<void>;
   updateSpotCommission: (spotId: string, commissionPercent: number) => Promise<void>;
 
@@ -135,10 +140,9 @@ interface AdminContextType {
   updateTeamMember: (id: string, data: UpdateTeamMemberRequest) => Promise<AdminUser>;
 
   // Global actions
-  resetToDefaults: () => void;
   addAuditLog: (action: string, targetType: AuditLog['targetType'], targetId: string, details: string) => Promise<void>;
   logAudit: (action: string, targetType: AuditLog['targetType'], targetId: string, details: string) => Promise<void>;
-  currentAdmin: AdminUser;
+  currentAdmin: AdminUser | null;
 }
 
 const AdminContext = createContext<AdminContextType | undefined>(undefined);
@@ -163,30 +167,36 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Auth state
-  const [currentUser, setCurrentUser] = useState<AdminUser | null>(() => {
-    try {
-      const raw = localStorage.getItem('parkmitra_admin_auth_user');
-      if (raw) return JSON.parse(raw);
-    } catch {}
-    return INITIAL_TEAM[0]; // Default logged-in admin (Kunal Verma, Super Admin)
-  });
-
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('parkmitra_admin_auth_user') !== null;
-    } catch {
-      return true;
-    }
-  });
+  const [currentUser, setCurrentUser] = useState<AdminUser | null>(null);
+  const [actualAdminRole, setActualAdminRole] = useState<AdminRole | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
 
   // Initial session check
   useEffect(() => {
-    authService.getSession().then((session) => {
-      if (session?.admin) {
-        setCurrentUser(session.admin);
-        setIsAuthenticated(true);
+    const initializeAuth = async () => {
+      try {
+        const session = await authService.getSession();
+
+        if (session?.admin) {
+          setCurrentUser(session.admin);
+          setActualAdminRole(session.admin.role);
+          setIsAuthenticated(true);
+        } else {
+          setCurrentUser(null);
+          setActualAdminRole(null);
+          setIsAuthenticated(false);
+        }
+      } catch {
+        setCurrentUser(null);
+        setActualAdminRole(null);
+        setIsAuthenticated(false);
+      } finally {
+        setAuthLoading(false);
       }
-    });
+    };
+
+    initializeAuth();
   }, []);
 
   // Theme state
@@ -272,7 +282,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const saved = localStorage.getItem('parkmitra_admin_spots');
       if (saved) return JSON.parse(saved);
-    } catch {}
+    } catch { }
     return INITIAL_SPOTS;
   });
 
@@ -280,7 +290,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const saved = localStorage.getItem('parkmitra_admin_bookings');
       if (saved) return JSON.parse(saved);
-    } catch {}
+    } catch { }
     return INITIAL_BOOKINGS;
   });
 
@@ -288,7 +298,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const saved = localStorage.getItem('parkmitra_admin_payouts');
       if (saved) return JSON.parse(saved);
-    } catch {}
+    } catch { }
     return INITIAL_PAYOUTS;
   });
 
@@ -296,7 +306,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const saved = localStorage.getItem('parkmitra_admin_audit');
       if (saved) return JSON.parse(saved);
-    } catch {}
+    } catch { }
     return INITIAL_AUDIT_LOGS;
   });
 
@@ -304,7 +314,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const saved = localStorage.getItem('parkmitra_admin_users');
       if (saved) return JSON.parse(saved);
-    } catch {}
+    } catch { }
     return INITIAL_USERS;
   });
 
@@ -312,7 +322,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const saved = localStorage.getItem('parkmitra_admin_pricing_settings');
       if (saved) return JSON.parse(saved);
-    } catch {}
+    } catch { }
     return DEFAULT_PRICING_SETTINGS;
   });
 
@@ -342,7 +352,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const saved = localStorage.getItem('parkmitra_admin_company_details');
       if (saved) return JSON.parse(saved);
-    } catch {}
+    } catch { }
+
     return INITIAL_COMPANY_DETAILS;
   });
 
@@ -350,8 +361,9 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const saved = localStorage.getItem('parkmitra_admin_team');
       if (saved) return JSON.parse(saved);
-    } catch {}
-    return INITIAL_TEAM;
+    } catch { }
+
+    return [];
   });
 
   // Selected entities for drawers / modals
@@ -389,29 +401,49 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const navigate = useCallback(
+    (path: string, replace = false) => {
+      setCurrentPath(path);
+
+      const tab = getTabFromPath(path);
+      if (tab) {
+        setActiveTabState(tab);
+      }
+
+      if (typeof window !== 'undefined') {
+        if (replace) {
+          window.history.replaceState({}, '', path);
+        } else {
+          window.history.pushState({}, '', path);
+        }
+      }
+    },
+    []
+  );
+
   const checkRoleAccess = (role: AdminRole | null, tab: AdminTab): boolean => {
     if (!role) return false;
-    if (role === 'super_admin') return true;
+    if (role === 'superadmin') return true;
 
     switch (tab) {
       case 'overview':
         return true;
       case 'bookings':
-        return role === 'operations';
+        return role === 'admin' || role === 'operations';
       case 'spot-verification':
-        return role === 'field_officer';
+        return role === 'admin' || role === 'operations' || role === 'fieldofficer';
       case 'spots-directory':
-        return role === 'operations' || role === 'field_officer';
+        return role === 'admin' || role === 'operations' || role === 'fieldofficer';
       case 'users':
-        return role === 'operations';
+        return role === 'admin' || role === 'operations';
       case 'banners':
-        return role === 'operations';
+        return role === 'admin' || role === 'operations';
       case 'revenue-reports':
-        return role === 'finance';
+        return role === 'admin' || role === 'finance';
       case 'audit-logs':
-        return role === 'operations' || role === 'finance';
+        return role === 'admin' || role === 'finance' || role === 'operations';
       case 'settings':
-        return true;
+        return false;
       case 'design':
         return false;
       default:
@@ -427,21 +459,20 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [currentUser]
   );
 
-  // Preview as role (for demo testing only; does NOT modify persistent stored roles)
+  // Preview as role (for demo testing only);
   const switchRole = (newRole: AdminRole) => {
-    if (!currentUser) return;
-    const titles: Record<AdminRole, string> = {
-      super_admin: 'Head of Operations & Technology',
-      operations: 'Lead Operations Manager',
-      field_officer: 'Senior Field Compliance Inspector',
-      finance: 'Financial Controller & Tax Lead',
-    };
-    const updated: AdminUser = {
-      ...currentUser,
-      role: newRole,
-      title: titles[newRole] || currentUser.title,
-    };
-    setCurrentUser(updated);
+    if (actualAdminRole !== 'superadmin' || !currentUser) {
+      return;
+    }
+
+    setCurrentUser((prev) =>
+      prev
+        ? {
+          ...prev,
+          role: newRole,
+        }
+        : prev
+    );
 
     // Redirect to overview if current tab is not accessible under previewed role
     if (!checkRoleAccess(newRole, activeTab)) {
@@ -452,24 +483,20 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Auth methods
   const login = async (credentials: LoginRequest): Promise<LoginResponse> => {
     const res = await authService.login(credentials);
+
     setCurrentUser(res.admin);
+    setActualAdminRole(res.admin.role);
     setIsAuthenticated(true);
-    if (typeof window !== 'undefined') {
-      if (res.admin.role !== null) {
-        setActiveTab('overview', 'replace');
-      }
-    }
+
     return res;
   };
 
   const logout = async (): Promise<void> => {
     await authService.logout();
+
     setCurrentUser(null);
+    setActualAdminRole(null);
     setIsAuthenticated(false);
-    setCurrentPath('/login');
-    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-      window.history.pushState({}, '', '/login');
-    }
   };
 
   // Audit Log helper
@@ -479,7 +506,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     targetId: string,
     details: string
   ): Promise<void> => {
-    const adminName = currentUser ? `${currentUser.name} (${currentUser.title})` : 'System Auto';
+    const adminName = currentUser ? `${currentUser.fullName}` : 'System Auto';
     const log = await auditService.addAuditLog({
       action,
       targetType,
@@ -507,7 +534,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     spotId: string,
     items: { itemId: string; state: VerificationItemState; remark?: string }[]
   ): Promise<ParkingSpot> => {
-    const adminName = currentUser ? currentUser.name : 'Inspector';
+    const adminName = currentUser ? currentUser.fullName : 'Inspector';
     const updated = await spotsService.updateSpotVerification(spotId, items, adminName);
     setSpots((prev) => prev.map((s) => (s.id === spotId ? updated : s)));
     if (selectedSpotForReview?.id === spotId) {
@@ -547,6 +574,16 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await addAuditLog('SPOT_VERIFICATION_STATUS', 'spot', spotId, `Status set to ${status}. Notes: ${notes || 'None'}`);
   };
 
+  const createSpot = async (req: CreateSpotRequest): Promise<ParkingSpot> => {
+    const adminName = currentUser ? `${currentUser.fullName}` : 'Admin';
+    const newSpot = await spotsService.createSpot(req, adminName);
+    setSpots((prev) => [newSpot, ...prev]);
+    // Refresh users list so host role changes and totalSpotsOwned are updated in state
+    const refreshed = await usersService.getUsers({ limit: 100 });
+    setUsers(refreshed.data);
+    return newSpot;
+  };
+
   const toggleSpotLive = async (spotId: string) => {
     const spot = spots.find((s) => s.id === spotId);
     if (!spot) return;
@@ -578,11 +615,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       prev.map((b) =>
         b.id === bookingId
           ? {
-              ...b,
-              status: 'cancelled',
-              cancellationReason: reason,
-              refundAmount: res.refundAmount,
-            }
+            ...b,
+            status: 'cancelled',
+            cancellationReason: reason,
+            refundAmount: res.refundAmount,
+          }
           : b
       )
     );
@@ -662,7 +699,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // User Handlers
   const updateUserStatus = async (id: string, status: UserAccountStatus, reason?: string): Promise<User> => {
-    const adminName = currentUser ? currentUser.name : 'Admin';
+    const adminName = currentUser ? currentUser.fullName : 'Admin';
     const updated = await usersService.updateUserStatus(id, status, reason, adminName);
     setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
     return updated;
@@ -670,7 +707,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Settings & Team Handlers
   const updatePricingSettings = async (newSettings: PricingSettings): Promise<PricingSettings> => {
-    const adminName = currentUser ? `${currentUser.name} (${currentUser.title})` : 'Super Admin';
+    const adminName = currentUser ? `${currentUser.fullName}` : 'Super Admin';
     const oldCommission = pricingSettings.defaultCommissionPercent;
     const saved = await settingsService.updatePricingSettings(newSettings, adminName);
     setPricingSettingsState(saved);
@@ -689,33 +726,33 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const updateCompanyDetails = async (details: CompanyDetails): Promise<CompanyDetails> => {
-    const adminName = currentUser ? currentUser.name : 'Admin';
+    const adminName = currentUser ? currentUser.fullName : 'Admin';
     const saved = await settingsService.updateCompanyDetails(details, adminName);
     setCompanyDetailsState(saved);
     return saved;
   };
 
   const addTeamMember = async (data: AddAdminRequest): Promise<AdminUser> => {
-    const adminName = currentUser ? currentUser.name : 'Admin';
+    const adminName = currentUser ? currentUser.fullName : 'Admin';
     const member = await settingsService.addTeamMember(data, adminName);
     setTeamMembersState((prev) => [...prev, member]);
     return member;
   };
 
   const updateTeamMemberRole = async (userId: string, role: AssignableAdminRole): Promise<AdminUser> => {
-    const adminName = currentUser ? currentUser.name : 'Admin';
+    const adminName = currentUser ? currentUser.fullName : 'Admin';
     const updated = await settingsService.updateTeamMemberRole(userId, { role }, adminName);
-    setTeamMembersState((prev) => prev.map((m) => (m.id === userId ? updated : m)));
-    if (currentUser?.id === userId) {
+    setTeamMembersState((prev) => prev.map((m) => (m.userId === userId ? updated : m)));
+    if (currentUser?.userId === userId) {
       setCurrentUser(updated);
     }
     return updated;
   };
 
   const removeTeamMember = async (userId: string): Promise<void> => {
-    const adminName = currentUser ? currentUser.name : 'Admin';
+    const adminName = currentUser ? currentUser.fullName : 'Admin';
     await settingsService.removeTeamMember(userId, adminName);
-    setTeamMembersState((prev) => prev.filter((m) => m.id !== userId));
+    setTeamMembersState((prev) => prev.filter((m) => m.userId !== userId));
   };
 
   // Compatibility aliases
@@ -723,36 +760,24 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return addTeamMember({ userId: data.email, role: data.role as AssignableAdminRole });
   };
 
-  const updateTeamMember = async (id: string, data: UpdateTeamMemberRequest): Promise<AdminUser> => {
+  const updateTeamMember = async (
+    id: string,
+    data: UpdateTeamMemberRequest
+  ): Promise<AdminUser> => {
     if (data.role) {
-      return updateTeamMemberRole(id, data.role as AssignableAdminRole);
+      return updateTeamMemberRole(
+        id,
+        data.role as AssignableAdminRole
+      );
     }
-    return teamMembers.find((m) => m.id === id) || INITIAL_TEAM[0];
-  };
 
-  const resetToDefaults = () => {
-    setSpots(INITIAL_SPOTS);
-    setBookings(INITIAL_BOOKINGS);
-    setPayouts(INITIAL_PAYOUTS);
-    setAuditLogs(INITIAL_AUDIT_LOGS);
-    setUsers(INITIAL_USERS);
-    setPricingSettingsState(DEFAULT_PRICING_SETTINGS);
-    setCompanyDetailsState(INITIAL_COMPANY_DETAILS);
-    setTeamMembersState(INITIAL_TEAM);
-    setCurrentUser(INITIAL_TEAM[0]);
-    setIsAuthenticated(true);
+    const member = teamMembers.find((m) => m.userId === id);
 
-    localStorage.removeItem('parkmitra_admin_spots');
-    localStorage.removeItem('parkmitra_admin_bookings');
-    localStorage.removeItem('parkmitra_admin_payouts');
-    localStorage.removeItem('parkmitra_admin_audit');
-    localStorage.removeItem('parkmitra_admin_users');
-    localStorage.removeItem('parkmitra_admin_pricing_settings');
-    localStorage.removeItem('parkmitra_admin_company_details');
-    localStorage.removeItem('parkmitra_admin_team');
-    localStorage.removeItem('parkmitra_admin_auth_user');
+    if (!member) {
+      throw new Error('Team member not found');
+    }
 
-    addAuditLog('DATA_RESET', 'system', 'SYS', 'Reset database to demo seed state');
+    return member;
   };
 
   return (
@@ -761,6 +786,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         activeTab,
         setActiveTab,
         currentPath,
+        navigate,
         isMobileSidebarOpen,
         setIsMobileSidebarOpen,
         isSidebarCollapsed,
@@ -772,8 +798,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setPalette,
         currentUser,
         setCurrentUser,
+        actualAdminRole,
         switchRole,
         isAuthenticated,
+        authLoading,
         login,
         logout,
         canAccessTab,
@@ -791,6 +819,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateSpotVerificationRecords,
         verifySpotDocument,
         verifySpot,
+        createSpot,
         toggleSpotLive,
         updateSpotCommission,
         selectedBookingForDetail,
@@ -814,10 +843,9 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         removeTeamMember,
         inviteTeamMember,
         updateTeamMember,
-        resetToDefaults,
         addAuditLog,
         logAudit: addAuditLog,
-        currentAdmin: currentUser || INITIAL_TEAM[0],
+        currentAdmin: currentUser,
       }}
     >
       {children}

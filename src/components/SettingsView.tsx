@@ -258,9 +258,9 @@ export const SettingsView: React.FC = () => {
   } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      name: currentUser?.name || 'Kunal Verma',
+      name: currentUser?.fullName || currentUser?.name || 'Kunal Verma',
       email: currentUser?.email || 'admin@parkmitra.in',
-      phone: currentUser?.phone || '+91 98765 00001',
+      phone: currentUser?.mobileNumber || currentUser?.phone || '+91 98765 00001',
     },
   });
 
@@ -336,11 +336,17 @@ export const SettingsView: React.FC = () => {
 
   const getRoleBadge = (role: AdminRole | null) => {
     switch (role) {
-      case 'super_admin':
+      case 'superadmin':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border-strong)]">
             <Lock className="w-3 h-3 text-[var(--accent-text)]" />
             <span>Super Admin</span>
+          </span>
+        );
+      case 'admin':
+        return (
+          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border)]">
+            Admin
           </span>
         );
       case 'operations':
@@ -349,7 +355,7 @@ export const SettingsView: React.FC = () => {
             Operations
           </span>
         );
-      case 'field_officer':
+      case 'fieldofficer':
         return (
           <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
             Field Officer
@@ -362,7 +368,11 @@ export const SettingsView: React.FC = () => {
           </span>
         );
       default:
-        return null;
+        return (
+          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)] capitalize">
+            {role || 'Staff'}
+          </span>
+        );
     }
   };
 
@@ -874,23 +884,25 @@ export const SettingsView: React.FC = () => {
           {/* Team Members List */}
           <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden shadow-xs">
             {teamMembers.map((member) => {
-              const isSuperAdmin = member.role === 'super_admin';
+              const memberId = member.userId || member.id || '';
+              const memberName = member.fullName || member.name || 'Admin';
+              const isSuperAdmin = member.role === 'superadmin' || (member.role as any) === 'super_admin';
 
               return (
                 <div
-                  key={member.id}
+                  key={memberId}
                   className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-2)] transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-[var(--surface-2)] border border-[var(--border-strong)] text-[var(--text)] font-bold flex items-center justify-center text-sm">
-                      {member.name.charAt(0)}
+                      {memberName.charAt(0)}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-[var(--text)]">{member.name}</span>
+                        <span className="font-semibold text-sm text-[var(--text)]">{memberName}</span>
                         {getRoleBadge(member.role)}
                       </div>
-                      <div className="text-xs text-[var(--text-muted)] mt-0.5">{member.title}</div>
+                      <div className="text-xs text-[var(--text-muted)] mt-0.5">{member.title || member.role}</div>
                       <div className="text-[11px] text-[var(--text-subtle)] font-mono">{member.email}</div>
                     </div>
                   </div>
@@ -910,19 +922,22 @@ export const SettingsView: React.FC = () => {
                         {/* Role Change Selector */}
                         <select
                           value={member.role || ''}
-                          onChange={(e) => handleRoleChange(member.id, e.target.value as AssignableAdminRole)}
+                          onChange={(e) => handleRoleChange(memberId, e.target.value as AssignableAdminRole)}
                           className="text-xs bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] rounded-lg px-2.5 py-1.5 cursor-pointer font-medium focus:outline-none"
                         >
+                          <option value="admin">Admin</option>
                           <option value="operations">Operations Lead</option>
-                          <option value="field_officer">Field Officer</option>
+                          <option value="fieldofficer">Field Officer</option>
                           <option value="finance">Finance Associate</option>
+                          <option value="moderator">Moderator</option>
+                          <option value="support">Support</option>
                         </select>
 
                         {/* Remove Admin Access button */}
                         <button
-                          onClick={() => setMemberToRemove({ id: member.id, name: member.name })}
+                          onClick={() => setMemberToRemove({ id: memberId, name: memberName })}
                           className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-500 hover:border-rose-500/30 hover:bg-rose-500/10 transition-colors cursor-pointer flex items-center gap-1"
-                          title={`Revoke admin privileges for ${member.name}`}
+                          title={`Revoke admin privileges for ${memberName}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Remove</span>
@@ -1131,7 +1146,7 @@ export const SettingsView: React.FC = () => {
                       </div>
                     ) : (
                       searchResults.map((u) => {
-                        const isAlreadyAdmin = teamMembers.some((m) => m.id === u.id || m.email.toLowerCase() === u.email.toLowerCase());
+                        const isAlreadyAdmin = teamMembers.some((m) => (m.userId || m.id) === u.id || m.email.toLowerCase() === u.email.toLowerCase());
                         const isSelected = selectedUser?.id === u.id;
 
                         return (
@@ -1190,11 +1205,14 @@ export const SettingsView: React.FC = () => {
                 <select
                   value={selectedRole}
                   onChange={(e) => setSelectedRole(e.target.value as AssignableAdminRole)}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] cursor-pointer"
                 >
+                  <option value="admin">Admin</option>
                   <option value="operations">Operations (Bookings, Reschedules, Banners)</option>
-                  <option value="field_officer">Field Officer (Spot Verification & KYC)</option>
+                  <option value="fieldofficer">Field Officer (Spot Verification & KYC)</option>
                   <option value="finance">Finance (Revenue, Payouts, Tax Invoices)</option>
+                  <option value="moderator">Moderator</option>
+                  <option value="support">Support</option>
                 </select>
                 <p className="text-[10px] text-[var(--text-subtle)]">
                   Note: Super Admin cannot be created or assigned. Root authority is singular and permanent.

@@ -137,7 +137,7 @@ export const AdminRescheduleDialog: React.FC<AdminRescheduleDialogProps> = ({
           'BOOKING_RESCHEDULED',
           'booking',
           booking.id,
-          `Rescheduled by ${currentAdmin.name}. New window: ${res.booking.startTime} to ${res.booking.endTime}. Reason: ${reason}`
+          `Rescheduled by ${currentAdmin?.fullName || currentAdmin?.name || 'Admin'}. New window: ${res.booking.startTime} to ${res.booking.endTime}. Reason: ${reason}`
         );
         onSuccess(res.booking);
       }

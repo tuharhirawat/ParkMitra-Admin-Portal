@@ -27,6 +27,7 @@ import { spotsService } from '../services';
 import { SafeImage } from './common/SafeImage';
 import { EmptyState } from './common/EmptyState';
 import { ConfirmDialog } from './ConfirmDialog';
+import { AMENITIES } from '../constants/amenities';
 
 export const SpotVerificationQueue: React.FC = () => {
   const {
@@ -132,7 +133,7 @@ export const SpotVerificationQueue: React.FC = () => {
   }, [searchMatchedSpots, activeTab]);
 
   const canManageChecklist =
-    currentUser?.role === 'super_admin' || currentUser?.role === 'operations';
+    currentUser?.role === 'superadmin' || currentUser?.role === 'operations' || currentUser?.role === 'admin';
 
   // Initialize review modal
   const handleOpenInspector = (spot: ParkingSpot) => {
@@ -187,7 +188,7 @@ export const SpotVerificationQueue: React.FC = () => {
           ...current,
           state,
           remark: remark !== undefined ? remark : current.remark,
-          verifiedBy: state === 'verified' ? (currentUser?.name || 'Admin') : current.verifiedBy,
+          verifiedBy: state === 'verified' ? (currentUser?.fullName || currentUser?.name || 'Admin') : current.verifiedBy,
           verifiedAt: state === 'verified' ? new Date().toISOString() : current.verifiedAt,
         },
       };
@@ -316,7 +317,7 @@ export const SpotVerificationQueue: React.FC = () => {
         category: newCategory.trim() || 'Site inspection',
         mandatory: newMandatory,
       },
-      currentUser?.name || 'Admin'
+      currentUser?.fullName || currentUser?.name || 'Admin'
     );
     setNewLabel('');
     setNewDesc('');
@@ -340,7 +341,7 @@ export const SpotVerificationQueue: React.FC = () => {
         description: editDesc.trim() || undefined,
         mandatory: editMandatory,
       },
-      currentUser?.name || 'Admin'
+      currentUser?.fullName || currentUser?.name || 'Admin'
     );
     setEditingItemId(null);
     await loadChecklist();
@@ -350,7 +351,7 @@ export const SpotVerificationQueue: React.FC = () => {
     await spotsService.updateChecklistItem(
       item.id,
       { active: !item.active },
-      currentUser?.name || 'Admin'
+      currentUser?.fullName || currentUser?.name || 'Admin'
     );
     await loadChecklist();
   };
@@ -364,7 +365,7 @@ export const SpotVerificationQueue: React.FC = () => {
     setChecklistItems(copy);
     await spotsService.reorderChecklist(
       copy.map((c) => c.id),
-      currentUser?.name || 'Admin'
+      currentUser?.fullName || currentUser?.name || 'Admin'
     );
     await loadChecklist();
   };
@@ -972,6 +973,34 @@ export const SpotVerificationQueue: React.FC = () => {
                           {selectedSpotForReview.capacity.evCharging} bays
                         </span>
                       </div>
+                    </div>
+
+                    {/* Amenities & Security Features */}
+                    <div className="pt-2 border-t border-[var(--border)]">
+                      <span className="text-[10px] text-[var(--text-subtle)] font-medium block mb-1.5">
+                        Amenities & Security Features
+                      </span>
+                      {selectedSpotForReview.features && selectedSpotForReview.features.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedSpotForReview.features.map((featureName) => {
+                            const amenity = AMENITIES.find((a) => a.value === featureName);
+                            const Icon = amenity?.icon;
+                            return (
+                              <span
+                                key={featureName}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--surface)] text-[var(--text)] border border-[var(--border)]"
+                              >
+                                {Icon && <Icon className="w-3.5 h-3.5 text-[var(--accent-text)]" />}
+                                <span>{featureName}</span>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-[var(--text-subtle)] italic">
+                          No amenities listed
+                        </span>
+                      )}
                     </div>
                   </div>
 

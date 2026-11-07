@@ -13,9 +13,14 @@ import {
   SpotVerificationSnapshot,
   AddChecklistItemRequest,
   UpdateChecklistItemRequest,
+  CreateSpotRequest,
+  VehicleType,
 } from '../types';
-import { INITIAL_SPOTS, INITIAL_BOOKINGS, DEFAULT_GLOBAL_CHECKLIST } from '../data/mockData';
+import { INITIAL_SPOTS, INITIAL_BOOKINGS, INITIAL_USERS, DEFAULT_GLOBAL_CHECKLIST } from '../data/mockData';
+import { INDIAN_STATES_AND_CITIES } from '../data/locations';
 import { auditService } from './auditService';
+import { processAndDownscaleImage } from './bannersService';
+import { generateSpotSlots, validateAmenityFeatures, SpotCapacity } from '../utils/spots';
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 
@@ -496,5 +501,181 @@ export const spotsService = {
     });
 
     return updatedSpot;
+  },
+
+  /**
+   * TODO(API): Replace with real call.
+   * Endpoint: POST /admin/spots/upload-image
+   * Request: multipart/form-data { image: File }
+   * Response: { url: string }
+   */
+  async uploadSpotImage(file: File): Promise<string> {
+    await delay(150);
+    // Reuse downscale utility to produce high-quality web-safe image data URL
+    return processAndDownscaleImage(file, 1200);
+  },
+
+  /**
+   * TODO(API): Replace with real call.
+   * Endpoint: POST /admin/spots
+   * Request: CreateSpotRequest
+   * Response: { success: true, data: ParkingSpot }
+   * Errors: USER_NOT_FOUND (404), ACCOUNT_BLOCKED (403), INVALID_INPUT (400), FORBIDDEN_ROLE (403)
+   * The server sets listing_status = "pending", available = true and generates slot rows in the same transaction.
+   * If the host's role is "driver", changes it to "both" (server sets the host flag).
+   */
+  async createSpot(req: CreateSpotRequest, adminName: string = 'Admin'): Promise<ParkingSpot> {
+    await delay(300);
+
+    // 1. Verify host exists and is not blocked
+    let usersList = INITIAL_USERS;
+    try {
+      const raw = localStorage.getItem('parkmitra_admin_users');
+      if (raw) usersList = JSON.parse(raw);
+    } catch {}
+
+    const hostIdx = usersList.findIndex((u) => u.id === req.hostUserId);
+    if (hostIdx === -1) {
+      const err: any = new Error('USER_NOT_FOUND: The requested host user was not found.');
+      err.status = 404;
+      err.code = 'USER_NOT_FOUND';
+      throw err;
+    }
+
+    const hostUser = usersList[hostIdx];
+    if (hostUser.status === 'blocked') {
+      const err: any = new Error('ACCOUNT_BLOCKED: Blocked users are prohibited from registering parking spaces.');
+      err.status = 403;
+      err.code = 'ACCOUNT_BLOCKED';
+      throw err;
+    }
+
+    // 2. Validate amenities against allowed constants
+    if (!validateAmenityFeatures(req.features)) {
+      const err: any = new Error('INVALID_INPUT: Feature values must match predefined allowed amenities without duplicates.');
+      err.status = 400;
+      err.code = 'INVALID_INPUT';
+      throw err;
+    }
+
+    // 3. Find city name from cityId
+    let resolvedCity = req.cityId;
+    for (const state of INDIAN_STATES_AND_CITIES) {
+      const foundCity = state.cities.find(
+        (c) => c.id.toLowerCase() === req.cityId.toLowerCase() || c.name.toLowerCase() === req.cityId.toLowerCase()
+      );
+      if (foundCity) {
+        resolvedCity = foundCity.name;
+        break;
+      }
+    }
+
+    // 4. Update host role if driver -> both
+    if (hostUser.role === 'driver') {
+      hostUser.role = 'both';
+    }
+    hostUser.totalSpotsOwned = (hostUser.totalSpotsOwned || 0) + 1;
+    usersList[hostIdx] = hostUser;
+    localStorage.setItem('parkmitra_admin_users', JSON.stringify(usersList));
+
+    // 5. Build capacities and slot records
+    const capacity: SpotCapacity = {
+      fourWheeler: req.capacity.car || 0,
+      twoWheeler: req.capacity.bike || 0,
+      evCharging: req.capacity.ev || 0,
+    };
+
+    const spotId = `SPT-${req.cityId.toUpperCase()}-${String(Date.now()).slice(-4)}`;
+    const slots = generateSpotSlots(spotId, capacity);
+
+    const allowedVehicles: VehicleType[] = [];
+    if (capacity.fourWheeler > 0) allowedVehicles.push('4_wheeler');
+    if (capacity.twoWheeler > 0) allowedVehicles.push('2_wheeler');
+    if (capacity.evCharging > 0) allowedVehicles.push('ev_charging');
+
+    // Platform default commission
+    let commissionPercent = 15;
+    try {
+      const pricingRaw = localStorage.getItem('parkmitra_admin_pricing_settings');
+      if (pricingRaw) {
+        const p = JSON.parse(pricingRaw);
+        if (typeof p.defaultCommissionPercent === 'number') {
+          commissionPercent = p.defaultCommissionPercent;
+        }
+      }
+    } catch {}
+
+    const newSpot: ParkingSpot = {
+      id: spotId,
+      title: req.title.trim(),
+      description: req.description?.trim(),
+      timezone: 'Asia/Kolkata',
+      hostId: hostUser.id,
+      hostName: hostUser.name,
+      hostPhone: hostUser.mobile,
+      hostEmail: hostUser.email,
+      address: req.address.trim(),
+      city: resolvedCity,
+      cityId: req.cityId,
+      area: req.address.split(',')[0]?.trim() || resolvedCity,
+      pincode: '560001',
+      coordinates: {
+        lat: req.latitude,
+        lng: req.longitude,
+      },
+      spotType: 'open_plot',
+      allowedVehicles,
+      capacity,
+      occupiedSlots: {
+        fourWheeler: 0,
+        twoWheeler: 0,
+        evCharging: 0,
+      },
+      hourlyRate: req.pricePerHour,
+      dailyRate: req.pricePerDay || req.pricePerHour * 7,
+      monthlyPassRate: (req.pricePerDay || req.pricePerHour * 7) * 22,
+      commissionPercent,
+      amenities: {
+        cctv: req.features.includes('CCTV'),
+        coveredRoof: req.features.includes('Covered'),
+        securityGuard: req.features.includes('Guard'),
+        boomBarrier: req.features.includes('Gated'),
+        evFastCharger: capacity.evCharging > 0,
+        open24x7: req.features.includes('24/7 Access'),
+        valetAvailable: false,
+      },
+      features: req.features,
+      slots,
+      photos: req.imageUrls.length > 0 ? req.imageUrls : ['/src/assets/images/spot_underground_basement_1793550063256.jpg'],
+      documents: [],
+      verificationStatus: 'pending',
+      verificationChecklist: {
+        ownershipProof: false,
+        clearAccessRoute: false,
+        securityMeasures: false,
+        photosMatchLocation: false,
+        pricingCompliant: false,
+      },
+      submittedAt: new Date().toISOString(),
+      isLive: false,
+      totalBookingsCompleted: 0,
+      totalEarningsINR: 0,
+      rating: 0,
+      reviewCount: 0,
+    };
+
+    const storedSpots = getStoredSpots();
+    saveSpots([newSpot, ...storedSpots]);
+
+    // Audit Log
+    await auditService.addAuditLog({
+      action: 'SPOT_CREATED_BY_ADMIN',
+      targetType: 'spot',
+      targetId: newSpot.id,
+      details: `Created parking space "${newSpot.title}" for ${hostUser.name} (${hostUser.email}) with ${req.features.length} amenities`,
+      adminName,
+    });
+
+    return newSpot;
   },
 };

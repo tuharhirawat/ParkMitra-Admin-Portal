@@ -35,20 +35,39 @@ export interface ApiResponse<T = void> {
 // Authentication & Team Roles
 // ---------------------------------------------------------------------------
 
-export type AdminRole = 'super_admin' | 'operations' | 'field_officer' | 'finance';
-export type AssignableAdminRole = 'operations' | 'field_officer' | 'finance';
+export type UserRole =
+  | 'user'
+  | 'host'
+  | 'superadmin'
+  | 'admin'
+  | 'finance'
+  | 'operations'
+  | 'fieldofficer'
+  | 'moderator'
+  | 'support';
+
+export type AssignableAdminRole = Exclude<
+  UserRole,
+  'user' | 'host' | 'superadmin'
+>;
+
+export type AdminRole = Exclude<
+  UserRole,
+  'user' | 'host'
+>;
 
 export interface AdminUser {
-  id: string;
-  name: string;
+  userId: string;
+  fullName: string;
   email: string;
-  role: AdminRole | null;
-  title: string;
-  avatar?: string;
+  mobileNumber: string | null;
+  role: AdminRole;
+  // Backward compatibility fields
+  id?: string;
+  name?: string;
+  title?: string;
   phone?: string;
-  status: 'active' | 'deactivated';
-  lastLoginAt?: string;
-  createdAt: string;
+  status?: 'active' | 'deactivated';
 }
 
 export interface AddAdminRequest {
@@ -62,10 +81,12 @@ export interface UpdateAdminRoleRequest {
 
 export interface LoginRequest {
   email: string;
-  password?: string;
+  password: string;
 }
 
 export interface LoginResponse {
+  success: boolean;
+  message: string;
   admin: AdminUser;
 }
 
@@ -85,7 +106,7 @@ export interface ChangePasswordRequest {
 // Users (Drivers & Hosts)
 // ---------------------------------------------------------------------------
 
-export type UserRole = 'driver' | 'host' | 'both';
+export type UserAccountRole = 'driver' | 'host' | 'both';
 export type UserAccountStatus = 'active' | 'blocked' | 'pending';
 
 export interface User {
@@ -93,7 +114,7 @@ export interface User {
   name: string;
   email: string;
   mobile: string;
-  role: UserRole;
+  role: UserAccountRole;
   city: string;
   status: UserAccountStatus;
   joinedDate: string;
@@ -111,7 +132,7 @@ export interface UsersQuery {
   page?: number;
   limit?: number;
   search?: string;
-  roles?: UserRole[];
+  roles?: UserAccountRole[];
   statuses?: UserAccountStatus[];
   cities?: string[];
   kyc?: 'any' | 'verified' | 'unverified';
@@ -123,7 +144,7 @@ export interface UsersQuery {
   sortBy?: 'name' | 'joinedDate' | 'totalBookings' | 'city' | 'status';
   sortOrder?: 'asc' | 'desc';
   // legacy backward compat
-  role?: UserRole | 'all';
+  role?: UserAccountRole | 'all';
   status?: UserAccountStatus | 'all';
   city?: string | 'all';
 }
@@ -269,13 +290,13 @@ export interface CompanyDetails {
 export interface InviteTeamMemberRequest {
   name: string;
   email: string;
-  role: AdminRole;
+  role: AssignableAdminRole;
   title: string;
 }
 
 export interface UpdateTeamMemberRequest {
   name?: string;
-  role?: AdminRole;
+  role?: AssignableAdminRole;
   title?: string;
   status?: 'active' | 'deactivated';
 }
@@ -353,4 +374,32 @@ export interface BannerUploadResponse {
   url: string;
 }
 
+export interface SpotImageUploadResponse {
+  url: string;
+}
 
+export interface SpotSlot {
+  slotId: string;
+  code: string;
+  category: 'car' | 'bike' | 'ev';
+}
+
+export interface CreateSpotRequest {
+  hostUserId: string;
+  title: string;
+  description?: string;
+  address: string;
+  cityId: string;
+  latitude: number;
+  longitude: number;
+  vehicleTypes: ('car' | 'bike')[];
+  capacity: {
+    car: number;
+    bike: number;
+    ev: number;
+  };
+  pricePerHour: number;
+  pricePerDay?: number;
+  features: string[];
+  imageUrls: string[];
+}

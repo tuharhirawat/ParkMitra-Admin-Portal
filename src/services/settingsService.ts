@@ -172,7 +172,7 @@ export const settingsService = {
   ): Promise<AdminUser> {
     await delay();
 
-    if ((data.role as any) === 'super_admin') {
+    if ((data.role as any) === 'superadmin' || (data.role as any) === 'super_admin') {
       const err: any = new Error(
         'SUPER_ADMIN_PROTECTED: Super Admin role cannot be created, assigned, or transferred.'
       );
@@ -182,7 +182,9 @@ export const settingsService = {
     }
 
     const team = await this.getTeamMembers();
-    const existing = team.find((m) => m.id === data.userId || m.email.toLowerCase() === data.userId.toLowerCase());
+    const existing = team.find(
+      (m) => (m.userId || m.id) === data.userId || m.email.toLowerCase() === data.userId.toLowerCase()
+    );
     if (existing) {
       throw new Error('This user is already an administrator in the team roster.');
     }
@@ -198,20 +200,25 @@ export const settingsService = {
     }
 
     const titles: Record<string, string> = {
+      admin: 'Administrator',
       operations: 'Operations Officer',
-      field_officer: 'Field Compliance Inspector',
+      fieldofficer: 'Field Compliance Inspector',
       finance: 'Finance & Accounts Associate',
+      moderator: 'Content Moderator',
+      support: 'Support Specialist',
     };
 
     const newMember: AdminUser = {
+      userId: user.id,
+      fullName: user.name,
+      email: user.email,
+      mobileNumber: user.mobile,
+      role: data.role,
       id: user.id,
       name: user.name,
-      email: user.email,
       phone: user.mobile,
-      role: data.role,
       title: titles[data.role] || 'Operations Lead',
       status: 'active',
-      createdAt: new Date().toISOString(),
     };
 
     const updated = [...team, newMember];
@@ -220,8 +227,8 @@ export const settingsService = {
     await auditService.addAuditLog({
       action: 'ADMIN_ADDED',
       targetType: 'system',
-      targetId: newMember.id,
-      details: `Admin added: ${newMember.name} (${newMember.email}) as ${newMember.role}`,
+      targetId: newMember.userId,
+      details: `Admin added: ${newMember.fullName} (${newMember.email}) as ${newMember.role}`,
       adminName,
     });
 
@@ -239,13 +246,13 @@ export const settingsService = {
   ): Promise<AdminUser> {
     await delay();
     const team = await this.getTeamMembers();
-    const idx = team.findIndex((m) => m.id === userId);
+    const idx = team.findIndex((m) => (m.userId || m.id) === userId);
     if (idx === -1) throw new Error('Team member not found.');
 
     const current = team[idx];
 
     // Enforce Super Admin permanence
-    if (current.role === 'super_admin') {
+    if (current.role === 'superadmin' || (current.role as any) === 'super_admin') {
       const err: any = new Error(
         'SUPER_ADMIN_PROTECTED: Super Admin role is permanent and cannot be modified, reassigned, or transferred.'
       );
@@ -254,7 +261,7 @@ export const settingsService = {
       throw err;
     }
 
-    if ((data.role as any) === 'super_admin') {
+    if ((data.role as any) === 'superadmin' || (data.role as any) === 'super_admin') {
       const err: any = new Error(
         'SUPER_ADMIN_PROTECTED: Cannot promote user to Super Admin. Platform only supports a single permanent Super Admin.'
       );
@@ -275,7 +282,7 @@ export const settingsService = {
       action: 'ADMIN_ROLE_CHANGED',
       targetType: 'system',
       targetId: userId,
-      details: `Role changed for ${updated.name} from ${oldRole} to ${updated.role}`,
+      details: `Role changed for ${updated.fullName || updated.name} from ${oldRole} to ${updated.role}`,
       adminName,
     });
 
@@ -292,11 +299,11 @@ export const settingsService = {
   ): Promise<{ success: boolean; message: string }> {
     await delay();
     const team = await this.getTeamMembers();
-    const member = team.find((m) => m.id === userId);
+    const member = team.find((m) => (m.userId || m.id) === userId);
     if (!member) throw new Error('Team member not found.');
 
     // Enforce Super Admin permanence
-    if (member.role === 'super_admin') {
+    if (member.role === 'superadmin' || (member.role as any) === 'super_admin') {
       const err: any = new Error(
         'SUPER_ADMIN_PROTECTED: Super Admin is permanent and cannot be removed, deactivated, or deleted.'
       );
@@ -305,17 +312,17 @@ export const settingsService = {
       throw err;
     }
 
-    const updated = team.filter((m) => m.id !== userId);
+    const updated = team.filter((m) => (m.userId || m.id) !== userId);
     localStorage.setItem(TEAM_KEY, JSON.stringify(updated));
 
     await auditService.addAuditLog({
       action: 'ADMIN_REMOVED',
       targetType: 'system',
       targetId: userId,
-      details: `Admin removed: ${member.name} (${member.email}) by ${adminName}`,
+      details: `Admin removed: ${member.fullName || member.name} (${member.email}) by ${adminName}`,
       adminName,
     });
 
-    return { success: true, message: `Admin access for ${member.name} removed successfully.` };
+    return { success: true, message: `Admin access for ${member.fullName || member.name} removed successfully.` };
   },
 };

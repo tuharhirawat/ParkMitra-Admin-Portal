@@ -6,7 +6,6 @@ import {
   Building2,
   TrendingUp,
   History,
-  RotateCcw,
   MapPin,
   Car,
   X,
@@ -19,7 +18,6 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { AdminTab } from '../types';
-import { ConfirmDialog } from './ConfirmDialog';
 
 export const Sidebar: React.FC = () => {
   const {
@@ -28,7 +26,6 @@ export const Sidebar: React.FC = () => {
     spots,
     bookings,
     users,
-    resetToDefaults,
     isMobileSidebarOpen,
     setIsMobileSidebarOpen,
     isSidebarCollapsed,
@@ -37,7 +34,6 @@ export const Sidebar: React.FC = () => {
     canAccessTab,
   } = useAdmin();
 
-  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
 
   // Close mobile drawer on Escape key
@@ -76,61 +72,61 @@ export const Sidebar: React.FC = () => {
     icon: typeof LayoutDashboard;
     badge: string | null;
   }[] = [
-    {
-      id: 'overview',
-      label: 'Overview',
-      icon: LayoutDashboard,
-      badge: null,
-    },
-    {
-      id: 'bookings',
-      label: 'User Bookings',
-      icon: CalendarCheck2,
-      badge: activeBookingsCount > 0 ? `${activeBookingsCount} active` : null,
-    },
-    {
-      id: 'spot-verification',
-      label: 'Spot Verification',
-      icon: ShieldCheck,
-      badge: pendingSpotsCount > 0 ? `${pendingSpotsCount} pending` : null,
-    },
-    {
-      id: 'spots-directory',
-      label: 'Parking Inventory',
-      icon: Building2,
-      badge: `${spots.length} spots`,
-    },
-    {
-      id: 'users',
-      label: 'User Directory',
-      icon: Users,
-      badge: `${users.length}`,
-    },
-    {
-      id: 'banners',
-      label: 'Banners',
-      icon: ImageIcon,
-      badge: null,
-    },
-    {
-      id: 'revenue-reports',
-      label: 'Revenue & Payouts',
-      icon: TrendingUp,
-      badge: null,
-    },
-    {
-      id: 'audit-logs',
-      label: 'Audit Trail',
-      icon: History,
-      badge: null,
-    },
-    {
-      id: 'settings',
-      label: 'Settings',
-      icon: Settings,
-      badge: null,
-    },
-  ];
+      {
+        id: 'overview',
+        label: 'Overview',
+        icon: LayoutDashboard,
+        badge: null,
+      },
+      {
+        id: 'bookings',
+        label: 'User Bookings',
+        icon: CalendarCheck2,
+        badge: activeBookingsCount > 0 ? `${activeBookingsCount} active` : null,
+      },
+      {
+        id: 'spot-verification',
+        label: 'Spot Verification',
+        icon: ShieldCheck,
+        badge: pendingSpotsCount > 0 ? `${pendingSpotsCount} pending` : null,
+      },
+      {
+        id: 'spots-directory',
+        label: 'Parking Inventory',
+        icon: Building2,
+        badge: `${spots.length} spots`,
+      },
+      {
+        id: 'users',
+        label: 'User Directory',
+        icon: Users,
+        badge: `${users.length}`,
+      },
+      {
+        id: 'banners',
+        label: 'Banners',
+        icon: ImageIcon,
+        badge: null,
+      },
+      {
+        id: 'revenue-reports',
+        label: 'Revenue & Payouts',
+        icon: TrendingUp,
+        badge: null,
+      },
+      {
+        id: 'audit-logs',
+        label: 'Audit Trail',
+        icon: History,
+        badge: null,
+      },
+      {
+        id: 'settings',
+        label: 'Settings',
+        icon: Settings,
+        badge: null,
+      },
+    ];
 
   // Management Nav Items (Super Admin Only)
   const managementNavItems: {
@@ -139,16 +135,16 @@ export const Sidebar: React.FC = () => {
     icon: typeof Palette;
     badge: string | null;
   }[] = [
-    {
-      id: 'design',
-      label: 'Design System',
-      icon: Palette,
-      badge: 'Audit',
-    },
-  ];
+      {
+        id: 'design',
+        label: 'Design System',
+        icon: Palette,
+        badge: 'Audit',
+      },
+    ];
 
   const visibleOperationsItems = operationsNavItems.filter((item) => canAccessTab(item.id));
-  const isSuperAdmin = currentUser?.role === 'super_admin';
+  const isSuperAdmin = currentUser?.role === 'superadmin';
   const visibleManagementItems = isSuperAdmin ? managementNavItems : [];
 
   const renderNavContent = (isMobile: boolean = false) => (
@@ -202,17 +198,6 @@ export const Sidebar: React.FC = () => {
         )}
       </div>
 
-      {/* 2. Hub Tag (Pinned / Non-scrolling) */}
-      {(!isSidebarCollapsed || isMobile) && (
-        <div className="px-4 py-2 bg-[var(--sidebar-bg)] border-b border-[var(--sidebar-border)] text-[11px] text-[var(--sidebar-text-muted)] flex items-center justify-between shrink-0">
-          <span className="flex items-center gap-1.5 truncate">
-            <MapPin className="w-3.5 h-3.5 text-[var(--sidebar-text-subtle)] shrink-0" />
-            <span className="truncate">5 Metro Hubs Active</span>
-          </span>
-          <span className="font-mono text-[var(--sidebar-text-subtle)] font-medium text-[10px]">IN</span>
-        </div>
-      )}
-
       {/* 3. Navigation Items (Only this section scrolls internally) */}
       <nav aria-label="Main" className="flex-1 px-2.5 py-3 space-y-4 overflow-y-auto min-h-0">
         {/* Operations Group */}
@@ -238,18 +223,18 @@ export const Sidebar: React.FC = () => {
                 aria-current={isActive ? 'page' : undefined}
                 className={`w-full flex items-center ${
                   showFull ? 'justify-between px-3' : 'justify-center px-0'
-                } min-h-[44px] rounded-lg text-xs font-medium transition-colors cursor-pointer group relative touch-manipulation ${
-                  isActive
+                  } min-h-[44px] rounded-lg text-xs font-medium transition-colors cursor-pointer group relative touch-manipulation ${
+                    isActive
                     ? 'bg-[var(--sidebar-surface-2)] text-[#F1F4F5] border-l-2 border-[var(--accent)] font-semibold'
                     : 'text-[var(--sidebar-text-muted)] hover:bg-[var(--sidebar-surface-2)] hover:text-white'
-                }`}
+                  }`}
                 title={!showFull ? item.label : undefined}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
                       isActive ? 'text-[var(--accent-text)]' : 'text-[var(--sidebar-text-subtle)] group-hover:text-white'
-                    }`}
+                      }`}
                   />
                   {showFull && <span className="truncate whitespace-nowrap">{item.label}</span>}
                 </div>
@@ -259,9 +244,9 @@ export const Sidebar: React.FC = () => {
                     <span
                       className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                         isActive
-                          ? 'bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] border border-[var(--sidebar-border-strong)]'
-                          : 'bg-[var(--sidebar-surface-2)] text-[var(--sidebar-text-muted)] border border-[var(--sidebar-border)]'
-                      }`}
+                        ? 'bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] border border-[var(--sidebar-border-strong)]'
+                        : 'bg-[var(--sidebar-surface-2)] text-[var(--sidebar-text-muted)] border border-[var(--sidebar-border)]'
+                        }`}
                     >
                       {item.badge}
                     </span>
@@ -304,18 +289,18 @@ export const Sidebar: React.FC = () => {
                   aria-current={isActive ? 'page' : undefined}
                   className={`w-full flex items-center ${
                     showFull ? 'justify-between px-3' : 'justify-center px-0'
-                  } min-h-[44px] rounded-lg text-xs font-medium transition-colors cursor-pointer group relative touch-manipulation ${
-                    isActive
+                    } min-h-[44px] rounded-lg text-xs font-medium transition-colors cursor-pointer group relative touch-manipulation ${
+                      isActive
                       ? 'bg-[var(--sidebar-surface-2)] text-[#F1F4F5] border-l-2 border-[var(--accent)] font-semibold'
                       : 'text-[var(--sidebar-text-muted)] hover:bg-[var(--sidebar-surface-2)] hover:text-white'
-                  }`}
+                    }`}
                   title={!showFull ? item.label : undefined}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
                         isActive ? 'text-[var(--accent-text)]' : 'text-[var(--sidebar-text-subtle)] group-hover:text-white'
-                      }`}
+                        }`}
                     />
                     {showFull && <span className="truncate whitespace-nowrap">{item.label}</span>}
                   </div>
@@ -337,23 +322,6 @@ export const Sidebar: React.FC = () => {
           </div>
         )}
       </nav>
-
-      {/* 4. Footer Demo Reset (Pinned / Non-scrolling) */}
-      {import.meta.env.VITE_USE_MOCKS !== 'false' && (
-        <div className="p-3 border-t border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] shrink-0">
-          <button
-            onClick={() => setIsResetConfirmOpen(true)}
-            className={`w-full flex items-center justify-center gap-1.5 min-h-[44px] text-[11px] font-medium text-[var(--sidebar-text-muted)] hover:text-white bg-transparent hover:bg-[var(--sidebar-surface-2)] rounded transition-colors cursor-pointer ${
-              !isSidebarCollapsed || isMobile ? 'px-2' : 'px-0'
-            }`}
-            title="Reset database to default seed state"
-            aria-label="Reset demo data"
-          >
-            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-            {(!isSidebarCollapsed || isMobile) && <span>Reset Demo Data</span>}
-          </button>
-        </div>
-      )}
     </div>
   );
 
@@ -363,7 +331,7 @@ export const Sidebar: React.FC = () => {
       <aside
         className={`hidden md:flex flex-col fixed top-0 left-0 bottom-0 h-[100dvh] z-30 transition-all duration-200 border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] ${
           isSidebarCollapsed ? 'w-16' : 'w-64 lg:w-[280px]'
-        }`}
+          }`}
       >
         {renderNavContent(false)}
       </aside>
@@ -390,17 +358,6 @@ export const Sidebar: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* Confirmation Dialog for Resetting Demo Data */}
-      <ConfirmDialog
-        isOpen={isResetConfirmOpen}
-        onClose={() => setIsResetConfirmOpen(false)}
-        onConfirm={resetToDefaults}
-        title="Reset Demo Data?"
-        consequence="This will clear mock local mutations and restore all demo bookings, facilities, users, and settings to their initial seed state."
-        confirmLabel="Reset Everything"
-        variant="danger"
-      />
     </>
   );
 };

@@ -119,6 +119,10 @@ export interface ParkingSpot {
     open24x7: boolean;
     valetAvailable: boolean;
   };
+  description?: string;
+  cityId?: string;
+  features?: string[];
+  slots?: SpotSlot[];
   photos: string[];
   documents: SpotDocument[];
   verificationStatus: VerificationStatus;
@@ -135,6 +139,7 @@ export interface ParkingSpot {
   totalBookingsCompleted: number;
   totalEarningsINR: number;
   rating: number;
+  reviewCount?: number;
 }
 
 export type BookingStatus = 

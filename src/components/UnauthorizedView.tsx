@@ -61,7 +61,7 @@ export const UnauthorizedView: React.FC<UnauthorizedViewProps> = ({ unauthorized
           <div className="text-[10px] uppercase font-semibold text-[var(--text-subtle)]">
             Authenticated Profile
           </div>
-          <div className="font-semibold text-[var(--text)] text-sm">{currentUser?.name}</div>
+          <div className="font-semibold text-[var(--text)] text-sm">{currentUser?.fullName || currentUser?.name}</div>
           <div className="font-mono text-[11px] text-[var(--text-muted)]">{currentUser?.email}</div>
           <div className="text-[11px] text-[var(--text-subtle)] pt-1">
             Status:{' '}

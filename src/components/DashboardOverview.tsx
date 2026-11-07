@@ -76,7 +76,6 @@ export const DashboardOverview: React.FC = () => {
         <div className="p-5 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs transition-colors">
           <div className="flex items-center justify-between text-[var(--text-muted)] text-xs">
             <span className="font-medium">Gross Bookings (Nov 2026)</span>
-            <TrendingUp className="w-4 h-4 text-[var(--text-subtle)]" />
           </div>
           <div className="mt-3">
             <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] tabular-nums">
@@ -93,7 +92,6 @@ export const DashboardOverview: React.FC = () => {
         <div className="p-5 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs transition-colors">
           <div className="flex items-center justify-between text-[var(--text-muted)] text-xs">
             <span className="font-medium">Platform Commission (15%)</span>
-            <CreditCard className="w-4 h-4 text-[var(--text-subtle)]" />
           </div>
           <div className="mt-3">
             <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] tabular-nums">
@@ -112,7 +110,6 @@ export const DashboardOverview: React.FC = () => {
         <div className="p-5 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs transition-colors">
           <div className="flex items-center justify-between text-[var(--text-muted)] text-xs">
             <span className="font-medium">Active Parked Vehicles</span>
-            <Car className="w-4 h-4 text-[var(--text-subtle)]" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] tabular-nums">
@@ -134,7 +131,6 @@ export const DashboardOverview: React.FC = () => {
         <div className="p-5 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs transition-colors">
           <div className="flex items-center justify-between text-[var(--text-muted)] text-xs">
             <span className="font-medium">Spot Verification Queue</span>
-            <ShieldAlert className="w-4 h-4 text-[var(--text-subtle)]" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] tabular-nums">

@@ -4,45 +4,38 @@ import { useAdmin } from '../context/AdminContext';
 
 export const LoginView: React.FC = () => {
   const { login } = useAdmin();
-  const [email, setEmail] = useState('admin@parkmitra.in');
-  const [password, setPassword] = useState('••••••••••••');
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: POST /admin/auth/login
-   * Request: { email: string, password?: string }
-   * Response: { admin: AdminUser }
-   * Cookie: Sets HttpOnly cookie "admin_access_token"
-   * Access Model: Only existing ParkMitra users can sign in using ParkMitra credentials.
-   */
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (!email.trim()) {
       setError('Please enter your ParkMitra user email address.');
       return;
     }
-    setError(null);
-    setIsLoading(true);
 
-    try {
-      await login({ email: email.trim(), password });
-    } catch (err: any) {
-      setError(err?.message || 'Login failed. Only existing ParkMitra users can sign in.');
-    } finally {
-      setIsLoading(false);
+    if (!password) {
+      setError('Please enter your password.');
+      return;
     }
-  };
 
-  const quickLogin = async (demoEmail: string) => {
-    setEmail(demoEmail);
     setError(null);
     setIsLoading(true);
+
     try {
-      await login({ email: demoEmail, password: 'DemoPassword2026!' });
+      await login({
+        email: email.trim(),
+        password,
+      });
     } catch (err: any) {
-      setError(err?.message || 'Login failed');
+      setError(
+        err?.response?.data?.message ||
+        'Login failed. Please check your email and password.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -51,11 +44,13 @@ export const LoginView: React.FC = () => {
   return (
     <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-[var(--bg)] text-[var(--text)] transition-colors select-none">
       <div className="relative w-full max-w-md bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-2xl">
+
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center mb-6">
           <div className="w-14 h-14 rounded-2xl bg-[var(--surface-2)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--text)] mb-3 shadow-xs">
             <Car className="w-7 h-7 text-[var(--text)]" />
           </div>
+
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] font-sans">
               ParkMitra
@@ -64,6 +59,7 @@ export const LoginView: React.FC = () => {
               ADMIN CONSOLE
             </span>
           </div>
+
           <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-xs leading-relaxed">
             Centralized operations & financial management command center
           </p>
@@ -84,38 +80,37 @@ export const LoginView: React.FC = () => {
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-              ParkMitra Email or Mobile
+              ParkMitra Email
             </label>
+
             <div className="relative">
               <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
+
               <input
-                type="text"
+                type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@parkmitra.in or +91 98765..."
+                placeholder="name@parkmitra.in"
                 className="w-full h-11 pl-10 pr-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)] focus:ring-1 focus:ring-[var(--focus-ring)] transition-colors"
               />
             </div>
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Password
-              </label>
-              <span className="text-[11px] text-[var(--text-subtle)] font-mono">
-                Mock: Any Password
-              </span>
-            </div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+              Password
+            </label>
+
             <div className="relative">
               <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
+
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder=""
                 className="w-full h-11 pl-10 pr-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)] focus:ring-1 focus:ring-[var(--focus-ring)] transition-colors"
               />
             </div>
@@ -136,67 +131,6 @@ export const LoginView: React.FC = () => {
             )}
           </button>
         </form>
-
-        {/* Divider */}
-        <div className="my-5 flex items-center gap-3">
-          <div className="flex-1 h-px bg-[var(--border)]" />
-          <span className="text-[11px] font-mono text-[var(--text-subtle)] uppercase">
-            Quick Persona Login
-          </span>
-          <div className="flex-1 h-px bg-[var(--border)]" />
-        </div>
-
-        {/* Quick Role Sign-in buttons */}
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => quickLogin('admin@parkmitra.in')}
-            className="p-2.5 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] text-left transition-colors cursor-pointer"
-          >
-            <div className="font-semibold text-[var(--text)] flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-[var(--accent-text)]" />
-              Super Admin
-            </div>
-            <div className="text-[10px] text-[var(--text-subtle)] truncate">Kunal Verma (Full)</div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => quickLogin('rohit.ops@parkmitra.in')}
-            className="p-2.5 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] text-left transition-colors cursor-pointer"
-          >
-            <div className="font-semibold text-[var(--text)] flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-[var(--status-info)]" />
-              Operations Lead
-            </div>
-            <div className="text-[10px] text-[var(--text-subtle)] truncate">Rohit K. (Bookings)</div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => quickLogin('ananya.finance@parkmitra.in')}
-            className="p-2.5 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] text-left transition-colors cursor-pointer"
-          >
-            <div className="font-semibold text-[var(--text)] flex items-center gap-1">
-              <KeyRound className="w-3 h-3 text-[var(--status-success)]" />
-              Finance Lead
-            </div>
-            <div className="text-[10px] text-[var(--text-subtle)] truncate">Ananya Sen (Revenue)</div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => quickLogin('aarav.patel@gmail.com')}
-            className="p-2.5 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] text-left transition-colors cursor-pointer"
-            title="Standard user with no admin role (tests 403 unauthorized page)"
-          >
-            <div className="font-semibold text-[var(--text)] flex items-center gap-1">
-              <UserX className="w-3 h-3 text-[var(--status-warning)]" />
-              Regular User
-            </div>
-            <div className="text-[10px] text-[var(--text-subtle)] truncate">Aarav Patel (No Admin)</div>
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -62,7 +62,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
   };
 
   const canManage =
-    currentUser?.role === 'super_admin' || currentUser?.role === 'operations';
+    currentUser?.role === 'superadmin' || currentUser?.role === 'operations' || currentUser?.role === 'admin';
 
   // Filter logic
   const filteredBookings = bookings.filter((b) => {
