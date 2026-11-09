@@ -13,7 +13,7 @@ import { AuditLogsView } from './components/AuditLogsView';
 import { SettingsView } from './components/SettingsView';
 import { BannersManager } from './components/BannersManager';
 import { DesignSystemShowcase } from './components/DesignSystemShowcase';
-import { LoginView } from './components/LoginView';
+import { LoginView } from './pages/LoginView';
 import { UnauthorizedView } from './components/UnauthorizedView';
 import { NotFoundView } from './components/NotFoundView';
 import { NewBookingModal } from './components/NewBookingModal';
@@ -141,6 +141,15 @@ const RootRouter: React.FC = () => {
 
   // 1. Invalid route
   if (!isValidRoute(currentPath)) {
+    if (!isAuthenticated) {
+      return (
+        <>
+          <Redirect to="/login" />
+          <LoginView />
+        </>
+      );
+    }
+
     return <NotFoundView pathname={currentPath} />;
   }
 

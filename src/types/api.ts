@@ -124,8 +124,8 @@ export interface User {
   blockReason?: string;
   blockedAt?: string;
   blockedBy?: string;
-  rating?: number;
-  kycVerified?: boolean;
+  rating?: number | null;
+  phoneVerified?: boolean;
 }
 
 export interface UsersQuery {
@@ -135,7 +135,7 @@ export interface UsersQuery {
   roles?: UserAccountRole[];
   statuses?: UserAccountStatus[];
   cities?: string[];
-  kyc?: 'any' | 'verified' | 'unverified';
+  phoneVerified?: 'any' | 'verified' | 'unverified' | 'yes' | 'no';
   hasSpots?: 'any' | 'yes' | 'no';
   joinedFrom?: string;
   joinedTo?: string;
@@ -403,3 +403,100 @@ export interface CreateSpotRequest {
   features: string[];
   imageUrls: string[];
 }
+
+// ---------------------------------------------------------------------------
+// Admin Directory Types (GET /AdminUsers, /AdminUsers/{id}, etc.)
+// ---------------------------------------------------------------------------
+
+export type DirectoryUserRole = 'user' | 'host';
+export type DirectoryUserStatus = 'active' | 'blocked';
+
+export interface AdminDirectoryUser {
+  id: string; // GUID
+  name: string;
+  email: string;
+  mobile: string;
+  role: DirectoryUserRole;
+  status: DirectoryUserStatus;
+  joinedDate: string; // "yyyy-MM-dd"
+  totalBookings: number;
+  totalSpotsOwned: number;
+  phoneVerified: boolean;
+  rating: number | null;
+}
+
+export interface AdminDirectoryUserDetail extends AdminDirectoryUser {
+  blockReason: string | null;
+  blockedAt: string | null;
+  blockedBy: string | null;
+}
+
+export type DirectoryBookingStatus = 'upcoming' | 'active' | 'completed' | 'cancelled';
+
+export interface AdminDirectoryBooking {
+  id: string;
+  spotId: string;
+  spotTitle: string;
+  vehicleNumber: string | null;
+  bookingDate: string; // "yyyy-MM-dd"
+  startTime: string;   // "HH:mm:ss"
+  endTime: string;     // "HH:mm:ss"
+  totalAmount: number;
+  status: DirectoryBookingStatus;
+}
+
+export type DirectorySpotVerificationStatus = 'pending' | 'approved' | 'rejected';
+
+export interface AdminDirectorySpot {
+  id: string;
+  title: string;
+  address: string;
+  city: string;
+  pricePerHour: number;
+  verificationStatus: DirectorySpotVerificationStatus;
+  isLive: boolean;
+  createdAt: string;
+}
+
+export interface AdminUsersQuery {
+  search?: string;
+  roles?: DirectoryUserRole[];
+  statuses?: DirectoryUserStatus[];
+  phoneVerified?: 'any' | 'yes' | 'no';
+  hasSpots?: 'yes' | 'no' | 'any';
+  joinedFrom?: string; // "yyyy-MM-dd"
+  joinedTo?: string;   // "yyyy-MM-dd"
+  minBookings?: number;
+  maxBookings?: number;
+  sortBy?: 'name' | 'status' | 'totalBookings' | 'joinedDate';
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
+}
+
+export interface AdminUsersListResponse {
+  data: AdminDirectoryUser[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  summary: {
+    total: number;
+    active: number;
+    blocked: number;
+  };
+}
+
+export interface AdminUserBookingsResponse {
+  data: AdminDirectoryBooking[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface UpdateDirectoryUserStatusRequest {
+  status: DirectoryUserStatus;
+  reason?: string;
+}
+

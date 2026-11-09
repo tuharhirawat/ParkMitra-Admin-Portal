@@ -786,7 +786,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 88,
     totalSpotsOwned: 2,
     rating: 5.0,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 0B. Rohit Kulkarni
   {
@@ -800,7 +800,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2024-03-10',
     totalBookings: 42,
     rating: 4.9,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 0C. Devendra Rao
   {
@@ -814,7 +814,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2024-05-20',
     totalBookings: 15,
     rating: 4.8,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 0D. Ananya Sen
   {
@@ -828,7 +828,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2024-02-01',
     totalBookings: 29,
     rating: 4.9,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 0E. Pooja Deshmukh
   {
@@ -842,7 +842,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2024-08-12',
     totalBookings: 18,
     rating: 4.7,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 1. Aarav Patel (Driver)
   {
@@ -856,7 +856,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-04-12',
     totalBookings: 34,
     rating: 4.9,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 2. Neha Sen (Driver)
   {
@@ -870,7 +870,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-06-20',
     totalBookings: 19,
     rating: 4.8,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 3. Gaurav Bhatia (Driver)
   {
@@ -884,7 +884,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-08-05',
     totalBookings: 12,
     rating: 4.4,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 4. Meera Nambiar (Driver)
   {
@@ -898,7 +898,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-11-14',
     totalBookings: 8,
     rating: 5.0,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 5. Sunil Rao (Host)
   {
@@ -913,7 +913,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 142,
     totalSpotsOwned: 2,
     rating: 4.95,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 6. Rajesh Merchant (Host)
   {
@@ -928,7 +928,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 89,
     totalSpotsOwned: 1,
     rating: 4.88,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 7. Rohit Aggarwal (Host)
   {
@@ -943,7 +943,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 110,
     totalSpotsOwned: 1,
     rating: 4.75,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 8. Ferns Paradise Society RWA (Host)
   {
@@ -957,7 +957,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2026-10-15',
     totalBookings: 0,
     totalSpotsOwned: 1,
-    kycVerified: false,
+    phoneVerified: false,
   },
   // 9. Pune Infotech Realtors (Host)
   {
@@ -972,7 +972,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 64,
     totalSpotsOwned: 1,
     rating: 4.67,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 10. Hyderabad Gachibowli Commerzone (Host)
   {
@@ -987,7 +987,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 78,
     totalSpotsOwned: 1,
     rating: 4.82,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 11. Vikram Seth (Both Driver & Host)
   {
@@ -1002,7 +1002,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 22,
     totalSpotsOwned: 1,
     rating: 4.9,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 12. Kavita Iyer (Driver)
   {
@@ -1016,7 +1016,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-07-29',
     totalBookings: 15,
     rating: 4.95,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 13. Deepak Chopra (Driver)
   {
@@ -1030,7 +1030,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-08-14',
     totalBookings: 27,
     rating: 4.8,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 14. Suresh Menon (Blocked User)
   {
@@ -1044,7 +1044,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-01-05',
     totalBookings: 4,
     rating: 2.1,
-    kycVerified: false,
+    phoneVerified: false,
     blockReason: 'Repeated gate evasion and unauthorized vehicle plate swapping at Whitefield Hub.',
     blockedAt: '2026-09-22T12:00:00Z',
     blockedBy: 'Kunal Verma (Super Admin)',
@@ -1061,7 +1061,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-09-10',
     totalBookings: 14,
     rating: 4.7,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 16. Priyanka Singhania (Host)
   {
@@ -1075,7 +1075,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2026-10-01',
     totalBookings: 0,
     totalSpotsOwned: 1,
-    kycVerified: false,
+    phoneVerified: false,
   },
   // 17. Tanvi Shah (Both Driver & Host)
   {
@@ -1090,7 +1090,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 31,
     totalSpotsOwned: 1,
     rating: 4.9,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 18. Rajeshwari Raman (Driver)
   {
@@ -1104,7 +1104,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-10-22',
     totalBookings: 11,
     rating: 4.85,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 19. Ankit Saxena (Driver)
   {
@@ -1118,7 +1118,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-06-15',
     totalBookings: 23,
     rating: 4.75,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 20. Sneha Joshi (Host)
   {
@@ -1133,7 +1133,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 52,
     totalSpotsOwned: 1,
     rating: 4.92,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 21. Manish Gupta (Blocked User)
   {
@@ -1148,7 +1148,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 2,
     totalSpotsOwned: 1,
     rating: 1.8,
-    kycVerified: false,
+    phoneVerified: false,
     blockReason: 'Submitting fraudulent property ownership deed for Chandni Chowk lot.',
     blockedAt: '2026-08-19T10:15:00Z',
     blockedBy: 'Devendra Rao (Field Officer)',
@@ -1165,7 +1165,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-08-01',
     totalBookings: 18,
     rating: 4.9,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 23. Divya Krishnamurthy (Driver)
   {
@@ -1179,7 +1179,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-09-17',
     totalBookings: 29,
     rating: 4.96,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 24. Rahul Dravid (Host)
   {
@@ -1194,7 +1194,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 98,
     totalSpotsOwned: 1,
     rating: 5.0,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 25. Mohammed Zaid (Driver)
   {
@@ -1208,7 +1208,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-07-04',
     totalBookings: 16,
     rating: 4.8,
-    kycVerified: true,
+    phoneVerified: true,
   },
   // 26. Preeti Varma (Driver)
   {
@@ -1222,9 +1222,9 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2025-11-01',
     totalBookings: 7,
     rating: 4.9,
-    kycVerified: true,
+    phoneVerified: true,
   },
-  // 27. Tarun Tejpal (Pending KYC Driver)
+  // 27. Tarun Tejpal (Driver)
   {
     id: 'USR-IN-027',
     name: 'Tarun Tejpal',
@@ -1236,7 +1236,7 @@ export const INITIAL_USERS: User[] = [
     joinedDate: '2026-10-25',
     totalBookings: 1,
     rating: 4.0,
-    kycVerified: false,
+    phoneVerified: false,
   },
   // 28. Sandeep Reddy (Both Driver & Host)
   {
@@ -1251,7 +1251,7 @@ export const INITIAL_USERS: User[] = [
     totalBookings: 40,
     totalSpotsOwned: 1,
     rating: 4.88,
-    kycVerified: true,
+    phoneVerified: true,
   },
 ];
 

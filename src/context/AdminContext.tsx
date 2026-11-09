@@ -411,6 +411,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       if (typeof window !== 'undefined') {
+        if (window.location.pathname === path) {
+          return;
+        }
+
         if (replace) {
           window.history.replaceState({}, '', path);
         } else {

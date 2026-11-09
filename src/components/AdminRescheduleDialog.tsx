@@ -14,14 +14,22 @@ export interface AdminRescheduleDialogProps {
   onSuccess: (updated: Booking) => void;
 }
 
-export const AdminRescheduleDialog: React.FC<AdminRescheduleDialogProps> = ({
+export const AdminRescheduleDialog: React.FC<AdminRescheduleDialogProps> = (props) => {
+  if (!props.isOpen || !props.booking) return null;
+  return <AdminRescheduleDialogInner {...props} booking={props.booking} />;
+};
+
+interface AdminRescheduleDialogInnerProps extends AdminRescheduleDialogProps {
+  booking: Booking;
+}
+
+const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
   isOpen,
   onClose,
   booking,
   onSuccess,
 }) => {
   const { currentAdmin, logAudit } = useAdmin();
-  if (!isOpen || !booking) return null;
 
   const currentStatus = computeBookingStatus(booking);
   const isActiveBooking = currentStatus === 'active';

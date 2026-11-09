@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Clock,
   Menu,
   Sun,
   Moon,
@@ -8,18 +7,15 @@ import {
   Check,
   ChevronDown,
   LogOut,
-  UserCheck,
-  Shield,
   Settings,
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
-import { ThemeMode, AdminRole } from '../types';
+import { ThemeMode } from '../types';
 
 interface TopNavProps {}
 
 export const TopNav: React.FC<TopNavProps> = () => {
   const {
-    activeTab,
     setActiveTab,
     theme,
     setTheme,
@@ -31,7 +27,6 @@ export const TopNav: React.FC<TopNavProps> = () => {
     actualAdminRole,
   } = useAdmin();
 
-  const [currentTime, setCurrentTime] = useState<string>('');
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const themeMenuRef = useRef<HTMLDivElement>(null);
@@ -50,56 +45,6 @@ export const TopNav: React.FC<TopNavProps> = () => {
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
-
-  // Update live clock (IST)
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      });
-      const dateStr = now.toLocaleDateString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        day: 'numeric',
-        month: 'short',
-      });
-      setCurrentTime(`${dateStr} · ${timeStr} IST`);
-    };
-
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const getBreadcrumbs = () => {
-    switch (activeTab) {
-      case 'overview':
-        return ['Console', 'Overview'];
-      case 'bookings':
-        return ['Operations', 'User Bookings'];
-      case 'spot-verification':
-        return ['Onboarding', 'Spot Verification'];
-      case 'spots-directory':
-        return ['Inventory', 'Parking Hubs'];
-      case 'users':
-        return ['Community', 'Users Directory'];
-      case 'revenue-reports':
-        return ['Finance', 'Revenue & Payouts'];
-      case 'audit-logs':
-        return ['Security', 'Audit Trail'];
-      case 'settings':
-        return ['Management', 'Platform Settings'];
-      case 'design':
-        return ['Design System', 'Design Showcase'];
-      default:
-        return ['Console'];
-    }
-  };
-
-  const breadcrumbs = getBreadcrumbs();
 
   const themeOptions: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
     { value: 'light', label: 'Light', icon: Sun },
@@ -142,33 +87,6 @@ export const TopNav: React.FC<TopNavProps> = () => {
         >
           <Menu className="w-5 h-5" />
         </button>
-
-        {/* Breadcrumb Trail */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 sm:gap-2 text-xs truncate">
-          <span className="font-bold tracking-tight text-[var(--text)] whitespace-nowrap">
-            ParkMitra
-          </span>
-          {breadcrumbs.map((crumb, idx) => (
-            <React.Fragment key={crumb}>
-              <span className="text-[var(--text-subtle)]" aria-hidden="true">/</span>
-              <span
-                className={`truncate ${
-                  idx === breadcrumbs.length - 1
-                    ? 'font-semibold text-[var(--text)]'
-                    : 'text-[var(--text-muted)]'
-                  }`}
-              >
-                {crumb}
-              </span>
-            </React.Fragment>
-          ))}
-        </nav>
-      </div>
-
-      {/* Zone 2: Live IST Clock (Hidden on phone screens to prevent clutter) */}
-      <div className="hidden lg:flex items-center gap-2 text-xs font-mono text-[var(--text-muted)] bg-[var(--surface-2)] px-3 py-1.5 rounded-lg border border-[var(--border)] shrink-0">
-        <Clock className="w-3.5 h-3.5 text-[var(--text-subtle)] shrink-0" />
-        <span>{currentTime || 'Syncing IST...'}</span>
       </div>
 
       {/* Zone 3: Actions, Theme Switcher & Admin Profile with Logout */}

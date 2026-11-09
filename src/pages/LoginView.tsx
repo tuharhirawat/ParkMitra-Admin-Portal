@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Car, Lock, Mail, ArrowRight, AlertCircle, Sparkles, KeyRound, ShieldCheck, UserX } from 'lucide-react';
+import { Car, Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 
 export const LoginView: React.FC = () => {

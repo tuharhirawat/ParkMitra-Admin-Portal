@@ -1,12 +1,7 @@
 import React from 'react';
 import {
-  TrendingUp,
-  ShieldAlert,
   Car,
-  Clock,
-  MapPin,
   ArrowRight,
-  CreditCard,
   AlertTriangle,
   Zap,
   CheckCircle2,

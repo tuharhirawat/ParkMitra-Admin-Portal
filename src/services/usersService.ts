@@ -6,9 +6,24 @@ import {
   Booking,
   ParkingSpot,
   UserVehicle,
+  AdminDirectoryUser,
+  AdminDirectoryUserDetail,
+  AdminDirectoryBooking,
+  AdminDirectorySpot,
+  AdminUsersQuery,
+  AdminUsersListResponse,
+  AdminUserBookingsResponse,
+  DirectoryUserRole,
+  DirectoryUserStatus,
+  DirectoryBookingStatus,
+  DirectorySpotVerificationStatus,
 } from '../types';
 import { INITIAL_USERS, INITIAL_BOOKINGS, INITIAL_SPOTS, MOCK_USER_VEHICLES } from '../data/mockData';
 import { auditService } from './auditService';
+import apiClient from './apiClient';
+import { computeBookingStatus } from './bookingsService';
+import { buildAdminUsersParams } from '../utils/users';
+import { isRealApi } from '../config/integration';
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 
@@ -71,12 +86,12 @@ export const usersService = {
       list = list.filter((u) => u.city.toLowerCase() === query.city?.toLowerCase());
     }
 
-    // KYC filter ('any' | 'verified' | 'unverified')
-    if (query.kyc && query.kyc !== 'any') {
-      if (query.kyc === 'verified') {
-        list = list.filter((u) => !!u.kycVerified);
-      } else if (query.kyc === 'unverified') {
-        list = list.filter((u) => !u.kycVerified);
+    // Phone verification filter ('any' | 'verified' | 'unverified' | 'yes' | 'no')
+    if (query.phoneVerified && query.phoneVerified !== 'any') {
+      if (query.phoneVerified === 'verified' || query.phoneVerified === 'yes') {
+        list = list.filter((u) => !!u.phoneVerified);
+      } else if (query.phoneVerified === 'unverified' || query.phoneVerified === 'no') {
+        list = list.filter((u) => !u.phoneVerified);
       }
     }
 
@@ -329,5 +344,367 @@ export const usersService = {
   async getUserVehicles(userId: string): Promise<UserVehicle[]> {
     await delay();
     return MOCK_USER_VEHICLES[userId] || [];
+  },
+
+  /**
+   * GET /AdminUsers
+   * Queries users with search, roles, statuses, hasSpots, joined ranges, bookings ranges, sort, page, limit.
+   */
+  async getDirectoryUsers(query: AdminUsersQuery = {}, signal?: AbortSignal): Promise<AdminUsersListResponse> {
+    if (isRealApi('users')) {
+      const params = buildAdminUsersParams(query);
+      const res = await apiClient.get<AdminUsersListResponse>('/AdminUsers', { params, signal });
+      return res.data;
+    }
+
+    await delay();
+    const allUsers = getStoredUsers();
+    const mappedUsers: AdminDirectoryUser[] = allUsers.map((u) => {
+      const isHost = u.role === 'host' || u.role === 'both';
+      const role: DirectoryUserRole = isHost ? 'host' : 'user';
+      // Average across reviews of the user's parking spaces, one decimal; null when there are no reviews, which includes every non-host
+      const rating: number | null =
+        isHost && typeof u.rating === 'number' && !isNaN(u.rating)
+          ? Number(u.rating.toFixed(1))
+          : null;
+      const phoneVerified: boolean =
+        typeof u.phoneVerified === 'boolean' ? u.phoneVerified : true;
+
+      return {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        mobile: u.mobile || '-',
+        role,
+        status: (u.status === 'blocked' ? 'blocked' : 'active') as DirectoryUserStatus,
+        joinedDate: (u.joinedDate || '').slice(0, 10),
+        totalBookings: u.totalBookings || 0,
+        totalSpotsOwned: u.totalSpotsOwned || 0,
+        phoneVerified,
+        rating,
+      };
+    });
+
+    let filtered = mappedUsers.filter((u) => {
+      if (query.search) {
+        const q = query.search.trim().toLowerCase();
+        const match =
+          u.name.toLowerCase().includes(q) ||
+          u.email.toLowerCase().includes(q) ||
+          u.mobile.toLowerCase().includes(q) ||
+          u.id.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+
+      if (query.roles && query.roles.length > 0) {
+        if (!query.roles.includes(u.role)) return false;
+      }
+
+      if (query.statuses && query.statuses.length > 0) {
+        if (!query.statuses.includes(u.status)) return false;
+      }
+
+      if (query.phoneVerified && query.phoneVerified !== 'any') {
+        if (query.phoneVerified === 'yes' && !u.phoneVerified) return false;
+        if (query.phoneVerified === 'no' && u.phoneVerified) return false;
+      }
+
+      if (query.hasSpots && query.hasSpots !== 'any') {
+        if (query.hasSpots === 'yes' && u.totalSpotsOwned === 0) return false;
+        if (query.hasSpots === 'no' && u.totalSpotsOwned > 0) return false;
+      }
+
+      if (query.joinedFrom) {
+        if (u.joinedDate < query.joinedFrom) return false;
+      }
+      if (query.joinedTo) {
+        if (u.joinedDate > query.joinedTo) return false;
+      }
+
+      if (typeof query.minBookings === 'number' && !isNaN(query.minBookings)) {
+        if (u.totalBookings < query.minBookings) return false;
+      }
+      if (typeof query.maxBookings === 'number' && !isNaN(query.maxBookings)) {
+        if (u.totalBookings > query.maxBookings) return false;
+      }
+
+      return true;
+    });
+
+    const sortBy = query.sortBy || 'joinedDate';
+    const sortOrder = query.sortOrder || 'desc';
+
+    filtered.sort((a, b) => {
+      let valA: any = a[sortBy];
+      let valB: any = b[sortBy];
+      if (typeof valA === 'string') {
+        return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      }
+      return sortOrder === 'asc' ? (valA || 0) - (valB || 0) : (valB || 0) - (valA || 0);
+    });
+
+    const total = filtered.length;
+    const page = query.page || 1;
+    const limit = query.limit || 10;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (page - 1) * limit;
+    const data = filtered.slice(start, start + limit);
+
+    return {
+      data,
+      page,
+      limit,
+      total,
+      totalPages,
+      summary: {
+        total: mappedUsers.length,
+        active: mappedUsers.filter((u) => u.status === 'active').length,
+        blocked: mappedUsers.filter((u) => u.status === 'blocked').length,
+      },
+    };
+  },
+
+  /**
+   * GET /AdminUsers/{id}
+   */
+  async getDirectoryUserById(id: string, signal?: AbortSignal): Promise<AdminDirectoryUserDetail> {
+    if (isRealApi('users')) {
+      const res = await apiClient.get<AdminDirectoryUserDetail>(`/AdminUsers/${id}`, { signal });
+      return res.data;
+    }
+
+    await delay();
+    const allUsers = getStoredUsers();
+    const u = allUsers.find((x) => x.id === id);
+    if (!u) {
+      const err: any = new Error('User not found');
+      err.status = 404;
+      err.response = { status: 404, data: { success: false, error: 'USER_NOT_FOUND', message: 'User not found' } };
+      throw err;
+    }
+
+    const isHost = u.role === 'host' || u.role === 'both';
+    const role: DirectoryUserRole = isHost ? 'host' : 'user';
+    const rating: number | null =
+      isHost && typeof u.rating === 'number' && !isNaN(u.rating)
+        ? Number(u.rating.toFixed(1))
+        : null;
+    const phoneVerified: boolean =
+      typeof u.phoneVerified === 'boolean' ? u.phoneVerified : true;
+
+    return {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      mobile: u.mobile || '-',
+      role,
+      status: (u.status === 'blocked' ? 'blocked' : 'active') as DirectoryUserStatus,
+      joinedDate: (u.joinedDate || '').slice(0, 10),
+      totalBookings: u.totalBookings || 0,
+      totalSpotsOwned: u.totalSpotsOwned || 0,
+      phoneVerified,
+      rating,
+      blockReason: u.blockReason || null,
+      blockedAt: u.blockedAt || null,
+      blockedBy: u.blockedBy || null,
+    };
+  },
+
+  /**
+   * GET /AdminUsers/{id}/Bookings?page=&limit=
+   */
+  async getDirectoryUserBookings(
+    id: string,
+    page: number = 1,
+    limit: number = 10,
+    signal?: AbortSignal
+  ): Promise<AdminUserBookingsResponse> {
+    if (isRealApi('users')) {
+      const res = await apiClient.get<AdminUserBookingsResponse>(`/AdminUsers/${id}/Bookings`, {
+        params: { page, limit },
+        signal,
+      });
+      return res.data;
+    }
+
+    await delay();
+    const allUsers = getStoredUsers();
+    const u = allUsers.find((x) => x.id === id);
+    if (!u) {
+      return { data: [], page: 1, limit, total: 0, totalPages: 1 };
+    }
+
+    let bookings = INITIAL_BOOKINGS;
+    try {
+      const raw = localStorage.getItem('parkmitra_admin_bookings');
+      if (raw) bookings = JSON.parse(raw);
+    } catch {}
+
+    const cleanEmail = u.email.toLowerCase();
+    const cleanPhone = (u.mobile || '').replace(/\s+/g, '');
+    const matched = bookings.filter(
+      (b) =>
+        b.customerEmail.toLowerCase() === cleanEmail ||
+        b.customerPhone.replace(/\s+/g, '') === cleanPhone ||
+        b.customerName.toLowerCase() === u.name.toLowerCase()
+    );
+
+    const mapped: AdminDirectoryBooking[] = matched.map((b) => {
+      const sTime = b.startTime.includes('T') ? b.startTime.split('T')[1].slice(0, 8) : b.startTime;
+      const eTime = b.endTime.includes('T') ? b.endTime.split('T')[1].slice(0, 8) : b.endTime;
+      const st = computeBookingStatus(b);
+      return {
+        id: b.id,
+        spotId: b.spotId,
+        spotTitle: b.spotTitle,
+        vehicleNumber: b.vehicleNumber || null,
+        bookingDate: b.startTime.slice(0, 10),
+        startTime: sTime,
+        endTime: eTime,
+        totalAmount: b.totalAmount,
+        status: st as DirectoryBookingStatus,
+      };
+    });
+
+    const total = mapped.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (page - 1) * limit;
+    const data = mapped.slice(start, start + limit);
+
+    return { data, page, limit, total, totalPages };
+  },
+
+  /**
+   * GET /AdminUsers/{id}/Spots
+   */
+  async getDirectoryUserSpots(id: string, signal?: AbortSignal): Promise<AdminDirectorySpot[]> {
+    if (isRealApi('users')) {
+      const res = await apiClient.get<AdminDirectorySpot[]>(`/AdminUsers/${id}/Spots`, { signal });
+      return res.data;
+    }
+
+    await delay();
+    const allUsers = getStoredUsers();
+    const u = allUsers.find((x) => x.id === id);
+    if (!u) return [];
+
+    let spots = INITIAL_SPOTS;
+    try {
+      const raw = localStorage.getItem('parkmitra_admin_spots');
+      if (raw) spots = JSON.parse(raw);
+    } catch {}
+
+    const matched = spots.filter(
+      (s) =>
+        s.hostId === id ||
+        s.hostEmail.toLowerCase() === u.email.toLowerCase() ||
+        s.hostName.toLowerCase() === u.name.toLowerCase()
+    );
+
+    return matched.map((s) => ({
+      id: s.id,
+      title: s.title,
+      address: s.address,
+      city: s.city,
+      pricePerHour: s.hourlyRate,
+      verificationStatus: (s.verificationStatus === 'approved'
+        ? 'approved'
+        : s.verificationStatus === 'rejected'
+        ? 'rejected'
+        : 'pending') as DirectorySpotVerificationStatus,
+      isLive: s.isLive,
+      createdAt: s.submittedAt || new Date().toISOString(),
+    }));
+  },
+
+  /**
+   * PATCH /AdminUsers/{id}/Status body { status: "active"|"blocked", reason? }
+   */
+  async updateDirectoryUserStatus(
+    id: string,
+    status: DirectoryUserStatus,
+    reason?: string
+  ): Promise<AdminDirectoryUserDetail> {
+    if (isRealApi('users')) {
+      const body: { status: string; reason?: string } = { status };
+      if (status === 'blocked' && reason) body.reason = reason;
+      const res = await apiClient.patch<AdminDirectoryUserDetail>(`/AdminUsers/${id}/Status`, body);
+      return res.data;
+    }
+
+    await delay();
+    const allUsers = getStoredUsers();
+    const idx = allUsers.findIndex((x) => x.id === id);
+    if (idx === -1) {
+      const err: any = new Error('USER_NOT_FOUND');
+      err.response = { status: 404, data: { success: false, error: 'USER_NOT_FOUND', message: 'User not found' } };
+      throw err;
+    }
+
+    const u = allUsers[idx];
+
+    // Check if user is Super Admin
+    try {
+      const rawTeam = localStorage.getItem('parkmitra_admin_team');
+      if (rawTeam) {
+        const team = JSON.parse(rawTeam);
+        const isSuperAdmin = team.some(
+          (m: any) =>
+            m.role === 'super_admin' &&
+            (m.id === u.id || m.email.toLowerCase() === u.email.toLowerCase())
+        );
+        if (isSuperAdmin && status === 'blocked') {
+          const err: any = new Error('SUPER_ADMIN_PROTECTED');
+          err.response = {
+            status: 403,
+            data: {
+              success: false,
+              error: 'SUPER_ADMIN_PROTECTED',
+              message: "The Super Admin account can't be blocked.",
+            },
+          };
+          throw err;
+        }
+      }
+    } catch (e: any) {
+      if (e?.response?.data?.error === 'SUPER_ADMIN_PROTECTED') throw e;
+    }
+
+    const nowISO = new Date().toISOString();
+    const updatedUser: User = {
+      ...u,
+      status: status as UserAccountStatus,
+      blockReason: status === 'blocked' ? reason : undefined,
+      blockedAt: status === 'blocked' ? nowISO : undefined,
+      blockedBy: status === 'blocked' ? 'Admin' : undefined,
+    };
+    allUsers[idx] = updatedUser;
+    saveUsers(allUsers);
+
+    const isHost = updatedUser.role === 'host' || updatedUser.role === 'both';
+    const role: DirectoryUserRole = isHost ? 'host' : 'user';
+    const rating: number | null =
+      isHost && typeof updatedUser.rating === 'number' && !isNaN(updatedUser.rating)
+        ? Number(updatedUser.rating.toFixed(1))
+        : null;
+    const phoneVerified: boolean =
+      typeof updatedUser.phoneVerified === 'boolean' ? updatedUser.phoneVerified : true;
+
+    return {
+      id: updatedUser.id,
+      name: updatedUser.name,
+      email: updatedUser.email,
+      mobile: updatedUser.mobile || '-',
+      role,
+      status: (updatedUser.status === 'blocked' ? 'blocked' : 'active') as DirectoryUserStatus,
+      joinedDate: (updatedUser.joinedDate || '').slice(0, 10),
+      totalBookings: updatedUser.totalBookings || 0,
+      totalSpotsOwned: updatedUser.totalSpotsOwned || 0,
+      phoneVerified,
+      rating,
+      blockReason: updatedUser.blockReason || null,
+      blockedAt: updatedUser.blockedAt || null,
+      blockedBy: updatedUser.blockedBy || null,
+    };
   },
 };
