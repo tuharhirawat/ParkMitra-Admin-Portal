@@ -266,3 +266,43 @@
     size: A4 portrait;
   }
 }
+
+/* Container queries and responsive helpers for User Directory */
+.filter-sheet-body {
+  container-type: inline-size;
+}
+
+@container (min-width: 340px) {
+  .sheet-grid-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+.user-card-container {
+  container-type: inline-size;
+}
+
+@container (min-width: 340px) {
+  .card-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@container (min-width: 360px) {
+  .card-header-flex {
+    flex-direction: row !important;
+    align-items: flex-start !important;
+  }
+  .card-badges-flex {
+    flex-direction: column !important;
+    align-items: flex-end !important;
+  }
+  .card-actions-flex {
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+  .card-action-button {
+    width: auto !important;
+  }
+}
+

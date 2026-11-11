@@ -185,7 +185,7 @@ export const Sidebar: React.FC = () => {
         {!isMobile && (
           <button
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="hidden lg:flex w-7 h-7 items-center justify-center rounded text-[var(--sidebar-text-subtle)] hover:text-white hover:bg-[var(--sidebar-surface-2)] transition-colors cursor-pointer"
+            className="hidden md:flex w-7 h-7 items-center justify-center rounded text-[var(--sidebar-text-subtle)] hover:text-white hover:bg-[var(--sidebar-surface-2)] transition-colors cursor-pointer"
             aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse to icon rail'}
             title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse to icon rail'}
           >

@@ -60,34 +60,34 @@ const addSpotSchema = z
     stateCode: z.string().min(1, 'Please select a state'),
     cityId: z.string().min(1, 'Please select a city'),
     latitude: z
-      .number({ invalid_type_error: 'Latitude is required' })
+      .number({ error: 'Latitude is required' })
       .min(6, 'Latitude must be between 6° N and 38° N')
       .max(38, 'Latitude must be between 6° N and 38° N'),
     longitude: z
-      .number({ invalid_type_error: 'Longitude is required' })
+      .number({ error: 'Longitude is required' })
       .min(68, 'Longitude must be between 68° E and 98° E')
       .max(98, 'Longitude must be between 68° E and 98° E'),
     fourWheelerBays: z
-      .number({ invalid_type_error: 'Must be a number' })
+      .number({ error: 'Must be a number' })
       .int('Must be a whole number')
       .min(0, 'Cannot be negative')
       .max(500, 'Cannot exceed 500 bays'),
     twoWheelerBays: z
-      .number({ invalid_type_error: 'Must be a number' })
+      .number({ error: 'Must be a number' })
       .int('Must be a whole number')
       .min(0, 'Cannot be negative')
       .max(500, 'Cannot exceed 500 bays'),
     evBays: z
-      .number({ invalid_type_error: 'Must be a number' })
+      .number({ error: 'Must be a number' })
       .int('Must be a whole number')
       .min(0, 'Cannot be negative')
       .max(500, 'Cannot exceed 500 bays'),
     hourlyRate: z
-      .number({ invalid_type_error: 'Hourly rate is required' })
+      .number({ error: 'Hourly rate is required' })
       .int('Rate must be whole rupees')
       .min(1, 'Hourly rate must be at least ₹1'),
     dailyRate: z
-      .number({ invalid_type_error: 'Must be a number' })
+      .number({ error: 'Must be a number' })
       .int('Rate must be whole rupees')
       .min(1, 'Daily rate must be at least ₹1')
       .optional()
