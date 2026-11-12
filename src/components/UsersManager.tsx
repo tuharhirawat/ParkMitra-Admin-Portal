@@ -2137,7 +2137,7 @@ export const UsersManager: React.FC = () => {
                                 <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-1 border-t border-[var(--border)] font-mono">
                                   <span>{formatINR(s.pricePerHour)}/hr</span>
                                   <span className={s.isLive ? 'text-[var(--status-success)]' : 'text-[var(--text-subtle)]'}>
-                                    {s.isLive ? '● Live on App' : '○ Paused'}
+                                    {s.isLive ? 'Live on App' : 'Not Live'}
                                   </span>
                                 </div>
                               </div>

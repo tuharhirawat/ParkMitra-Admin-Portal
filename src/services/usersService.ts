@@ -347,13 +347,13 @@ export const usersService = {
   },
 
   /**
-   * GET /AdminUsers
+   * GET /admin/users
    * Queries users with search, roles, statuses, hasSpots, joined ranges, bookings ranges, sort, page, limit.
    */
   async getDirectoryUsers(query: AdminUsersQuery = {}, signal?: AbortSignal): Promise<AdminUsersListResponse> {
     if (isRealApi('users')) {
       const params = buildAdminUsersParams(query);
-      const res = await apiClient.get<AdminUsersListResponse>('/AdminUsers', { params, signal });
+      const res = await apiClient.get<AdminUsersListResponse>('/admin/users', { params, signal });
       return res.data;
     }
 
@@ -465,11 +465,11 @@ export const usersService = {
   },
 
   /**
-   * GET /AdminUsers/{id}
+   * GET /admin/users/{id}
    */
   async getDirectoryUserById(id: string, signal?: AbortSignal): Promise<AdminDirectoryUserDetail> {
     if (isRealApi('users')) {
-      const res = await apiClient.get<AdminDirectoryUserDetail>(`/AdminUsers/${id}`, { signal });
+      const res = await apiClient.get<AdminDirectoryUserDetail>(`/admin/users/${id}`, { signal });
       return res.data;
     }
 
@@ -511,7 +511,7 @@ export const usersService = {
   },
 
   /**
-   * GET /AdminUsers/{id}/Bookings?page=&limit=
+   * GET /admin/bookings/{id}/bookings?page=&limit=
    */
   async getDirectoryUserBookings(
     id: string,
@@ -520,7 +520,7 @@ export const usersService = {
     signal?: AbortSignal
   ): Promise<AdminUserBookingsResponse> {
     if (isRealApi('users')) {
-      const res = await apiClient.get<AdminUserBookingsResponse>(`/AdminUsers/${id}/Bookings`, {
+      const res = await apiClient.get<AdminUserBookingsResponse>(`/admin/bookings/${id}/bookings`, {
         params: { page, limit },
         signal,
       });
@@ -575,11 +575,11 @@ export const usersService = {
   },
 
   /**
-   * GET /AdminUsers/{id}/Spots
+   * GET /admin/users/{id}/spots
    */
   async getDirectoryUserSpots(id: string, signal?: AbortSignal): Promise<AdminDirectorySpot[]> {
     if (isRealApi('users')) {
-      const res = await apiClient.get<AdminDirectorySpot[]>(`/AdminUsers/${id}/Spots`, { signal });
+      const res = await apiClient.get<AdminDirectorySpot[]>(`/admin/bookings/${id}/spots`, { signal });
       return res.data;
     }
 
@@ -618,7 +618,7 @@ export const usersService = {
   },
 
   /**
-   * PATCH /AdminUsers/{id}/Status body { status: "active"|"blocked", reason? }
+   * PATCH /admin/users/{id}/status body { status: "active"|"blocked", reason? }
    */
   async updateDirectoryUserStatus(
     id: string,
@@ -628,7 +628,7 @@ export const usersService = {
     if (isRealApi('users')) {
       const body: { status: string; reason?: string } = { status };
       if (status === 'blocked' && reason) body.reason = reason;
-      const res = await apiClient.patch<AdminDirectoryUserDetail>(`/AdminUsers/${id}/Status`, body);
+      const res = await apiClient.patch<AdminDirectoryUserDetail>(`/admin/users/${id}/status`, body);
       return res.data;
     }
 

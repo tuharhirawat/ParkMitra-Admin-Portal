@@ -405,7 +405,7 @@ export interface CreateSpotRequest {
 }
 
 // ---------------------------------------------------------------------------
-// Admin Directory Types (GET /AdminUsers, /AdminUsers/{id}, etc.)
+// Admin Directory Types (GET /admin/users, /admin/users/{id}, etc.)
 // ---------------------------------------------------------------------------
 
 export type DirectoryUserRole = 'user' | 'host';

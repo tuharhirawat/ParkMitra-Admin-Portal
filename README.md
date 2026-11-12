@@ -100,7 +100,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── routes.test.ts           # Unit tests for routing rules
 │   │   ├── spots.ts                 # Slot code generators and coordinate validators
 │   │   ├── spots.test.ts            # Unit tests for spot helpers
-│   │   ├── users.ts                 # Query param serializers for /AdminUsers
+│   │   ├── users.ts                 # Query param serializers for /admin/users
 │   │   ├── users.test.ts            # Unit tests for directory query serialization
 │   │   └── verification.ts          # Spot verification rules
 │   ├── App.tsx                      # Root router, clean URL routing, and layout frame
@@ -122,7 +122,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 | Module | Integration Status | Active Endpoints / Implementation Mode |
 | :--- | :---: | :--- |
 | **Authentication** | **Integrated (Real API)** | `POST /AdminAuth/Login`, `GET /AdminAuth/Me`, `POST /AdminAuth/Logout` using `admin_access_token` cookie. |
-| **User Directory** | **Integrated (Real API)** | `GET /AdminUsers`, `GET /AdminUsers/{id}`, `Bookings`, `Spots`, `PATCH /Status`. |
+| **User Directory** | **Integrated (Real API)** | `GET /admin/users`, `GET /admin/users/{id}`, `Bookings`, `Spots`, `PATCH /status`. |
 | **Bookings Management** | *Mock Mode* | Planned `/api/AdminBookings` endpoints. |
 | **Parking Spots Inventory** | *Mock Mode* | Planned `/api/AdminSpots` endpoints. |
 | **Spot Verification Queue** | *Mock Mode* | Planned `/api/AdminSpotVerification` endpoints. |
@@ -153,7 +153,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
    Run the backend with its HTTPS profile. Ensure CORS allows the portal's origin with credentials (`AllowCredentials()`). In development, `Cors:AllowedOriginPatterns` can match the AI Studio preview origin.
 3. **Third-Party Cookie Limitation in Cloud Previews**:
    Because the AI Studio preview origin differs from `localhost`, browsers (e.g. Chrome) classify the `admin_access_token` cookie as a third-party cookie and may block it.
-   - *Symptom*: Login succeeds with HTTP 200, but subsequent calls (`/AdminAuth/Me`, `/AdminUsers`) return 401, redirecting back to `/login`.
+   - *Symptom*: Login succeeds with HTTP 200, but subsequent calls (`/AdminAuth/Me`, `/admin/users`) return 401, redirecting back to `/login`.
    - *Resolution*: Allow third-party cookies for the preview origin via the eye/lock icon in the browser address bar, expose the backend via a Visual Studio Dev Tunnel, or run the portal locally using `npm run dev`.
 
 ---
@@ -203,7 +203,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
   `SPOT_APPROVED`, `SPOT_REJECTED`, `SPOT_VERIFICATION_STATUS`, `CHECKLIST_ITEM_ADDED`, `CHECKLIST_REORDERED`, `SPOT_VERIFICATION_ITEMS_UPDATED`, `SPOT_CREATED_BY_ADMIN`, `USER_BLOCKED`, `USER_STATUS_UPDATED`, `PRICING_SETTINGS_UPDATED`, `COMPANY_DETAILS_UPDATED`, `ADMIN_ADDED`, `ADMIN_ROLE_CHANGED`, `ADMIN_REMOVED`, `BOOKING_CHECKED_IN`, `SPOT_VERIFICATION_STARTED`, `PAYOUT_BATCH_DISBURSED`.
 
 ### 4.7. User Directory Management (`UsersManager.tsx`)
-- **Direct Backend Integration**: Connects to `/api/AdminUsers` using `apiClient`.
+- **Direct Backend Integration**: Connects to `/api/admin/users` using `apiClient`.
 - **Customer & Host Entities**: Roles are `User` or `Host` (`profiles.is_host`). Statuses are `Active` or `Blocked`.
 - **Verification & Host Rating**:
   - Phone verification status displayed prominently with accessible text (`Verified` / `Not verified`).

@@ -9,7 +9,7 @@
 
 ### 1.1. Base URL & Route Patterns
 - **Base URL**: Configured via `VITE_API_BASE_URL` (for example, `https://localhost:7111/api` in local development or a production gateway URL).
-- **ASP.NET Core Routing**: Routes follow `/api/<Controller>/<Action>`, documented below as paths relative to `/api` (e.g. `/AdminAuth/Login`, `/AdminUsers`).
+- **ASP.NET Core Routing**: Routes follow `/api/<Controller>/<Action>`, documented below as paths relative to `/api` (e.g. `/AdminAuth/Login`, `/admin/users`).
 
 ### 1.2. Admin Session Cookie (No Refresh Token)
 Authentication uses an **HttpOnly cookie** named `admin_access_token`:
@@ -80,7 +80,7 @@ Customer roles (`"user"` and `"host"`) never grant admin portal access.
 | Endpoint Group | Status | superadmin | admin | operations | fieldofficer | finance | moderator | support | Non-Admin / User |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`/AdminAuth/*`** (`Login`, `Me`, `Logout`) | **Implemented** | Full | Full | Full | Full | Full | Full | Full | Login allowed (`Me` $\to$ 403) |
-| **`/AdminUsers`** (Directory, Status) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/users`** (Directory, Status) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminBookings/*`** | *Planned* | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminSpots/*`** (Inventory) | *Planned* | Full | Full | Full | View | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminSpotVerification/*`** | *Planned* | Full | Full | 403 | Full | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
@@ -195,7 +195,7 @@ Set-Cookie: admin_access_token=; HttpOnly; Secure; SameSite=None; Path=/; Expire
 **Allowed Roles**: `superadmin`, `admin`, `operations`. All other roles receive `403 FORBIDDEN_ROLE`.  
 *Note: There is no city, KYC, Pending status, or Driver/Both role in the directory. Phone verification is the only user verification attribute; parking spaces are verified separately via Spot Verification.*
 
-### 4.1. `GET /AdminUsers`
+### 4.1. `GET /admin/users`
 Search, filter, sort, and paginate the platform user directory.
 
 - **Query Parameters:**
@@ -254,7 +254,7 @@ Search, filter, sort, and paginate the platform user directory.
 
 ---
 
-### 4.2. `GET /AdminUsers/{id}`
+### 4.2. `GET /admin/users/{id}`
 Retrieves detailed profile information for a single user, including moderation audit history.
 
 - **Response (200 OK):**
@@ -290,7 +290,7 @@ Retrieves detailed profile information for a single user, including moderation a
 
 ---
 
-### 4.3. `GET /AdminUsers/{id}/Bookings`
+### 4.3. `GET /admin/bookings/{id}/bookings`
 Lists bookings associated with this customer account.
 
 - **Query Parameters:**
@@ -329,7 +329,7 @@ Lists bookings associated with this customer account.
 
 ---
 
-### 4.4. `GET /AdminUsers/{id}/Spots`
+### 4.4. `GET /admin/bookings/{id}/spots`
 Lists parking spaces registered by this host account.
 
 - **Response (200 OK):**
@@ -359,7 +359,7 @@ Lists parking spaces registered by this host account.
 
 ---
 
-### 4.5. `PATCH /AdminUsers/{id}/Status`
+### 4.5. `PATCH /admin/users/{id}/status`
 Updates user status (`active` or `blocked`).
 
 - **Request Body:**
@@ -370,7 +370,7 @@ Updates user status (`active` or `blocked`).
 }
 ```
 
-- **Response (200 OK):** Returns the updated detail object (same shape as `GET /AdminUsers/{id}`).
+- **Response (200 OK):** Returns the updated detail object (same shape as `GET /admin/users/{id}`).
 
 - **Business Rules & Error Handling:**
   - **Reason requirement**: Blocking requires a reason ($\le 500$ characters). Unblocking ignores `reason`.
