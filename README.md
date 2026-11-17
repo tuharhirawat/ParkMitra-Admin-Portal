@@ -72,6 +72,9 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   ├── data/
 │   │   ├── locations.ts             # Indian states and major cities lookup table
 │   │   └── mockData.ts              # Seed dataset for mock-mode modules
+│   ├── hooks/
+│   │   ├── useAdminBookings.ts      # TanStack Query hooks for User Bookings list/detail/filters
+│   │   └── useAdminUsers.ts         # TanStack Query hooks for User Directory
 │   ├── lib/
 │   │   ├── bookingHelpers.ts        # Timezone and duration math helpers
 │   │   └── motion.ts                # Standard motion transitions (150-250ms, ease-out)
@@ -80,7 +83,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── auditService.ts          # Security and operational action logger
 │   │   ├── authService.ts           # Authentication service switching via isRealApi('auth')
 │   │   ├── bannersService.ts        # Mock promotional banners management
-│   │   ├── bookingsService.ts       # Mock booking scheduling, reschedule preview, and cancel
+│   │   ├── bookingsService.ts       # Bookings list/detail (isRealApi('bookings')) + mock write helpers
 │   │   ├── dashboardService.ts      # Mock metrics and capacity calculations
 │   │   ├── index.ts                 # Service layer barrel exports
 │   │   ├── locationsService.ts      # Indian state and city queries
@@ -90,9 +93,11 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── spotsService.ts          # Mock parking facilities and 5-point verification checklist
 │   │   └── usersService.ts          # User Directory service switching via isRealApi('users')
 │   ├── types/
-│   │   ├── api.ts                   # Backend contract envelopes and directory DTOs
+│   │   ├── api.ts                   # Backend contract envelopes and directory/booking DTOs
 │   │   └── index.ts                 # Domain entity types
 │   ├── utils/
+│   │   ├── bookings.test.ts         # Unit tests for bookings normalization, sorting, and formatters
+│   │   ├── bookings.ts              # Query normalization, param builder, and wall-clock/IST formatters
 │   │   ├── errorMessages.ts         # User-friendly error code mapping
 │   │   ├── revenue.ts               # Commission, tax formulas, and CSV generator
 │   │   ├── revenue.test.ts          # Pure logic financial unit tests
@@ -123,7 +128,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 | :--- | :---: | :--- |
 | **Authentication** | **Integrated (Real API)** | `POST /AdminAuth/Login`, `GET /AdminAuth/Me`, `POST /AdminAuth/Logout` using `admin_access_token` cookie. |
 | **User Directory** | **Integrated (Real API)** | `GET /admin/users`, `GET /admin/users/{id}`, `Bookings`, `Spots`, `PATCH /status`. |
-| **Bookings Management** | *Mock Mode* | Planned `/api/AdminBookings` endpoints. |
+| **Bookings Management** | **List and detail integrated; write actions planned** | `GET /admin/bookings`, `GET /admin/bookings/{id}`, `GET /admin/bookings/booking-cities` (write actions planned). |
 | **Parking Spots Inventory** | *Mock Mode* | Planned `/api/AdminSpots` endpoints. |
 | **Spot Verification Queue** | *Mock Mode* | Planned `/api/AdminSpotVerification` endpoints. |
 | **Revenue & Payouts** | *Mock Mode* | Planned `/api/AdminRevenue` endpoints. |
@@ -134,7 +139,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 | **Locations** | *Mock Mode* | Planned `/api/AdminLocations` endpoints. |
 
 ### 3.2. Integration Switch (`src/config/integration.ts`)
-- Central switch exports `INTEGRATED_MODULES = ['auth', 'users'] as const` and `isRealApi(module)`.
+- Central switch exports `INTEGRATED_MODULES = ['auth', 'users', 'bookings'] as const` and `isRealApi(module)`.
 - **Rules**:
   - If `VITE_USE_MOCKS === 'true'`, returns `false` for every module.
   - Otherwise returns `true` only for modules listed in `INTEGRATED_MODULES`, and `false` for the rest.
@@ -166,18 +171,15 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 - **Pending Spot Queue Preview**: Quick-access listing of newly submitted properties.
 - **Metro Hub Volumes**: Distribution across Bengaluru, Mumbai, Delhi NCR, Pune, and Hyderabad.
 
-### 4.2. User Bookings Management (`BookingsManager.tsx` & `NewBookingModal.tsx`)
-- **Lifecycle & Read-Only Display**:
-  - Dynamically computed status from start/end times and space timezone (`Asia/Kolkata`): `Upcoming`, `Parked Now` (read-only), `Completed`, and `Cancelled`.
-  - Stored records display confirmed and cancelled reservations.
+### 4.2. User Bookings Management (`BookingsManager.tsx`)
+- **Backend Integration (List & Detail)**:
+  - Connects to `GET /admin/bookings`, `GET /admin/bookings/{id}`, and `GET /admin/bookings/booking-cities` via TanStack Query hooks with `AbortSignal` cancellation, 400ms debounced search/filter updates, URL query-string sync, and 60s background refresh (paused while mobile draft filters are open).
+  - Supports sorting on every column (`createdAt`, `vehicle`, `driver`, `space`, `owner`, `slot`, `startTime`, `amount`, `status`, plus `city` in the Sort by dropdown).
+  - Displays parking space wall-clock `bookingDate`/`startTime`/`endTime` as `dd/MM/yyyy` and `HH:mm`, and UTC `createdAt` in IST (`Asia/Kolkata`).
   - Status tabs: `All Bookings`, `Parked Now`, `Upcoming`, `Completed`, `Cancelled`.
-- **Reschedule & Cancellation Controls (Super Admin & Operations)**:
-  - **Reschedule**: Validates slot and vehicle conflicts. End-time extension only for active bookings. If an extension incurs an extra fee, returns `409 PAYMENT_REQUIRED_NOT_SUPPORTED` with instructions to pay via the mobile app.
-  - **Cancel**: Requires entering a reason ($\ge 10$ characters), confirmed via `ConfirmDialog`.
-- **New Booking Modal (`NewBookingModal.tsx`)**:
-  - Allows booking for existing ParkMitra users (search combobox $\ge 3$ characters with 300ms debounce) or new drivers.
-  - Vehicle selection, parking facility picker, start time, duration, and dynamic available slot allocation.
-  - Opens `DemoPaymentModal` to mark payment before creating the reservation.
+- **Write Actions (Mock Mode Only / Planned for Real Backend)**:
+  - In real API mode, `New Booking`, `Reschedule`, and `Cancel booking` buttons are hidden while write endpoints are planned.
+  - In mock mode (`VITE_USE_MOCKS=true`), displays a `"Demo data"` badge alongside `New Booking`, `Reschedule`, and `Cancel booking` flows.
 
 ### 4.3. Parking Spot Verification Queue (`SpotVerificationQueue.tsx`)
 - **Review Pipeline**: `Pending Review`, `Clarification Needed`, `Approved & Live`, `Rejected`.

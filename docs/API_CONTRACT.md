@@ -81,7 +81,8 @@ Customer roles (`"user"` and `"host"`) never grant admin portal access.
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`/AdminAuth/*`** (`Login`, `Me`, `Logout`) | **Implemented** | Full | Full | Full | Full | Full | Full | Full | Login allowed (`Me` $\to$ 403) |
 | **`/admin/users`** (Directory, Status) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
-| **`/AdminBookings/*`** | *Planned* | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/bookings`** (List, Detail, Filter Options) | **List & Detail Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/AdminBookings/*`** (Create, Reschedule, Cancel) | *Planned* | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminSpots/*`** (Inventory) | *Planned* | Full | Full | Full | View | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminSpotVerification/*`** | *Planned* | Full | Full | 403 | Full | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminRevenue/*`** (Payouts & Ledger) | *Planned* | Full | 403 | 403 | 403 | Full | 403 | 403 | 403 `NOT_AN_ADMIN` |
@@ -419,7 +420,150 @@ Updates user status (`active` or `blocked`).
 
 ---
 
-## 5. Error Codes Reference Table
+## 5. User Bookings Endpoints (List & Detail)
+
+**Allowed Roles**: `superadmin`, `admin`, `operations`. All other roles receive `403 FORBIDDEN_ROLE`.  
+*Note: `bookingDate`, `startTime`, and `endTime` are parking space local wall-clock values. `createdAt` and `verifiedAt` are UTC ISO-8601 timestamps formatted in IST (`Asia/Kolkata`) in the portal.*
+
+### 5.1. `GET /admin/bookings`
+Search, filter, sort, and paginate platform bookings.
+
+- **Query Parameters:**
+  - `search`: string (optional). Matches booking reference/ID, driver name, driver mobile, vehicle number, host name, or parking hub title.
+  - `status`: `"all"` | `"upcoming"` | `"active"` | `"completed"` | `"cancelled"` (optional; omit for `"all"`). `"active"` is labelled `"Parked Now"`.
+  - `city`: string (optional; omit for all cities).
+  - `vehicleType`: `"car"` | `"bike"` (optional; omit for all vehicle types).
+  - `dateFrom`: date `"yyyy-MM-dd"` (optional).
+  - `dateTo`: date `"yyyy-MM-dd"` (optional).
+  - `sortBy`: `"createdAt"` | `"driver"` | `"vehicle"` | `"space"` | `"owner"` | `"city"` | `"slot"` | `"startTime"` | `"amount"` | `"status"` (default: `"startTime"`).
+  - `sortOrder`: `"asc"` | `"desc"` (default: `"desc"`).
+  - `page`: integer $\ge 1$ (default: `1`).
+  - `limit`: integer clamped to `1`–`50` (default: `10`).
+
+- **Response (200 OK):**
+```json
+{
+  "data": [
+    {
+      "id": "b1f2c3d4-1122-4a3b-9c8d-001122334455",
+      "bookingReference": "PM-2026-9801",
+      "driverName": "Aarav Sharma",
+      "driverMobile": "+91 98765 43210",
+      "vehicleNumber": "KA-01-MJ-5021",
+      "vehicleType": "car",
+      "spaceId": "spt_01",
+      "spaceTitle": "Nexus Mall Adjacent Basement Park",
+      "city": "Bengaluru",
+      "ownerName": "Sunil Rao",
+      "slotLabel": "B1-04",
+      "bookingDate": "2026-11-08",
+      "startTime": "09:00:00",
+      "endTime": "13:00:00",
+      "durationMinutes": 240,
+      "totalAmount": 308,
+      "status": "active",
+      "createdAt": "2026-11-08T03:15:00Z"
+    }
+  ],
+  "page": 1,
+  "limit": 10,
+  "total": 1,
+  "totalPages": 1,
+  "counts": {
+    "all": 24,
+    "upcoming": 6,
+    "active": 4,
+    "completed": 12,
+    "cancelled": 2
+  }
+}
+```
+*Note: `counts` ignores the active `status` tab filter so tab counters remain consistent across status switches.*
+
+- **Error Responses:**
+  - `401 Unauthorized`: Empty body.
+  - `403 Forbidden`: `FORBIDDEN_ROLE` or `NOT_AN_ADMIN`.
+
+---
+
+### 5.2. `GET /admin/bookings/{id}`
+Retrieves full details for a single booking, including driver/host contact fields and payment breakdown records.
+
+- **Response (200 OK):**
+```json
+{
+  "id": "b1f2c3d4-1122-4a3b-9c8d-001122334455",
+  "bookingReference": "PM-2026-9801",
+  "driverName": "Aarav Sharma",
+  "driverMobile": "+91 98765 43210",
+  "driverEmail": "aarav.sharma@gmail.com",
+  "vehicleNumber": "KA-01-MJ-5021",
+  "vehicleType": "car",
+  "spaceId": "spt_01",
+  "spaceTitle": "Nexus Mall Adjacent Basement Park",
+  "spaceAddress": "Plot 42, 7th Block, Koramangala Industrial Layout, Bengaluru",
+  "city": "Bengaluru",
+  "ownerName": "Sunil Rao",
+  "ownerMobile": "+91 98450 12345",
+  "ownerEmail": "sunil.rao@parkhost.in",
+  "slotLabel": "B1-04",
+  "bookingDate": "2026-11-08",
+  "startTime": "09:00:00",
+  "endTime": "13:00:00",
+  "durationMinutes": 240,
+  "totalAmount": 308,
+  "status": "active",
+  "createdAt": "2026-11-08T03:15:00Z",
+  "payments": [
+    {
+      "id": "pay_99887766",
+      "type": "booking",
+      "status": "paid",
+      "basePrice": 300,
+      "hostCommission": 45,
+      "platformFee": 45,
+      "gst": 8.1,
+      "hostPayout": 255,
+      "totalPayable": 308.1,
+      "refundAmount": null,
+      "createdAt": "2026-11-08T03:15:10Z",
+      "verifiedAt": "2026-11-08T03:15:18Z"
+    }
+  ]
+}
+```
+
+- **Error Responses:**
+  - `401 Unauthorized`: Empty body.
+  - `403 Forbidden`: `FORBIDDEN_ROLE` or `NOT_AN_ADMIN`.
+  - `404 Not Found`:
+    ```json
+    {
+      "success": false,
+      "error": "BOOKING_NOT_FOUND",
+      "message": "Booking not found."
+    }
+    ```
+
+---
+
+### 5.3. `GET /admin/bookings/booking-cities`
+Returns distinct filter option values (cities) for the User Bookings filter bar.
+
+- **Response (200 OK):**
+```json
+{
+  "cities": ["Bengaluru", "Delhi NCR", "Hyderabad", "Mumbai", "Pune"]
+}
+```
+
+- **Error Responses:**
+  - `401 Unauthorized`: Empty body.
+  - `403 Forbidden`: `FORBIDDEN_ROLE` or `NOT_AN_ADMIN`.
+
+---
+
+## 6. Error Codes Reference Table
 
 | Error Code | HTTP Status | Meaning / Trigger Condition |
 | :--- | :---: | :--- |
@@ -429,51 +573,19 @@ Updates user status (`active` or `blocked`).
 | `CANNOT_BLOCK_SELF` | `403` | An administrator attempted to suspend their own account. |
 | `SUPER_ADMIN_PROTECTED` | `403` | Attempted to block or revoke the permanent Super Admin root account. |
 | `USER_NOT_FOUND` | `404` | Specified user GUID does not exist in the database. |
+| `BOOKING_NOT_FOUND` | `404` | Specified booking ID does not exist in the database. |
 | `INVALID_INPUT` | `400` | Malformed request body, invalid dates, or missing required reason. |
 
 ---
 
-## 6. Planned Modules (Draft Shapes, Not Implemented)
+## 7. Planned Modules (Draft Shapes, Not Implemented)
 
 > **Implementation Note**:  
-> All endpoints below are currently mocked in the frontend via simulated latency services. When real backend endpoints are developed, their routes will follow `/api/Admin<Module>/...` conventions and enforce `[AdminAuthorize]` with the roles specified below.
+> All endpoints below are currently mocked in the frontend via simulated latency services (except User Bookings list & detail, which are implemented under `/admin/bookings`). When real backend write/module endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
 
-### 6.1. Bookings Management (`/api/AdminBookings`)
-*Planned Roles: `superadmin`, `admin`, `operations`*
-
-#### `GET /api/AdminBookings`
-Query parameters: `page`, `limit`, `status` (`parked_now`, `upcoming`, `completed`, `cancelled`), `search`, `spotId`, `startDate`, `endDate`.
-```json
-{
-  "data": [
-    {
-      "id": "bkg_001",
-      "spotId": "spt_01",
-      "spotTitle": "Indiranagar 100ft Road Metro Hub",
-      "slotCode": "Slot A-04",
-      "driverName": "Vikram Malhotra",
-      "driverPhone": "+91 98765 43210",
-      "vehicleNumber": "KA-01-MJ-5021",
-      "vehicleCategory": "4_wheeler",
-      "bookingDate": "2026-11-08",
-      "startTime": "09:00:00",
-      "endTime": "13:00:00",
-      "baseAmount": 280,
-      "commissionAmount": 42,
-      "gstAmount": 7.56,
-      "hostEarnings": 238,
-      "totalAmount": 287.56,
-      "status": "completed",
-      "paymentStatus": "paid",
-      "paymentMethod": "upi"
-    }
-  ],
-  "page": 1,
-  "limit": 10,
-  "total": 1,
-  "totalPages": 1
-}
-```
+### 7.1. Bookings Management Write Actions (`/api/AdminBookings`, Planned)
+*Planned Roles: `superadmin`, `admin`, `operations`*  
+*Note: Read endpoints (`GET /admin/bookings`, `GET /admin/bookings/{id}`, `GET /admin/bookings/booking-cities`) are implemented in Section 5. Booking creation, reschedule, and cancellation write endpoints are planned.*
 
 #### `POST /api/AdminBookings/{id}/Reschedule/Preview`
 Calculates delta for customer rescheduling. If delta $> 0$, returns `409 PAYMENT_REQUIRED_NOT_SUPPORTED`.

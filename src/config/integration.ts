@@ -1,5 +1,5 @@
 // Add a module here when its real endpoints are connected.
-export const INTEGRATED_MODULES = ['auth', 'users'] as const;
+export const INTEGRATED_MODULES = ['auth', 'users', 'bookings'] as const;
 export type IntegratedModule = (typeof INTEGRATED_MODULES)[number];
 
 /**

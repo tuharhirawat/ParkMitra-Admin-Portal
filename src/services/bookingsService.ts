@@ -10,11 +10,21 @@ import {
   ConfirmRescheduleRequest,
   RescheduleBookingResultDto,
   CancelBookingResponse,
+  AdminBookingListItem,
+  AdminBookingDetail,
+  AdminBookingsQuery,
+  AdminBookingsListResponse,
+  AdminBookingsFilterOptionsResponse,
+  AdminBookingStatus,
+  AdminBookingCounts,
 } from '../types';
 import { INITIAL_BOOKINGS, INITIAL_SPOTS } from '../data/mockData';
 import { calculateBookingFinancials, getRefundForCancellation } from '../utils/revenue';
 import { DEFAULT_TIMEZONE, STEP_DURATION } from '../constants/bookingConstants';
-import { toMinutes, addMinutesToTime, validatePastTime } from '../lib/bookingHelpers';
+import { validatePastTime } from '../lib/bookingHelpers';
+import apiClient from './apiClient';
+import { isRealApi } from '../config/integration';
+import { buildAdminBookingsParams } from '../utils/bookings';
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
@@ -73,7 +83,244 @@ function saveBookings(bookings: Booking[]): void {
   }
 }
 
+function getStoredSpots(): ParkingSpot[] {
+  try {
+    const raw = localStorage.getItem('parkmitra_admin_spots');
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return INITIAL_SPOTS;
+}
+
+function mapMockBookingToAdminItem(b: Booking, spots: ParkingSpot[]): AdminBookingListItem {
+  const computed = computeBookingStatus(b);
+  const status: AdminBookingStatus = computed === 'confirmed' ? 'upcoming' : computed;
+  const spot = spots.find((s) => s.id === b.spotId);
+  const bookingDate = b.startTime.slice(0, 10);
+  const startTime = b.startTime.includes('T') ? b.startTime.split('T')[1].slice(0, 8) : b.startTime;
+  const endTime = b.endTime.includes('T') ? b.endTime.split('T')[1].slice(0, 8) : b.endTime;
+  const startMs = new Date(b.startTime).getTime();
+  const endMs = new Date(b.endTime).getTime();
+  const durationMinutes =
+    !isNaN(startMs) && !isNaN(endMs) && endMs > startMs
+      ? Math.round((endMs - startMs) / 60000)
+      : null;
+
+  return {
+    id: b.id,
+    bookingReference: b.id,
+    driverName: b.customerName,
+    driverMobile: b.customerPhone || null,
+    vehicleNumber: b.vehicleNumber || null,
+    vehicleType: b.vehicleType === '2_wheeler' ? 'bike' : 'car',
+    spaceId: b.spotId,
+    spaceTitle: b.spotTitle,
+    city: b.spotCity,
+    ownerName: spot?.hostName || 'ParkMitra Host',
+    slotLabel: b.slotNumber || null,
+    bookingDate,
+    startTime,
+    endTime,
+    durationMinutes,
+    totalAmount: b.totalAmount,
+    status,
+    createdAt: b.createdAt,
+  };
+}
+
 export const bookingsService = {
+  /**
+   * GET /admin/bookings
+   * Paginated, filtered, and sorted admin bookings list.
+   */
+  async getAdminBookings(
+    query: AdminBookingsQuery = {},
+    signal?: AbortSignal
+  ): Promise<AdminBookingsListResponse> {
+    if (isRealApi('bookings')) {
+      const params = buildAdminBookingsParams(query);
+      const res = await apiClient.get<AdminBookingsListResponse>('/admin/bookings', {
+        params,
+        signal,
+      });
+      return res.data;
+    }
+
+    await delay();
+    const spots = getStoredSpots();
+    const mapped = getStoredBookings().map((b) => mapMockBookingToAdminItem(b, spots));
+
+    // Apply all filters EXCEPT status tab so counts ignore status tab
+    const preStatusFiltered = mapped.filter((b) => {
+      if (query.search && query.search.trim()) {
+        const q = query.search.trim().toLowerCase();
+        const matches =
+          (b.bookingReference || b.id).toLowerCase().includes(q) ||
+          b.id.toLowerCase().includes(q) ||
+          b.driverName.toLowerCase().includes(q) ||
+          (b.driverMobile || '').toLowerCase().includes(q) ||
+          (b.vehicleNumber || '').toLowerCase().includes(q) ||
+          b.ownerName.toLowerCase().includes(q) ||
+          b.spaceTitle.toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+
+      if (query.city && query.city.trim() && query.city.toLowerCase() !== 'all') {
+        if (b.city.toLowerCase() !== query.city.trim().toLowerCase()) return false;
+      }
+
+      if (query.vehicleType && query.vehicleType !== 'all') {
+        if (b.vehicleType !== query.vehicleType) return false;
+      }
+
+      if (query.dateFrom && b.bookingDate < query.dateFrom) {
+        return false;
+      }
+
+      if (query.dateTo && b.bookingDate > query.dateTo) {
+        return false;
+      }
+
+      return true;
+    });
+
+    const counts: AdminBookingCounts = {
+      all: preStatusFiltered.length,
+      upcoming: preStatusFiltered.filter((b) => b.status === 'upcoming').length,
+      active: preStatusFiltered.filter((b) => b.status === 'active').length,
+      completed: preStatusFiltered.filter((b) => b.status === 'completed').length,
+      cancelled: preStatusFiltered.filter((b) => b.status === 'cancelled').length,
+    };
+
+    const filtered =
+      query.status && query.status !== 'all'
+        ? preStatusFiltered.filter((b) => b.status === query.status)
+        : preStatusFiltered;
+
+    const sortBy = query.sortBy || 'startTime';
+    const sortOrder = query.sortOrder || 'desc';
+    const dir = sortOrder === 'asc' ? 1 : -1;
+
+    const sorted = [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'createdAt':
+          return dir * a.createdAt.localeCompare(b.createdAt);
+        case 'driver':
+          return dir * a.driverName.localeCompare(b.driverName);
+        case 'vehicle':
+          return dir * (a.vehicleNumber || '').localeCompare(b.vehicleNumber || '');
+        case 'space':
+          return dir * a.spaceTitle.localeCompare(b.spaceTitle);
+        case 'owner':
+          return dir * a.ownerName.localeCompare(b.ownerName);
+        case 'city':
+          return dir * a.city.localeCompare(b.city);
+        case 'slot':
+          return dir * (a.slotLabel || '').localeCompare(b.slotLabel || '');
+        case 'amount':
+          return dir * (a.totalAmount - b.totalAmount);
+        case 'status':
+          return dir * a.status.localeCompare(b.status);
+        case 'startTime':
+        default: {
+          const keyA = `${a.bookingDate}T${a.startTime}`;
+          const keyB = `${b.bookingDate}T${b.startTime}`;
+          return dir * keyA.localeCompare(keyB);
+        }
+      }
+    });
+
+    const total = sorted.length;
+    const limit = query.limit && query.limit > 0 ? Math.min(50, query.limit) : 10;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const page = query.page && query.page > 0 ? query.page : 1;
+    const start = (page - 1) * limit;
+    const data = sorted.slice(start, start + limit);
+
+    return {
+      data,
+      page,
+      limit,
+      total,
+      totalPages,
+      counts,
+    };
+  },
+
+  /**
+   * GET /admin/bookings/{id}
+   */
+  async getAdminBookingById(id: string, signal?: AbortSignal): Promise<AdminBookingDetail> {
+    if (isRealApi('bookings')) {
+      const res = await apiClient.get<AdminBookingDetail>(`/admin/bookings/${id}`, { signal });
+      return res.data;
+    }
+
+    await delay();
+    const spots = getStoredSpots();
+    const raw = getStoredBookings().find((item) => item.id === id);
+    if (!raw) {
+      const err: any = new Error('Booking not found.');
+      err.status = 404;
+      err.response = {
+        status: 404,
+        data: { success: false, error: 'BOOKING_NOT_FOUND', message: 'Booking not found.' },
+      };
+      throw err;
+    }
+
+    const base = mapMockBookingToAdminItem(raw, spots);
+    const spot = spots.find((s) => s.id === raw.spotId);
+
+    return {
+      ...base,
+      driverEmail: raw.customerEmail || null,
+      spaceAddress: spot ? `${spot.address}, ${spot.area}, ${spot.city}` : `${raw.spotArea}, ${raw.spotCity}`,
+      ownerMobile: spot?.hostPhone || null,
+      ownerEmail: spot?.hostEmail || null,
+      cancellationReason: raw.cancellationReason || null,
+      payments: [
+        {
+          id: raw.paymentReference || `PAY-${raw.id}`,
+          type: 'booking',
+          status: raw.paymentStatus,
+          basePrice: raw.baseAmount,
+          hostCommission: raw.platformFee,
+          platformFee: raw.platformFee,
+          gst: raw.taxAmount,
+          hostPayout: raw.hostEarnings,
+          totalPayable: raw.totalAmount,
+          refundAmount: typeof raw.refundAmount === 'number' ? raw.refundAmount : null,
+          createdAt: raw.createdAt,
+          verifiedAt: raw.paymentStatus === 'paid' ? raw.createdAt : null,
+        },
+      ],
+    };
+  },
+
+  /**
+   * GET /admin/bookings/booking-cities
+   */
+  async getBookingFilterOptions(signal?: AbortSignal): Promise<AdminBookingsFilterOptionsResponse> {
+    if (isRealApi('bookings')) {
+      const res = await apiClient.get<AdminBookingsFilterOptionsResponse>(
+        '/admin/bookings/booking-cities',
+        { signal }
+      );
+      return res.data;
+    }
+
+    await delay(50);
+    const citiesSet = new Set<string>(['Bengaluru', 'Mumbai', 'Delhi NCR', 'Pune', 'Hyderabad']);
+    for (const s of getStoredSpots()) {
+      if (s.city) citiesSet.add(s.city);
+    }
+    for (const b of getStoredBookings()) {
+      if (b.spotCity) citiesSet.add(b.spotCity);
+    }
+    return {
+      cities: Array.from(citiesSet).sort((a, b) => a.localeCompare(b)),
+    };
+  },
   /**
    * TODO(API): Replace with real call.
    * Endpoint: GET /admin/bookings

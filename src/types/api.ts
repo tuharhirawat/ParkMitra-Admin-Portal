@@ -500,3 +500,103 @@ export interface UpdateDirectoryUserStatusRequest {
   reason?: string;
 }
 
+// ---------------------------------------------------------------------------
+// Admin Bookings Screen Types (GET /admin/bookings, /admin/bookings/{id}, etc.)
+// ---------------------------------------------------------------------------
+
+export type AdminBookingStatus = 'upcoming' | 'active' | 'completed' | 'cancelled';
+
+export type AdminBookingVehicleType = 'car' | 'bike';
+
+export type AdminBookingSortBy =
+  | 'createdAt'
+  | 'driver'
+  | 'vehicle'
+  | 'space'
+  | 'owner'
+  | 'city'
+  | 'slot'
+  | 'startTime'
+  | 'amount'
+  | 'status';
+
+export interface AdminBookingListItem {
+  id: string;
+  bookingReference?: string | null;
+  driverName: string;
+  driverMobile: string | null;
+  vehicleNumber: string | null;
+  vehicleType: AdminBookingVehicleType | string;
+  spaceId?: string;
+  spaceTitle: string;
+  city: string;
+  ownerName: string;
+  slotLabel: string | null;
+  bookingDate: string; // "yyyy-MM-dd" parking space local wall-clock
+  startTime: string;   // "HH:mm:ss" parking space local wall-clock
+  endTime: string;     // "HH:mm:ss" parking space local wall-clock
+  durationMinutes?: number | null;
+  totalAmount: number;
+  status: AdminBookingStatus;
+  createdAt: string;   // ISO-8601 UTC
+}
+
+export interface AdminBookingPayment {
+  id: string;
+  type: string;
+  status: string;
+  basePrice: number | null;
+  hostCommission: number | null;
+  platformFee: number | null;
+  gst: number | null;
+  hostPayout: number | null;
+  totalPayable: number | null;
+  refundAmount: number | null;
+  createdAt: string;
+  verifiedAt: string | null;
+}
+
+export interface AdminBookingDetail extends AdminBookingListItem {
+  driverEmail: string | null;
+  spaceAddress: string;
+  ownerMobile: string | null;
+  ownerEmail: string | null;
+  cancellationReason?: string | null;
+  payments: AdminBookingPayment[];
+}
+
+export interface AdminBookingCounts {
+  all: number;
+  upcoming: number;
+  active: number;
+  completed: number;
+  cancelled: number;
+}
+
+export interface AdminBookingsQuery {
+  search?: string;
+  status?: AdminBookingStatus | 'all';
+  city?: string;
+  vehicleType?: AdminBookingVehicleType | 'all';
+  dateFrom?: string; // "yyyy-MM-dd"
+  dateTo?: string;   // "yyyy-MM-dd"
+  sortBy?: AdminBookingSortBy;
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
+}
+
+export interface AdminBookingsListResponse {
+  data: AdminBookingListItem[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: AdminBookingCounts;
+}
+
+export interface AdminBookingsFilterOptionsResponse {
+  cities: string[];
+}
+
+
