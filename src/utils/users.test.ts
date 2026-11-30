@@ -21,7 +21,6 @@ test('buildAdminUsersParams correctly constructs query params and omits empty/an
     sortBy: 'totalBookings',
     sortOrder: 'desc',
     page: 2,
-    limit: 10,
   });
 
   assert.equal(result.search, 'Priya');
@@ -36,7 +35,7 @@ test('buildAdminUsersParams correctly constructs query params and omits empty/an
   assert.equal(result.sortBy, 'totalBookings');
   assert.equal(result.sortOrder, 'desc');
   assert.equal(result.page, 2);
-  assert.equal(result.limit, 10);
+  assert.equal('limit' in result, false);
 });
 
 test('buildAdminUsersParams omits any, empty, and undefined fields', () => {
@@ -49,6 +48,17 @@ test('buildAdminUsersParams omits any, empty, and undefined fields', () => {
   });
 
   assert.deepEqual(result, {});
+});
+
+test('normalizeUsersQuery ignores any limit field because server decides page size', () => {
+  const result = normalizeUsersQuery({
+    search: '  priya ',
+    page: 2,
+    limit: 50,
+  } as any);
+
+  assert.deepEqual(result, { search: 'priya', page: 2 });
+  assert.equal('limit' in result, false);
 });
 
 test('formatDisplayTime formats HH:mm:ss and ISO strings to HH:mm', () => {

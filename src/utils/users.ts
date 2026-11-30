@@ -86,19 +86,13 @@ export function normalizeUsersQuery(rawFilters: Partial<AdminUsersQuery> | Recor
   const pageVal = Number(rawFilters.page);
   normalized.page = !isNaN(pageVal) && pageVal >= 1 ? Math.floor(pageVal) : 1;
 
-  if (rawFilters.limit !== undefined && rawFilters.limit !== null && rawFilters.limit !== '') {
-    const limitVal = Number(rawFilters.limit);
-    if (!isNaN(limitVal) && limitVal >= 1) {
-      normalized.limit = Math.min(50, Math.floor(limitVal));
-    }
-  }
-
   return normalized;
 }
 
 /**
- * Builds clean URL search params for GET /AdminUsers according to API contract.
+ * Builds clean URL search params for GET /admin/users according to API contract.
  * Omits any parameter that is empty, null, undefined, or 'any'.
+ * Page size (20 rows) is fixed on the server; client never sends limit.
  */
 export function buildAdminUsersParams(query: AdminUsersQuery): Record<string, string | number> {
   const params: Record<string, string | number> = {};
@@ -138,9 +132,6 @@ export function buildAdminUsersParams(query: AdminUsersQuery): Record<string, st
   }
   if (typeof query.page === 'number' && query.page > 0) {
     params.page = query.page;
-  }
-  if (typeof query.limit === 'number' && query.limit > 0) {
-    params.limit = query.limit;
   }
 
   return params;

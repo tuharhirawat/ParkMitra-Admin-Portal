@@ -471,7 +471,6 @@ export interface AdminUsersQuery {
   sortBy?: 'name' | 'status' | 'totalBookings' | 'joinedDate';
   sortOrder?: 'asc' | 'desc';
   page?: number;
-  limit?: number;
 }
 
 export interface AdminUsersListResponse {
@@ -489,6 +488,14 @@ export interface AdminUsersListResponse {
 
 export interface AdminUserBookingsResponse {
   data: AdminDirectoryBooking[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface AdminUserSpotsResponse {
+  data: AdminDirectorySpot[];
   page: number;
   limit: number;
   total: number;
@@ -539,6 +546,7 @@ export interface AdminBookingListItem {
   totalAmount: number;
   status: AdminBookingStatus;
   createdAt: string;   // ISO-8601 UTC
+  isCreatedByAdmin?: boolean;
 }
 
 export interface AdminBookingPayment {
@@ -561,6 +569,10 @@ export interface AdminBookingDetail extends AdminBookingListItem {
   spaceAddress: string;
   ownerMobile: string | null;
   ownerEmail: string | null;
+  createdByAdminName?: string | null;
+  cancelledAt?: string | null;
+  isCancelledByAdmin?: boolean;
+  cancelledByAdminName?: string | null;
   cancellationReason?: string | null;
   payments: AdminBookingPayment[];
 }
@@ -583,7 +595,6 @@ export interface AdminBookingsQuery {
   sortBy?: AdminBookingSortBy;
   sortOrder?: 'asc' | 'desc';
   page?: number;
-  limit?: number;
 }
 
 export interface AdminBookingsListResponse {
@@ -598,5 +609,94 @@ export interface AdminBookingsListResponse {
 export interface AdminBookingsFilterOptionsResponse {
   cities: string[];
 }
+
+export interface AdminBookingSpaceOption {
+  id: string;
+  title: string;
+  address: string;
+  city: string;
+  timezone: string;
+  pricePerHour: number;
+  pricePerDay: number | null;
+  vehicleTypes: AdminBookingVehicleType[];
+}
+
+export interface AdminBookingAvailableSpacesResponse {
+  data: AdminBookingSpaceOption[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface AdminBookingUserVehicleOption {
+  id: string;
+  vehicleType: AdminBookingVehicleType;
+  brandModel: string;
+  registrationNumber: string;
+  isBooked: boolean;
+}
+
+export interface AdminBookingAvailableSlotOption {
+  id: string;
+  label: string;
+  vehicleType: AdminBookingVehicleType;
+}
+
+export interface AdminBookingPricePreview {
+  durationMinutes: number;
+  basePrice: number;
+  serviceFee: number;
+  gst: number;
+  hostCommission: number;
+  hostPayout: number;
+  totalPayable: number;
+}
+
+export interface AdminCreateBookingRequest {
+  userId: string;
+  spaceId: string;
+  bookingDate: string; // "yyyy-MM-dd"
+  startTime: string;   // "HH:mm:ss"
+  endTime: string;     // "HH:mm:ss"
+  isFullDay: boolean;
+  vehicleId: string;
+  slotId: string;
+}
+
+export interface AdminCreateBookingResponse {
+  success: boolean;
+  bookingId: string;
+  paymentId: string;
+  totalPayable: number;
+}
+
+export interface AdminCreateRazorpayOrderResponse {
+  success: boolean;
+  orderId: string;
+  keyId: string;
+  amountInPaise: number;
+}
+
+export interface AdminVerifyRazorpayPaymentRequest {
+  bookingId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}
+
+export interface AdminVerifyRazorpayPaymentResponse {
+  success: boolean;
+  message: string;
+  errorCode?: string;
+}
+
+export interface AdminCancelBookingResponse {
+  bookingId: string;
+  status: 'cancelled';
+  refundStatus: string;
+  message: string;
+}
+
 
 

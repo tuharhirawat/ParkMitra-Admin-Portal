@@ -35,13 +35,14 @@ Authentication uses an **HttpOnly cookie** named `admin_access_token`:
 ```
 
 #### Paginated Envelope
+All admin lists return 20 rows per page; the client cannot change the page size.
 ```json
 {
   "data": [],
   "page": 1,
-  "limit": 10,
+  "limit": 20,
   "total": 45,
-  "totalPages": 5
+  "totalPages": 3
 }
 ```
 
@@ -81,8 +82,8 @@ Customer roles (`"user"` and `"host"`) never grant admin portal access.
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`/AdminAuth/*`** (`Login`, `Me`, `Logout`) | **Implemented** | Full | Full | Full | Full | Full | Full | Full | Login allowed (`Me` $\to$ 403) |
 | **`/admin/users`** (Directory, Status) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
-| **`/admin/bookings`** (List, Detail, Filter Options) | **List & Detail Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
-| **`/AdminBookings/*`** (Create, Reschedule, Cancel) | *Planned* | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/bookings` & `/admin/payments/*`** (List, Detail, Lookups, Create, Razorpay Payment, Cancel) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/AdminBookings/*`** (Reschedule) | *Planned* | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminSpots/*`** (Inventory) | *Planned* | Full | Full | Full | View | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminSpotVerification/*`** | *Planned* | Full | Full | 403 | Full | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminRevenue/*`** (Payouts & Ledger) | *Planned* | Full | 403 | 403 | 403 | Full | 403 | 403 | 403 `NOT_AN_ADMIN` |
@@ -212,7 +213,7 @@ Search, filter, sort, and paginate the platform user directory.
   - `sortBy`: `"name"` | `"status"` | `"totalBookings"` | `"joinedDate"` (default: `"joinedDate"`).
   - `sortOrder`: `"asc"` | `"desc"` (default: `"desc"`). Stable sort.
   - `page`: integer $\ge 1$ (default: `1`).
-  - `limit`: integer clamped to `1`–`50` (default: `10`).
+  *(All admin lists return 20 rows per page; the client cannot change the page size.)*
 
 - **Response (200 OK):**
 ```json
@@ -233,7 +234,7 @@ Search, filter, sort, and paginate the platform user directory.
     }
   ],
   "page": 1,
-  "limit": 10,
+  "limit": 20,
   "total": 1,
   "totalPages": 1,
   "summary": {
@@ -296,7 +297,7 @@ Lists bookings associated with this customer account.
 
 - **Query Parameters:**
   - `page`: integer $\ge 1$ (default: `1`).
-  - `limit`: integer clamped to `1`–`50` (default: `10`).
+  *(All admin lists return 20 rows per page; the client cannot change the page size.)*
 
 - **Response (200 OK):**
 ```json
@@ -315,7 +316,7 @@ Lists bookings associated with this customer account.
     }
   ],
   "page": 1,
-  "limit": 10,
+  "limit": 20,
   "total": 1,
   "totalPages": 1
 }
@@ -333,6 +334,10 @@ Lists bookings associated with this customer account.
 ### 4.4. `GET /admin/bookings/{id}/spots`
 Lists parking spaces registered by this host account.
 
+- **Query Parameters:**
+  - `page`: integer $\ge 1$ (default: `1`).
+  *(All admin lists return 20 rows per page; the client cannot change the page size.)*
+
 - **Response (200 OK):**
 ```json
 {
@@ -347,7 +352,11 @@ Lists parking spaces registered by this host account.
       "isLive": true,
       "createdAt": "2025-06-15T11:30:00Z"
     }
-  ]
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1,
+  "totalPages": 1
 }
 ```
 *Notes:*
@@ -420,7 +429,7 @@ Updates user status (`active` or `blocked`).
 
 ---
 
-## 5. User Bookings Endpoints (List & Detail)
+## 5. User Bookings Endpoints (Read, Create, Payment & Cancel)
 
 **Allowed Roles**: `superadmin`, `admin`, `operations`. All other roles receive `403 FORBIDDEN_ROLE`.  
 *Note: `bookingDate`, `startTime`, and `endTime` are parking space local wall-clock values. `createdAt` and `verifiedAt` are UTC ISO-8601 timestamps formatted in IST (`Asia/Kolkata`) in the portal.*
@@ -438,7 +447,7 @@ Search, filter, sort, and paginate platform bookings.
   - `sortBy`: `"createdAt"` | `"driver"` | `"vehicle"` | `"space"` | `"owner"` | `"city"` | `"slot"` | `"startTime"` | `"amount"` | `"status"` (default: `"startTime"`).
   - `sortOrder`: `"asc"` | `"desc"` (default: `"desc"`).
   - `page`: integer $\ge 1$ (default: `1`).
-  - `limit`: integer clamped to `1`–`50` (default: `10`).
+  *(All admin lists return 20 rows per page; the client cannot change the page size.)*
 
 - **Response (200 OK):**
 ```json
@@ -462,11 +471,12 @@ Search, filter, sort, and paginate platform bookings.
       "durationMinutes": 240,
       "totalAmount": 308,
       "status": "active",
-      "createdAt": "2026-11-08T03:15:00Z"
+      "createdAt": "2026-11-08T03:15:00Z",
+      "isCreatedByAdmin": true
     }
   ],
   "page": 1,
-  "limit": 10,
+  "limit": 20,
   "total": 1,
   "totalPages": 1,
   "counts": {
@@ -514,6 +524,12 @@ Retrieves full details for a single booking, including driver/host contact field
   "totalAmount": 308,
   "status": "active",
   "createdAt": "2026-11-08T03:15:00Z",
+  "isCreatedByAdmin": true,
+  "createdByAdminName": "Kunal Verma",
+  "cancelledAt": null,
+  "isCancelledByAdmin": false,
+  "cancelledByAdminName": null,
+  "cancellationReason": null,
   "payments": [
     {
       "id": "pay_99887766",
@@ -563,6 +579,121 @@ Returns distinct filter option values (cities) for the User Bookings filter bar.
 
 ---
 
+### 5.4. Booking Creation Lookups
+
+- **`GET /admin/users?search=&statuses=active&sortBy=name&sortOrder=asc`**  
+  Used to search active registered ParkMitra drivers once 3+ characters are typed (returns 20 rows per page).
+
+- **`GET /admin/bookings/available-spaces?search=&page=1`**  
+  Returns paged (20 rows per page) approved, available parking spaces with active slots:
+  ```json
+  {
+    "data": [
+      {
+        "id": "spt_01",
+        "title": "Nexus Mall Adjacent Basement Park",
+        "address": "Plot 42, Koramangala",
+        "city": "Bengaluru",
+        "timezone": "Asia/Kolkata",
+        "pricePerHour": 80,
+        "pricePerDay": 450,
+        "vehicleTypes": ["car", "bike"]
+      }
+    ],
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "totalPages": 1
+  }
+  ```
+
+- **`GET /admin/bookings/users/{userId}/vehicles?spaceId=&date=&startTime=&endTime=`**  
+  Returns vehicles registered for the selected user. Once facility, date, and window are selected, passes optional `spaceId`, `date` (`yyyy-MM-dd`), `startTime` (`HH:mm:ss`), and `endTime` (`HH:mm:ss`) so conflicting vehicles return `"isBooked": true`:
+  ```json
+  [
+    {
+      "id": "veh_01",
+      "vehicleType": "car",
+      "brandModel": "Tata Nexon EV",
+      "registrationNumber": "KA-01-MJ-5021",
+      "isBooked": false
+    }
+  ]
+  ```
+
+- **`GET /admin/bookings/spaces/{spaceId}/bookable-slots?date=&startTime=&endTime=&vehicleType=car|bike`**  
+  Returns active slots free during the requested window (`[{ "id": "...", "label": "B1-04", "vehicleType": "car" }]`).
+
+- **`GET /admin/bookings/price-preview?spaceId=&date=&startTime=&endTime=&isFullDay=`**  
+  Calculates server-authoritative tariff breakdown:
+  ```json
+  {
+    "durationMinutes": 60,
+    "basePrice": 80,
+    "serviceFee": 12,
+    "gst": 2.16,
+    "hostCommission": 12,
+    "hostPayout": 68,
+    "totalPayable": 94.16
+  }
+  ```
+
+---
+
+### 5.5. `POST /admin/bookings` & Razorpay Payment Sequence
+
+Creates an admin-assisted booking for an existing ParkMitra user and settles payment via Razorpay Checkout:
+
+1. **`POST /admin/bookings`**
+   - **Request Body:**
+     ```json
+     {
+       "userId": "usr_guid",
+       "spaceId": "spt_01",
+       "bookingDate": "2026-11-18",
+       "startTime": "09:00:00",
+       "endTime": "10:00:00",
+       "isFullDay": false,
+       "vehicleId": "veh_01",
+       "slotId": "slt_01"
+     }
+     ```
+   - **Response (200 OK):** `{ "success": true, "bookingId": "...", "paymentId": "...", "totalPayable": 94.16 }`
+   - **Constraints:** `MIN_DURATION = 30`, `STEP_DURATION = 15`, `END_OF_DAY_MINUTES = 1439` (`23:59`), `LATEST_VALID_START = 1409` (`23:29`). All times are `"HH:mm:ss"`.
+2. **`POST /admin/payments/create-order`**
+   - **Request Body:** `{ "paymentId": "..." }`
+   - **Response (200 OK):** `{ "success": true, "orderId": "order_...", "keyId": "rzp_test_...", "amountInPaise": 9416 }`
+   - If `create-order` fails, the frontend calls `POST /admin/payments/mark-abandoned` with `{ "bookingId": "..." }`.
+3. **Razorpay Checkout (`https://checkout.razorpay.com/v1/checkout.js`)**:
+   - **On payment success**: `POST /admin/payments/verify` with `{ bookingId, razorpayOrderId, razorpayPaymentId, razorpaySignature }` $\to$ `{ "success": true, "message": "...", "errorCode": "..." }`.
+   - **On payment failure**: `POST /admin/payments/mark-failed` with `{ "bookingId": "..." }`.
+   - **On modal dismiss**: `POST /admin/payments/mark-abandoned` with `{ "bookingId": "..." }`.
+
+---
+
+### 5.6. `POST /admin/bookings/{id}/cancel`
+Cancels an `upcoming` or `active` booking with an audit reason (no automatic refund is processed yet).
+
+- **Request Body:**
+  ```json
+  {
+    "reason": "Severe waterlogging at property."
+  }
+  ```
+  *(Mandatory reason: 10–500 characters.)*
+- **Response (200 OK):**
+  ```json
+  {
+    "bookingId": "b1f2c3d4-1122-4a3b-9c8d-001122334455",
+    "status": "cancelled",
+    "refundStatus": "pending_manual_review",
+    "message": "Booking cancelled"
+  }
+  ```
+- **Error Responses:** `404 BOOKING_NOT_FOUND`, `409 BOOKING_NOT_CANCELLABLE`, `400 INVALID_INPUT`.
+
+---
+
 ## 6. Error Codes Reference Table
 
 | Error Code | HTTP Status | Meaning / Trigger Condition |
@@ -573,25 +704,35 @@ Returns distinct filter option values (cities) for the User Bookings filter bar.
 | `CANNOT_BLOCK_SELF` | `403` | An administrator attempted to suspend their own account. |
 | `SUPER_ADMIN_PROTECTED` | `403` | Attempted to block or revoke the permanent Super Admin root account. |
 | `USER_NOT_FOUND` | `404` | Specified user GUID does not exist in the database. |
+| `USER_BLOCKED` | `400` | Selected user account is blocked and cannot create bookings. |
+| `SPACE_NOT_AVAILABLE` | `400` | Parking space is not approved/live or has no active slots. |
+| `SPACE_OWNED_BY_USER` | `400` | Host cannot book their own parking space. |
+| `VEHICLE_NOT_FOUND` | `404` | Selected vehicle was not found for the user. |
+| `VEHICLE_TYPE_NOT_SUPPORTED` | `400` | Vehicle type is not supported by the selected parking space. |
+| `INVALID_DURATION` | `400` | Duration is below 30 minutes or extends past `23:59`. |
+| `PAST_TIME_NOT_ALLOWED` | `400` | Start date/time is in the past in the facility's timezone. |
+| `SLOT_REQUIRED` | `400` | No slot ID provided on booking creation. |
+| `SLOT_INVALID` | `400` | Slot does not belong to the facility or does not match vehicle type. |
+| `VEHICLE_CONFLICT` | `409` | Vehicle already has an overlapping booking in the requested time window. |
+| `SLOT_CONFLICT` | `409` | Parking slot was booked by another reservation in the same window. |
+| `BOOKING_FAILED` | `400`/`500` | Booking creation failed due to validation or processing error. |
 | `BOOKING_NOT_FOUND` | `404` | Specified booking ID does not exist in the database. |
-| `INVALID_INPUT` | `400` | Malformed request body, invalid dates, or missing required reason. |
+| `BOOKING_NOT_CANCELLABLE` | `409` | Booking has already ended or is already cancelled. |
+| `INVALID_INPUT` | `400` | Malformed request body, invalid dates, or invalid reason length. |
 
 ---
 
 ## 7. Planned Modules (Draft Shapes, Not Implemented)
 
 > **Implementation Note**:  
-> All endpoints below are currently mocked in the frontend via simulated latency services (except User Bookings list & detail, which are implemented under `/admin/bookings`). When real backend write/module endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
+> All endpoints below are currently mocked in the frontend via simulated latency services (except User Bookings read, create/payment, and cancel endpoints under `/admin/bookings`). When real backend endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
 
-### 7.1. Bookings Management Write Actions (`/api/AdminBookings`, Planned)
+### 7.1. Bookings Reschedule Actions (`/api/AdminBookings`, Planned)
 *Planned Roles: `superadmin`, `admin`, `operations`*  
-*Note: Read endpoints (`GET /admin/bookings`, `GET /admin/bookings/{id}`, `GET /admin/bookings/booking-cities`) are implemented in Section 5. Booking creation, reschedule, and cancellation write endpoints are planned.*
+*Note: Read, create, Razorpay payment, and cancel endpoints under `/admin/bookings` are implemented in Section 5. Reschedule remains planned.*
 
 #### `POST /api/AdminBookings/{id}/Reschedule/Preview`
 Calculates delta for customer rescheduling. If delta $> 0$, returns `409 PAYMENT_REQUIRED_NOT_SUPPORTED`.
-
-#### `POST /api/AdminBookings/{id}/Cancel`
-Mandatory payload: `{ "reason": "Severe waterlogging at property." }`.
 
 ---
 

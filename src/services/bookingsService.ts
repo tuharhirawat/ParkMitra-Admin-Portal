@@ -17,16 +17,30 @@ import {
   AdminBookingsFilterOptionsResponse,
   AdminBookingStatus,
   AdminBookingCounts,
+  AdminDirectoryUser,
+  AdminUsersListResponse,
+  AdminBookingSpaceOption,
+  AdminBookingAvailableSpacesResponse,
+  AdminBookingUserVehicleOption,
+  AdminBookingAvailableSlotOption,
+  AdminBookingPricePreview,
+  AdminCreateBookingRequest,
+  AdminCreateBookingResponse,
+  AdminCreateRazorpayOrderResponse,
+  AdminVerifyRazorpayPaymentRequest,
+  AdminVerifyRazorpayPaymentResponse,
+  AdminCancelBookingResponse,
 } from '../types';
 import { INITIAL_BOOKINGS, INITIAL_SPOTS } from '../data/mockData';
 import { calculateBookingFinancials, getRefundForCancellation } from '../utils/revenue';
-import { DEFAULT_TIMEZONE, STEP_DURATION } from '../constants/bookingConstants';
+import { DEFAULT_TIMEZONE, MIN_DURATION, STEP_DURATION } from '../constants/bookingConstants';
 import { validatePastTime } from '../lib/bookingHelpers';
 import apiClient from './apiClient';
 import { isRealApi } from '../config/integration';
 import { buildAdminBookingsParams } from '../utils/bookings';
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms));
+const DEFAULT_PAGE_SIZE = 20;
 
 const BOOKINGS_KEY = 'parkmitra_admin_bookings';
 
@@ -230,7 +244,7 @@ export const bookingsService = {
     });
 
     const total = sorted.length;
-    const limit = query.limit && query.limit > 0 ? Math.min(50, query.limit) : 10;
+    const limit = DEFAULT_PAGE_SIZE;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const page = query.page && query.page > 0 ? query.page : 1;
     const start = (page - 1) * limit;
@@ -320,6 +334,175 @@ export const bookingsService = {
     return {
       cities: Array.from(citiesSet).sort((a, b) => a.localeCompare(b)),
     };
+  },
+
+  /**
+   * GET /admin/users?search=&statuses=active&sortBy=name&sortOrder=asc
+   * Searches active ParkMitra users for New Booking (minimum 3 characters).
+   */
+  async searchBookingUsers(search: string, signal?: AbortSignal): Promise<AdminDirectoryUser[]> {
+    const trimmed = (search || '').trim();
+    if (trimmed.length < 3) {
+      return [];
+    }
+
+    const res = await apiClient.get<AdminUsersListResponse>('/admin/users', {
+      params: {
+        search: trimmed,
+        statuses: 'active',
+        sortBy: 'name',
+        sortOrder: 'asc',
+      },
+      signal,
+    });
+    return res.data?.data || [];
+  },
+
+  /**
+   * GET /admin/bookings/available-spaces?search=&page=
+   * Returns paged approved, available spaces with active slots.
+   */
+  async getBookingSpaces(
+    search: string = '',
+    page: number = 1,
+    signal?: AbortSignal
+  ): Promise<AdminBookingAvailableSpacesResponse> {
+    const trimmed = search.trim();
+    const res = await apiClient.get<AdminBookingAvailableSpacesResponse>(
+      '/admin/bookings/available-spaces',
+      {
+        params: trimmed ? { search: trimmed, page } : { page },
+        signal,
+      }
+    );
+    return res.data;
+  },
+
+  /**
+   * GET /admin/bookings/users/{userId}/vehicles?spaceId=&date=&startTime=&endTime=
+   * Passes the 4 optional overlap parameters once facility, date and time are valid.
+   */
+  async getBookingUserVehicles(
+    userId: string,
+    opts?: {
+      spaceId?: string;
+      date?: string;
+      startTime?: string;
+      endTime?: string;
+    },
+    signal?: AbortSignal
+  ): Promise<AdminBookingUserVehicleOption[]> {
+    const params: Record<string, string> = {};
+    if (opts?.spaceId && opts?.date && opts?.startTime && opts?.endTime) {
+      params.spaceId = opts.spaceId;
+      params.date = opts.date;
+      params.startTime = opts.startTime;
+      params.endTime = opts.endTime;
+    }
+
+    const res = await apiClient.get<AdminBookingUserVehicleOption[]>(
+      `/admin/bookings/users/${userId}/vehicles`,
+      { params: Object.keys(params).length > 0 ? params : undefined, signal }
+    );
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  /**
+   * GET /admin/bookings/spaces/{spaceId}/bookable-slots?date=&startTime=&endTime=&vehicleType=car|bike
+   */
+  async getBookingAvailableSlots(
+    spaceId: string,
+    params: {
+      date: string;
+      startTime: string;
+      endTime: string;
+      vehicleType: 'car' | 'bike';
+    },
+    signal?: AbortSignal
+  ): Promise<AdminBookingAvailableSlotOption[]> {
+    const res = await apiClient.get<AdminBookingAvailableSlotOption[]>(
+      `/admin/bookings/spaces/${spaceId}/bookable-slots`,
+      { params, signal }
+    );
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  /**
+   * GET /admin/bookings/price-preview?spaceId=&date=&startTime=&endTime=&isFullDay=
+   */
+  async getBookingPricePreview(
+    params: {
+      spaceId: string;
+      date: string;
+      startTime: string;
+      endTime: string;
+      isFullDay: boolean;
+    },
+    signal?: AbortSignal
+  ): Promise<AdminBookingPricePreview> {
+    const res = await apiClient.get<AdminBookingPricePreview>('/admin/bookings/price-preview', {
+      params,
+      signal,
+    });
+    return res.data;
+  },
+
+  /**
+   * POST /admin/bookings
+   */
+  async createAdminBooking(
+    body: AdminCreateBookingRequest
+  ): Promise<AdminCreateBookingResponse> {
+    const res = await apiClient.post<AdminCreateBookingResponse>('/admin/bookings', body);
+    return res.data;
+  },
+
+  /**
+   * POST /admin/payments/create-order
+   */
+  async createRazorpayOrder(paymentId: string): Promise<AdminCreateRazorpayOrderResponse> {
+    const res = await apiClient.post<AdminCreateRazorpayOrderResponse>(
+      '/admin/payments/create-order',
+      { paymentId }
+    );
+    return res.data;
+  },
+
+  /**
+   * POST /admin/payments/verify
+   */
+  async verifyRazorpayPayment(
+    body: AdminVerifyRazorpayPaymentRequest
+  ): Promise<AdminVerifyRazorpayPaymentResponse> {
+    const res = await apiClient.post<AdminVerifyRazorpayPaymentResponse>(
+      '/admin/payments/verify',
+      body
+    );
+    return res.data;
+  },
+
+  /**
+   * POST /admin/payments/mark-failed
+   */
+  async markRazorpayPaymentFailed(bookingId: string): Promise<void> {
+    await apiClient.post('/admin/payments/mark-failed', { bookingId });
+  },
+
+  /**
+   * POST /admin/payments/mark-abandoned
+   */
+  async markRazorpayPaymentAbandoned(bookingId: string): Promise<void> {
+    await apiClient.post('/admin/payments/mark-abandoned', { bookingId });
+  },
+
+  /**
+   * POST /admin/bookings/{id}/cancel
+   */
+  async cancelAdminBooking(id: string, reason: string): Promise<AdminCancelBookingResponse> {
+    const res = await apiClient.post<AdminCancelBookingResponse>(`/admin/bookings/${id}/cancel`, {
+      reason: reason.trim(),
+    });
+    return res.data;
   },
   /**
    * TODO(API): Replace with real call.
@@ -478,8 +661,8 @@ export const bookingsService = {
     }
 
     const newDurationMins = Math.round((endMs - startMs) / 60000);
-    if (newDurationMins < STEP_DURATION) {
-      const err: any = new Error(`Invalid duration: Minimum booking duration is ${STEP_DURATION} minutes.`);
+    if (newDurationMins < MIN_DURATION) {
+      const err: any = new Error(`Invalid duration: Minimum booking duration is ${MIN_DURATION} minutes.`);
       err.status = 400;
       throw err;
     }

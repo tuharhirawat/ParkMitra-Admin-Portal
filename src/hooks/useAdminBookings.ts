@@ -1,4 +1,4 @@
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import { bookingsService } from '../services/bookingsService';
 import { normalizeBookingsQuery } from '../utils/bookings';
 import {
@@ -6,6 +6,7 @@ import {
   AdminBookingsListResponse,
   AdminBookingDetail,
   AdminBookingsFilterOptionsResponse,
+  AdminBookingAvailableSpacesResponse,
 } from '../types';
 
 // Filtering, sorting, searching and paging stay on the SERVER: never load all bookings into the browser and never filter or sort them client-side.
@@ -43,5 +44,20 @@ export function useAdminBookingFilterOptions() {
     queryKey: ['adminBookings', 'filterOptions'],
     queryFn: ({ signal }) => bookingsService.getBookingFilterOptions(signal),
     staleTime: Infinity,
+  });
+}
+
+export function useInfiniteBookingSpaces(search: string, enabled: boolean = true) {
+  const trimmedSearch = search.trim();
+
+  return useInfiniteQuery<AdminBookingAvailableSpacesResponse>({
+    queryKey: ['adminBookings', 'availableSpaces', trimmedSearch],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      bookingsService.getBookingSpaces(trimmedSearch, Number(pageParam) || 1, signal),
+    getNextPageParam: (lastPage) =>
+      lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
+    enabled,
+    staleTime: 30000,
   });
 }

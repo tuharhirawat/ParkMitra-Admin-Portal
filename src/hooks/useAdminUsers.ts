@@ -6,7 +6,7 @@ import {
   AdminUsersListResponse,
   AdminDirectoryUserDetail,
   AdminUserBookingsResponse,
-  AdminDirectorySpot,
+  AdminUserSpotsResponse,
   DirectoryUserStatus,
 } from '../types';
 
@@ -38,21 +38,24 @@ export function useAdminUserBookings(id: string | null, page: number = 1, isEnab
     queryKey: ['adminUsers', 'bookings', id, page],
     queryFn: ({ signal }) => {
       if (!id) throw new Error('User ID is required');
-      return usersService.getDirectoryUserBookings(id, page, 10, signal);
+      return usersService.getDirectoryUserBookings(id, page, signal);
     },
     enabled: Boolean(id) && isEnabled,
-    placeholderData: keepPreviousData,
+    placeholderData: (prev, previousQuery) =>
+      previousQuery?.queryKey?.[2] === id ? prev : undefined,
   });
 }
 
-export function useAdminUserSpots(id: string | null, isEnabled: boolean = true) {
-  return useQuery<AdminDirectorySpot[]>({
-    queryKey: ['adminUsers', 'spots', id],
+export function useAdminUserSpots(id: string | null, page: number = 1, isEnabled: boolean = true) {
+  return useQuery<AdminUserSpotsResponse>({
+    queryKey: ['adminUsers', 'spots', id, page],
     queryFn: ({ signal }) => {
       if (!id) throw new Error('User ID is required');
-      return usersService.getDirectoryUserSpots(id, signal);
+      return usersService.getDirectoryUserSpots(id, page, signal);
     },
     enabled: Boolean(id) && isEnabled,
+    placeholderData: (prev, previousQuery) =>
+      previousQuery?.queryKey?.[2] === id ? prev : undefined,
   });
 }
 

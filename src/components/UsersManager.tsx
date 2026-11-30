@@ -162,6 +162,7 @@ export const UsersManager: React.FC = () => {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [drawerTab, setDrawerTab] = useState<'overview' | 'bookings' | 'spots'>('overview');
   const [bookingsPage, setBookingsPage] = useState<number>(1);
+  const [spotsPage, setSpotsPage] = useState<number>(1);
   const [userToToggle, setUserToToggle] = useState<AdminDirectoryUser | null>(null);
   const [blockDialogOpen, setBlockDialogOpen] = useState<boolean>(false);
   const [blockReason, setBlockReason] = useState<string>('');
@@ -249,7 +250,6 @@ export const UsersManager: React.FC = () => {
   const activeQuery: AdminUsersQuery = useMemo(() => {
     return {
       page: currentPage,
-      pageSize: 10,
       search: appliedFilters.search || undefined,
       roles: appliedFilters.roles.length > 0 ? appliedFilters.roles : undefined,
       statuses: appliedFilters.statuses.length > 0 ? appliedFilters.statuses : undefined,
@@ -316,16 +316,24 @@ export const UsersManager: React.FC = () => {
     data: spotsResponse,
     isLoading: isSpotsLoading,
     error: spotsQueryError,
-  } = useAdminUserSpots(selectedUserId, drawerTab === 'spots');
+  } = useAdminUserSpots(selectedUserId, spotsPage, drawerTab === 'spots');
 
   // Mutation for blocking / unblocking user
   const updateStatusMutation = useUpdateUserStatus();
 
-  // Reset bookings page when user changes
-  useEffect(() => {
+  const openUserDrawer = (userId: string) => {
     setBookingsPage(1);
+    setSpotsPage(1);
     setDrawerTab('overview');
-  }, [selectedUserId]);
+    setSelectedUserId(userId);
+  };
+
+  const closeUserDrawer = () => {
+    setSelectedUserId(null);
+    setBookingsPage(1);
+    setSpotsPage(1);
+    setDrawerTab('overview');
+  };
 
   // Clamping: If totalPages < currentPage, reset page to totalPages
   useEffect(() => {
@@ -592,8 +600,9 @@ export const UsersManager: React.FC = () => {
     ? ((bookingsQueryError as any)?.response?.data?.message || (bookingsQueryError as Error).message || 'Failed to load bookings')
     : null;
 
-  const spotsData: AdminDirectorySpot[] = spotsResponse || [];
-  const spotsTabCount = userDetail?.totalSpotsOwned ?? spotsData.length;
+  const spotsData: AdminDirectorySpot[] = spotsResponse?.data || [];
+  const spotsTotalPages = spotsResponse?.totalPages || 1;
+  const spotsTabCount = spotsResponse?.total ?? userDetail?.totalSpotsOwned ?? 0;
   const spotsError = spotsQueryError
     ? ((spotsQueryError as any)?.response?.data?.message || (spotsQueryError as Error).message || 'Failed to load parking spots')
     : null;
@@ -640,8 +649,9 @@ export const UsersManager: React.FC = () => {
     return sortOrder === 'asc' ? 'ascending' : 'descending';
   };
 
-  const showingStart = totalCount === 0 ? 0 : (currentPage - 1) * 10 + 1;
-  const showingEnd = Math.min(currentPage * 10, totalCount);
+  const listLimit = listResponse?.limit || 20;
+  const showingStart = totalCount === 0 ? 0 : (currentPage - 1) * listLimit + 1;
+  const showingEnd = Math.min(currentPage * listLimit, totalCount);
 
   return (
     <div ref={containerRef} className="space-y-4 w-full min-w-0 transition-colors">
@@ -928,7 +938,7 @@ export const UsersManager: React.FC = () => {
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="text-[var(--text-muted)] font-medium">
                 Showing <strong className="text-[var(--text)] tabular-nums">{showingStart}–{showingEnd}</strong> of{' '}
-                <span className="tabular-nums font-semibold">{summary.total}</span> users
+                <span className="tabular-nums font-semibold">{totalCount}</span> users
               </span>
               {isListFetching && !isInitialSkeleton && (
                 <span
@@ -1157,7 +1167,7 @@ export const UsersManager: React.FC = () => {
                   return (
                     <div
                       key={user.id}
-                      onClick={() => setSelectedUserId(user.id)}
+                      onClick={() => openUserDrawer(user.id)}
                       className="user-card-container p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs space-y-3 hover:border-[var(--border-strong)] transition-colors cursor-pointer w-full min-w-0"
                     >
                       {/* Header: Name/Email truncate; status & role badges top right on >=360px, drop below name under 360px */}
@@ -1261,7 +1271,7 @@ export const UsersManager: React.FC = () => {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setSelectedUserId(user.id);
+                            openUserDrawer(user.id);
                           }}
                           className="card-action-button w-full min-h-[44px] px-3.5 rounded-lg text-xs font-semibold bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] flex items-center justify-center gap-1 hover:bg-[var(--surface)] transition-colors cursor-pointer"
                         >
@@ -1394,7 +1404,7 @@ export const UsersManager: React.FC = () => {
                         return (
                           <tr
                             key={user.id}
-                            onClick={() => setSelectedUserId(user.id)}
+                            onClick={() => openUserDrawer(user.id)}
                             className="hover:bg-[var(--surface-2)] transition-colors cursor-pointer group"
                           >
                             {/* Sticky First Column */}
@@ -1502,7 +1512,7 @@ export const UsersManager: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setSelectedUserId(user.id);
+                                    openUserDrawer(user.id);
                                   }}
                                   className="min-h-[44px] min-w-[44px] rounded-lg hover:bg-[var(--surface-2)] text-[var(--text-subtle)] hover:text-[var(--text)] transition-colors cursor-pointer inline-flex items-center justify-center border border-[var(--border)]"
                                   aria-label={`View details for ${user.name}`}
@@ -1802,7 +1812,7 @@ export const UsersManager: React.FC = () => {
         <div className="fixed inset-0 z-50 overflow-hidden">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
-            onClick={() => setSelectedUserId(null)}
+            onClick={closeUserDrawer}
           />
 
           <div className="fixed inset-0 sm:inset-y-0 sm:right-0 sm:left-auto flex max-w-full">
@@ -1839,7 +1849,7 @@ export const UsersManager: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => setSelectedUserId(null)}
+                  onClick={closeUserDrawer}
                   className="min-h-[44px] min-w-[44px] rounded-lg hover:bg-[var(--surface)] text-[var(--text-subtle)] hover:text-[var(--text)] flex items-center justify-center cursor-pointer shrink-0 ml-2"
                   aria-label="Close drawer"
                 >
@@ -1935,7 +1945,7 @@ export const UsersManager: React.FC = () => {
                           <div className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-center">
                             <span className="text-[11px] text-[var(--text-subtle)] block">Spots Owned</span>
                             <span className="text-base font-bold text-[var(--text)] font-mono">
-                              {userDetail.totalSpotsOwned}
+                              {spotsTabCount}
                             </span>
                           </div>
                           <div className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-center">
@@ -2067,7 +2077,7 @@ export const UsersManager: React.FC = () => {
                                     disabled={bookingsPage === 1}
                                     className="min-h-[44px] px-3 rounded bg-[var(--surface-2)] border border-[var(--border)] disabled:opacity-30 cursor-pointer"
                                   >
-                                    Prev
+                                    Previous
                                   </button>
                                   <button
                                     type="button"
@@ -2142,6 +2152,32 @@ export const UsersManager: React.FC = () => {
                                 </div>
                               </div>
                             ))}
+
+                            {spotsTotalPages > 1 && (
+                              <div className="flex items-center justify-between pt-2 text-xs text-[var(--text-muted)]">
+                                <span>
+                                  Page {spotsPage} of {spotsTotalPages}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSpotsPage((p) => Math.max(1, p - 1))}
+                                    disabled={spotsPage === 1}
+                                    className="min-h-[44px] px-3 rounded bg-[var(--surface-2)] border border-[var(--border)] disabled:opacity-30 cursor-pointer"
+                                  >
+                                    Previous
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSpotsPage((p) => Math.min(spotsTotalPages, p + 1))}
+                                    disabled={spotsPage >= spotsTotalPages}
+                                    className="min-h-[44px] px-3 rounded bg-[var(--surface-2)] border border-[var(--border)] disabled:opacity-30 cursor-pointer"
+                                  >
+                                    Next
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -2163,7 +2199,7 @@ export const UsersManager: React.FC = () => {
                   <div className="flex flex-col min-[400px]:flex-row items-stretch min-[400px]:items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setSelectedUserId(null)}
+                      onClick={closeUserDrawer}
                       className="min-h-[44px] px-4 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer w-full min-[400px]:w-auto flex items-center justify-center"
                     >
                       Close

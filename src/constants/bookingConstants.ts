@@ -5,8 +5,12 @@
 // Maximum minutes in a single calendar day
 export const MAX_DAY_MINUTES = 1440;
 
-// TODO(ALIGN): align with customer portal duration steps (30 minutes increments)
-export const STEP_DURATION = 30;
+// Booking duration and time-window constants (aligned with customer app)
+export const MIN_DURATION = 30;
+export const STEP_DURATION = 15;
+export const DEFAULT_DURATION_MINUTES = 60;
+export const END_OF_DAY_MINUTES = 23 * 60 + 59; // 1439 (23:59)
+export const LATEST_VALID_START = END_OF_DAY_MINUTES - MIN_DURATION; // 1409 (23:29)
 
 // Default platform operational timezone
 export const DEFAULT_TIMEZONE = 'Asia/Kolkata';

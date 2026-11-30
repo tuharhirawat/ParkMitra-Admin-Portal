@@ -39,11 +39,31 @@ import {
   clampDurationToStart,
 } from '../lib/bookingHelpers';
 import { paymentService, BookingDraft } from '../services/paymentService';
+import { isRealApi } from '../config/integration';
+import { RealNewBookingModal } from './RealNewBookingModal';
 
 interface NewBookingModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onBookingConfirmed?: (bookingId: string) => void;
 }
+
+export const NewBookingModal: React.FC<NewBookingModalProps> = ({
+  isOpen,
+  onClose,
+  onBookingConfirmed,
+}) => {
+  if (isRealApi('bookings')) {
+    return (
+      <RealNewBookingModal
+        isOpen={isOpen}
+        onClose={onClose}
+        onBookingConfirmed={onBookingConfirmed}
+      />
+    );
+  }
+  return <MockNewBookingModal isOpen={isOpen} onClose={onClose} />;
+};
 
 const INDIAN_PLATE_REGEX = /^[A-Z]{2}[-\s]?[0-9]{1,2}[-\s]?[A-Z]{1,3}[-\s]?[0-9]{4}$/i;
 const INDIAN_PHONE_REGEX = /^(\+91[\-\s]?)?[6-9]\d{9}$/;
@@ -83,7 +103,7 @@ const bookingFormSchema = z
 
 type BookingFormValues = z.infer<typeof bookingFormSchema>;
 
-export const NewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }) => {
+const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }) => {
   const { spots, createBooking, pricingSettings } = useAdmin();
 
   const liveSpots = useMemo(() => spots.filter((s) => s.isLive), [spots]);

@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MIN_DURATION,
+  STEP_DURATION,
+  DEFAULT_DURATION_MINUTES,
+  END_OF_DAY_MINUTES,
+  LATEST_VALID_START,
+} from '../constants/bookingConstants';
+import { formatTimeForDB, clampDurationToStart } from '../lib/bookingHelpers';
+import {
   normalizeBookingsQuery,
   buildAdminBookingsParams,
   getNextBookingSort,
@@ -9,6 +17,9 @@ import {
   formatDurationMinutes,
   formatUtcToIst,
   formatBookingErrorMessage,
+  formatCreateBookingErrorMessage,
+  formatCancelBookingErrorMessage,
+  maskMobileNumber,
 } from './bookings';
 
 test('normalizeBookingsQuery trims strings, drops empty/all/default values, and produces stable keys', () => {
@@ -23,7 +34,7 @@ test('normalizeBookingsQuery trims strings, drops empty/all/default values, and 
     sortOrder: 'desc',
     page: 0,
     limit: 10,
-  });
+  } as any);
 
   const b = normalizeBookingsQuery({
     search: 'KA-01',
@@ -35,7 +46,7 @@ test('normalizeBookingsQuery trims strings, drops empty/all/default values, and 
   assert.deepEqual(a, { search: 'KA-01', page: 1 });
 });
 
-test('normalizeBookingsQuery keeps valid filters, ignores invalid params, and clamps limit', () => {
+test('normalizeBookingsQuery keeps valid filters, ignores invalid params, and omits limit', () => {
   const normalized = normalizeBookingsQuery({
     search: '  Indiranagar ',
     status: 'active',
@@ -47,7 +58,7 @@ test('normalizeBookingsQuery keeps valid filters, ignores invalid params, and cl
     sortOrder: 'asc',
     page: 3,
     limit: 100,
-  });
+  } as any);
 
   assert.deepEqual(normalized, {
     search: 'Indiranagar',
@@ -59,8 +70,8 @@ test('normalizeBookingsQuery keeps valid filters, ignores invalid params, and cl
     sortBy: 'amount',
     sortOrder: 'asc',
     page: 3,
-    limit: 50,
   });
+  assert.equal('limit' in normalized, false);
 
   const invalid = normalizeBookingsQuery({
     status: 'bogus',
@@ -70,19 +81,19 @@ test('normalizeBookingsQuery keeps valid filters, ignores invalid params, and cl
     sortOrder: 'sideways',
     page: -2,
     limit: -5,
-  });
+  } as any);
 
   assert.deepEqual(invalid, { page: 1 });
 });
 
-test('buildAdminBookingsParams omits empty/all fields and supplies defaults', () => {
+test('buildAdminBookingsParams omits empty/all/limit fields and supplies defaults', () => {
   const paramsDefault = buildAdminBookingsParams(normalizeBookingsQuery({}));
   assert.deepEqual(paramsDefault, {
     sortBy: 'startTime',
     sortOrder: 'desc',
     page: 1,
-    limit: 10,
   });
+  assert.equal('limit' in paramsDefault, false);
 
   const paramsFull = buildAdminBookingsParams(
     normalizeBookingsQuery({
@@ -96,7 +107,7 @@ test('buildAdminBookingsParams omits empty/all fields and supplies defaults', ()
       sortOrder: 'asc',
       page: 2,
       limit: 25,
-    })
+    } as any)
   );
 
   assert.deepEqual(paramsFull, {
@@ -109,7 +120,6 @@ test('buildAdminBookingsParams omits empty/all fields and supplies defaults', ()
     sortBy: 'driver',
     sortOrder: 'asc',
     page: 2,
-    limit: 25,
   });
 });
 
@@ -170,4 +180,50 @@ test('formatBookingErrorMessage maps 403 and 404 BOOKING_NOT_FOUND properly', ()
     formatBookingErrorMessage({ response: { status: 500, data: { message: 'Database unavailable' } } }),
     'Database unavailable'
   );
+});
+
+test('booking constants and DB time/duration helpers match customer app rules', () => {
+  assert.equal(MIN_DURATION, 30);
+  assert.equal(STEP_DURATION, 15);
+  assert.equal(DEFAULT_DURATION_MINUTES, 60);
+  assert.equal(END_OF_DAY_MINUTES, 23 * 60 + 59);
+  assert.equal(LATEST_VALID_START, 23 * 60 + 29);
+
+  assert.equal(formatTimeForDB('9:05'), '09:05:00');
+  assert.equal(formatTimeForDB('23:59:59'), '23:59:59');
+  assert.equal(clampDurationToStart(23 * 60, 120), 59);
+  assert.equal(clampDurationToStart(23 * 60 + 29, 60), 30);
+});
+
+test('formatCreateBookingErrorMessage & formatCancelBookingErrorMessage map all backend error codes', () => {
+  assert.match(
+    formatCreateBookingErrorMessage({ response: { status: 400, data: { error: 'USER_BLOCKED' } } }),
+    /blocked/i
+  );
+  assert.match(
+    formatCreateBookingErrorMessage({ response: { status: 400, data: { error: 'SPACE_OWNED_BY_USER' } } }),
+    /own parking space/i
+  );
+  assert.match(
+    formatCreateBookingErrorMessage({ response: { status: 409, data: { error: 'SLOT_CONFLICT' } } }),
+    /slot was just booked/i
+  );
+  assert.match(
+    formatCreateBookingErrorMessage({ response: { status: 409, data: { error: 'VEHICLE_CONFLICT' } } }),
+    /overlapping booking/i
+  );
+
+  assert.equal(
+    formatCancelBookingErrorMessage({
+      response: { status: 409, data: { error: 'BOOKING_NOT_CANCELLABLE' } },
+    }),
+    'This booking can no longer be cancelled (it may have already ended or been cancelled)'
+  );
+  assert.equal(
+    formatCancelBookingErrorMessage({
+      response: { status: 400, data: { error: 'INVALID_INPUT' } },
+    }),
+    'Please enter a reason of at least 10 characters'
+  );
+  assert.equal(maskMobileNumber('+919876543210'), '+9198 ••••10');
 });

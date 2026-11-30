@@ -13,6 +13,7 @@ import {
   AdminUsersQuery,
   AdminUsersListResponse,
   AdminUserBookingsResponse,
+  AdminUserSpotsResponse,
   DirectoryUserRole,
   DirectoryUserStatus,
   DirectoryBookingStatus,
@@ -26,6 +27,7 @@ import { buildAdminUsersParams } from '../utils/users';
 import { isRealApi } from '../config/integration';
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
+const DEFAULT_PAGE_SIZE = 20;
 
 const USERS_KEY = 'parkmitra_admin_users';
 
@@ -445,7 +447,7 @@ export const usersService = {
 
     const total = filtered.length;
     const page = query.page || 1;
-    const limit = query.limit || 10;
+    const limit = DEFAULT_PAGE_SIZE;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const start = (page - 1) * limit;
     const data = filtered.slice(start, start + limit);
@@ -511,23 +513,23 @@ export const usersService = {
   },
 
   /**
-   * GET /admin/bookings/{id}/bookings?page=&limit=
+   * GET /admin/bookings/{id}/bookings?page=
    */
   async getDirectoryUserBookings(
     id: string,
     page: number = 1,
-    limit: number = 10,
     signal?: AbortSignal
   ): Promise<AdminUserBookingsResponse> {
     if (isRealApi('users')) {
       const res = await apiClient.get<AdminUserBookingsResponse>(`/admin/bookings/${id}/bookings`, {
-        params: { page, limit },
+        params: { page },
         signal,
       });
       return res.data;
     }
 
     await delay();
+    const limit = DEFAULT_PAGE_SIZE;
     const allUsers = getStoredUsers();
     const u = allUsers.find((x) => x.id === id);
     if (!u) {
@@ -575,18 +577,28 @@ export const usersService = {
   },
 
   /**
-   * GET /admin/users/{id}/spots
+   * GET /admin/bookings/{id}/spots?page=
    */
-  async getDirectoryUserSpots(id: string, signal?: AbortSignal): Promise<AdminDirectorySpot[]> {
+  async getDirectoryUserSpots(
+    id: string,
+    page: number = 1,
+    signal?: AbortSignal
+  ): Promise<AdminUserSpotsResponse> {
     if (isRealApi('users')) {
-      const res = await apiClient.get<AdminDirectorySpot[]>(`/admin/bookings/${id}/spots`, { signal });
+      const res = await apiClient.get<AdminUserSpotsResponse>(`/admin/bookings/${id}/spots`, {
+        params: { page },
+        signal,
+      });
       return res.data;
     }
 
     await delay();
+    const limit = DEFAULT_PAGE_SIZE;
     const allUsers = getStoredUsers();
     const u = allUsers.find((x) => x.id === id);
-    if (!u) return [];
+    if (!u) {
+      return { data: [], page: 1, limit, total: 0, totalPages: 1 };
+    }
 
     let spots = INITIAL_SPOTS;
     try {
@@ -601,7 +613,7 @@ export const usersService = {
         s.hostName.toLowerCase() === u.name.toLowerCase()
     );
 
-    return matched.map((s) => ({
+    const mapped: AdminDirectorySpot[] = matched.map((s) => ({
       id: s.id,
       title: s.title,
       address: s.address,
@@ -615,6 +627,13 @@ export const usersService = {
       isLive: s.isLive,
       createdAt: s.submittedAt || new Date().toISOString(),
     }));
+
+    const total = mapped.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (page - 1) * limit;
+    const data = mapped.slice(start, start + limit);
+
+    return { data, page, limit, total, totalPages };
   },
 
   /**

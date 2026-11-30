@@ -27,6 +27,7 @@ const AdminLayout: React.FC = () => {
     isSidebarCollapsed,
   } = useAdmin();
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
+  const [confirmedBookingEvent, setConfirmedBookingEvent] = useState<{ id: string; ts: number } | null>(null);
   const shouldReduceMotion = useReducedMotion();
 
   // Document title sync per screen
@@ -86,6 +87,8 @@ const AdminLayout: React.FC = () => {
               {activeTab === 'bookings' && (
                 <BookingsManager
                   onOpenNewBooking={() => setIsNewBookingOpen(true)}
+                  confirmedBooking={confirmedBookingEvent}
+                  onConsumedConfirmedBooking={() => setConfirmedBookingEvent(null)}
                 />
               )}
               {activeTab === 'spot-verification' && <SpotVerificationQueue />}
@@ -107,6 +110,10 @@ const AdminLayout: React.FC = () => {
       <NewBookingModal
         isOpen={isNewBookingOpen}
         onClose={() => setIsNewBookingOpen(false)}
+        onBookingConfirmed={(bookingId) => {
+          setIsNewBookingOpen(false);
+          setConfirmedBookingEvent({ id: bookingId, ts: Date.now() });
+        }}
       />
       <DemoPaymentModal />
     </div>

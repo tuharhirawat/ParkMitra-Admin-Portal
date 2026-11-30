@@ -1,4 +1,21 @@
-import { MAX_DAY_MINUTES, DEFAULT_TIMEZONE } from '../constants/bookingConstants';
+import {
+  MAX_DAY_MINUTES,
+  END_OF_DAY_MINUTES,
+  DEFAULT_TIMEZONE,
+} from '../constants/bookingConstants';
+
+/**
+ * Formats a "HH:mm" or "HH:mm:ss" time string as "HH:mm:ss" for backend API payloads.
+ */
+export function formatTimeForDB(time: string): string {
+  if (!time || typeof time !== 'string') return '00:00:00';
+  const raw = (time.includes('T') ? time.split('T')[1] : time).trim();
+  const parts = raw.split(':');
+  const hh = String(Math.min(23, Math.max(0, parseInt(parts[0] || '0', 10) || 0))).padStart(2, '0');
+  const mm = String(Math.min(59, Math.max(0, parseInt(parts[1] || '0', 10) || 0))).padStart(2, '0');
+  const ss = String(Math.min(59, Math.max(0, parseInt(parts[2] || '0', 10) || 0))).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
 
 /**
  * Converts a "HH:mm" time string into total minutes elapsed from midnight (00:00).
@@ -97,11 +114,11 @@ export function validatePastTime(dateStr: string, timeStr: string, timezone: str
 }
 
 /**
- * Clamps duration minutes so that start + duration does not overflow beyond MAX_DAY_MINUTES (midnight 24:00).
+ * Clamps duration minutes so that start + duration does not overflow beyond END_OF_DAY_MINUTES (23:59).
  */
 export function clampDurationToStart(startMinutes: number, durationMinutes: number): number {
-  if (startMinutes + durationMinutes > MAX_DAY_MINUTES) {
-    return Math.max(0, MAX_DAY_MINUTES - startMinutes);
+  if (startMinutes + durationMinutes > END_OF_DAY_MINUTES) {
+    return Math.max(0, END_OF_DAY_MINUTES - startMinutes);
   }
   return durationMinutes;
 }

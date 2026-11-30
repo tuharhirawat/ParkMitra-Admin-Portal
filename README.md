@@ -50,8 +50,10 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── DemoPaymentModal.tsx     # Isolated checkout settlement dialog
 │   │   ├── DesignSystemShowcase.tsx # Design system token audit (Super Admin only)
 │   │   ├── LoginView.tsx            # /login authentication screen with persona credentials
-│   │   ├── NewBookingModal.tsx      # Admin-assisted booking creation form
+│   │   ├── NewBookingModal.tsx      # Mode switcher for real vs mock New Booking modal
 │   │   ├── NotFoundView.tsx         # Simple token-compliant 404 page
+│   │   ├── RealCancelBookingDialog.tsx # Real-mode booking cancellation confirmation modal
+│   │   ├── RealNewBookingModal.tsx  # Real-mode admin booking flow with Razorpay Checkout
 │   │   ├── ReduceTimeConfirmation.tsx # Warning prompt when curtailing reserved windows
 │   │   ├── RevenueReports.tsx       # Financial statements, CSV export, and host disbursements
 │   │   ├── SettingsView.tsx         # Platform commission, company profile, and team roster
@@ -66,7 +68,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   └── integration.test.ts      # Automated unit tests for module integration switch
 │   ├── constants/
 │   │   ├── amenities.ts             # Standard parking amenities and facility features
-│   │   └── bookingConstants.ts      # Duration step constants and scheduling constraints
+│   │   └── bookingConstants.ts      # Duration step constants (MIN=30, STEP=15) and scheduling constraints
 │   ├── context/
 │   │   └── AdminContext.tsx         # Global session state, preview role, and UI themes
 │   ├── data/
@@ -76,8 +78,10 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── useAdminBookings.ts      # TanStack Query hooks for User Bookings list/detail/filters
 │   │   └── useAdminUsers.ts         # TanStack Query hooks for User Directory
 │   ├── lib/
-│   │   ├── bookingHelpers.ts        # Timezone and duration math helpers
-│   │   └── motion.ts                # Standard motion transitions (150-250ms, ease-out)
+│   │   ├── bookingHelpers.ts        # Timezone, DB time formatting, and duration math helpers
+│   │   ├── motion.ts                # Standard motion transitions (150-250ms, ease-out)
+│   │   ├── razorpayCheckout.test.ts # Exact-once callback unit tests for Razorpay wrapper
+│   │   └── razorpayCheckout.ts      # Lazy Razorpay script loader and checkout wrapper
 │   ├── services/
 │   │   ├── apiClient.ts             # Axios instance with withCredentials: true for cookie auth
 │   │   ├── auditService.ts          # Security and operational action logger
@@ -128,7 +132,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 | :--- | :---: | :--- |
 | **Authentication** | **Integrated (Real API)** | `POST /AdminAuth/Login`, `GET /AdminAuth/Me`, `POST /AdminAuth/Logout` using `admin_access_token` cookie. |
 | **User Directory** | **Integrated (Real API)** | `GET /admin/users`, `GET /admin/users/{id}`, `Bookings`, `Spots`, `PATCH /status`. |
-| **Bookings Management** | **List and detail integrated; write actions planned** | `GET /admin/bookings`, `GET /admin/bookings/{id}`, `GET /admin/bookings/booking-cities` (write actions planned). |
+| **Bookings Management** | **Bookings: read, create and cancel integrated; reschedule planned** | `GET /admin/bookings`, `GET /admin/bookings/{id}`, `GET /admin/bookings/booking-cities`, lookups (`available-spaces`, `vehicles`, `bookable-slots`, `price-preview`), `POST /admin/bookings`, `/admin/payments/*`, `POST /admin/bookings/{id}/cancel` (reschedule planned). |
 | **Parking Spots Inventory** | *Mock Mode* | Planned `/api/AdminSpots` endpoints. |
 | **Spot Verification Queue** | *Mock Mode* | Planned `/api/AdminSpotVerification` endpoints. |
 | **Revenue & Payouts** | *Mock Mode* | Planned `/api/AdminRevenue` endpoints. |
@@ -177,9 +181,12 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
   - Supports sorting on every column (`createdAt`, `vehicle`, `driver`, `space`, `owner`, `slot`, `startTime`, `amount`, `status`, plus `city` in the Sort by dropdown).
   - Displays parking space wall-clock `bookingDate`/`startTime`/`endTime` as `dd/MM/yyyy` and `HH:mm`, and UTC `createdAt` in IST (`Asia/Kolkata`).
   - Status tabs: `All Bookings`, `Parked Now`, `Upcoming`, `Completed`, `Cancelled`.
-- **Write Actions (Mock Mode Only / Planned for Real Backend)**:
-  - In real API mode, `New Booking`, `Reschedule`, and `Cancel booking` buttons are hidden while write endpoints are planned.
-  - In mock mode (`VITE_USE_MOCKS=true`), displays a `"Demo data"` badge alongside `New Booking`, `Reschedule`, and `Cancel booking` flows.
+- **Write Actions (Real API & Mock Mode)**:
+  - **Real Mode (`isRealApi('bookings') === true`)**:
+    - `New Booking` creates a booking for an existing registered ParkMitra user (`GET /admin/users`), selects facility (`GET /admin/bookings/available-spaces` with infinite paging), date/time/Full day in space timezone (`MIN_DURATION = 30`, `STEP_DURATION = 15`), compatible non-conflicting vehicle, available slot (`bookable-slots`), and server-side price preview, then collects payment via Razorpay Checkout (`/admin/payments/create-order` $\to$ Razorpay $\to$ `verify` / `mark-failed` / `mark-abandoned`).
+    - `Cancel` / `Cancel booking` cancels `upcoming` and `active` ("Parked Now") bookings for `superadmin`, `admin`, and `operations` with a mandatory 10–500 character reason via `POST /admin/bookings/{id}/cancel`.
+    - `Reschedule` remains hidden in real mode while reschedule endpoints are planned.
+  - **Mock Mode (`VITE_USE_MOCKS=true`)**: Displays a `"Demo data"` badge and preserves the existing mock `New Booking` (with `DemoPaymentModal`), `Reschedule`, and `Cancel booking` flows.
 
 ### 4.3. Parking Spot Verification Queue (`SpotVerificationQueue.tsx`)
 - **Review Pipeline**: `Pending Review`, `Clarification Needed`, `Approved & Live`, `Rejected`.
@@ -216,7 +223,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
   - Responsive filter grid (1 col <480px, 2 cols <900px, 4 cols >=900px) and mobile filter drawer.
   - Filter chips and URL search parameter synchronization.
   - Sorting on `name`, `status`, `totalBookings`, and `joinedDate`.
-  - Pagination clamped between 1 and 50 records.
+  - Fixed server-side pagination (20 rows per page; client cannot change the page size).
 - **Detail Drawer Tabs**:
   - **Overview**: Contact details, phone verification badge, host rating tile, bookings count, and spots owned.
   - **Bookings**: User's past and active reservations.
@@ -262,17 +269,19 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 
 ## 6. Verification & Automated Tests
 
-### 6.1. Unit Test Suite (23 Tests Passing)
+### 6.1. Unit Test Suite
 Run all automated tests across pure logic modules:
 ```bash
 npm test
 ```
-**23/23 Passing Tests via `node:test`:**
-1. Integration module switches and environment fallbacks (`src/config/integration.test.ts` - 3 tests).
-2. Financial commission splits, GST calculations, and INR formatting (`src/utils/revenue.test.ts` - 5 tests).
-3. Routing paths, route validation, and tab mappings (`src/utils/routes.test.ts` - 5 tests).
-4. Slot code generation, amenity validation, coordinates, and masking (`src/utils/spots.test.ts` - 6 tests).
-5. User directory query parameter construction and error formatting (`src/utils/users.test.ts` - 4 tests).
+Covers:
+1. Integration module switches and environment fallbacks (`src/config/integration.test.ts`).
+2. Financial commission splits, GST calculations, and INR formatting (`src/utils/revenue.test.ts`).
+3. Routing paths, route validation, and tab mappings (`src/utils/routes.test.ts`).
+4. Slot code generation, amenity validation, coordinates, and masking (`src/utils/spots.test.ts`).
+5. User directory query parameter construction and error formatting (`src/utils/users.test.ts`).
+6. Bookings normalization, sorting, constants, DB time formatting, and error mapping (`src/utils/bookings.test.ts`).
+7. Razorpay checkout exact-once callback dispatcher (`src/lib/razorpayCheckout.test.ts`).
 
 ### 6.2. Compilation & Linting
 ```bash

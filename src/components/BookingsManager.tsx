@@ -23,6 +23,7 @@ import { useAdmin } from '../context/AdminContext';
 import {
   Booking,
   AdminBookingListItem,
+  AdminBookingDetail,
   AdminBookingSortBy,
   AdminBookingStatus,
   AdminBookingVehicleType,
@@ -51,6 +52,7 @@ import {
 } from '../utils/bookings';
 import { formatINR } from '../utils/revenue';
 import { AdminRescheduleDialog } from './AdminRescheduleDialog';
+import { RealCancelBookingDialog } from './RealCancelBookingDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { EmptyState } from './common/EmptyState';
 import { ErrorState } from './common/ErrorState';
@@ -58,6 +60,8 @@ import { TableSkeleton, CardListSkeleton, DrawerSkeleton } from './common/Skelet
 
 interface BookingsManagerProps {
   onOpenNewBooking: () => void;
+  confirmedBooking?: { id: string; ts: number } | null;
+  onConsumedConfirmedBooking?: () => void;
 }
 
 interface MobileFilterDraft {
@@ -80,7 +84,11 @@ const SORT_DROPDOWN_OPTIONS: { value: AdminBookingSortBy; label: string }[] = [
   { value: 'status', label: 'Status' },
 ];
 
-export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooking }) => {
+export const BookingsManager: React.FC<BookingsManagerProps> = ({
+  onOpenNewBooking,
+  confirmedBooking,
+  onConsumedConfirmedBooking,
+}) => {
   const realMode = isRealApi('bookings');
   const queryClient = useQueryClient();
   const {
@@ -249,9 +257,12 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
   const [isMobileFilterSheetOpen, setIsMobileFilterSheetOpen] = useState(false);
   const [mobileDraft, setMobileDraft] = useState<MobileFilterDraft | null>(null);
 
-  // Detail modal state
+  // Detail modal & real-mode cancel modal state
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [realCancelTarget, setRealCancelTarget] = useState<
+    AdminBookingListItem | AdminBookingDetail | null
+  >(null);
 
   // Mock-mode reschedule & cancel state
   const [rescheduleTarget, setRescheduleTarget] = useState<Booking | null>(null);
@@ -260,6 +271,16 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
   const [cancelReasonError, setCancelReasonError] = useState<string | null>(null);
   const [showCancelPrompt, setShowCancelPrompt] = useState(false);
   const [showCancelConfirmDialog, setShowCancelConfirmDialog] = useState(false);
+
+  // Open detail modal & show confirmation toast after real-mode booking creation
+  useEffect(() => {
+    if (!confirmedBooking) return;
+    setSelectedBookingId(confirmedBooking.id);
+    setToastMessage('Booking confirmed');
+    const timer = setTimeout(() => setToastMessage(null), 3500);
+    onConsumedConfirmedBooking?.();
+    return () => clearTimeout(timer);
+  }, [confirmedBooking, onConsumedConfirmedBooking]);
 
   // Sync Overview -> Bookings detail jump in mock mode
   useEffect(() => {
@@ -286,7 +307,6 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
       sortBy,
       sortOrder,
       page: currentPage,
-      limit: 10,
     };
   }, [appliedFilters, statusFilter, sortBy, sortOrder, currentPage]);
 
@@ -498,7 +518,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
   };
 
   useEffect(() => {
-    if (!selectedBookingId) return;
+    if (!selectedBookingId || realCancelTarget) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSelectedBookingId(null);
@@ -507,21 +527,26 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
     };
     document.addEventListener('keydown', handleEsc);
     return () => document.removeEventListener('keydown', handleEsc);
-  }, [selectedBookingId, setSelectedBookingForDetail]);
+  }, [selectedBookingId, realCancelTarget, setSelectedBookingForDetail]);
 
-  // Mock-only write actions (guarded by !realMode)
-  const canManage =
-    !realMode &&
-    (currentUser?.role === 'superadmin' ||
-      currentUser?.role === 'operations' ||
-      currentUser?.role === 'admin');
+  const hasWriteRole =
+    currentUser?.role === 'superadmin' ||
+    currentUser?.role === 'operations' ||
+    currentUser?.role === 'admin';
+
+  // Reschedule stays mock-only for now; cancel & new booking work in both real and mock modes
+  const canReschedule = !realMode && hasWriteRole;
+  const canCancelBooking = hasWriteRole;
 
   const findMockBookingForWrite = (id: string): Booking | null => {
     return mockContextBookings.find((b) => b.id === id) || null;
   };
 
-  const handleStartCancel = (item: AdminBookingListItem) => {
-    if (realMode) return;
+  const handleStartCancel = (item: AdminBookingListItem | AdminBookingDetail) => {
+    if (realMode) {
+      setRealCancelTarget(item);
+      return;
+    }
     const mockBooking = findMockBookingForWrite(item.id);
     if (!mockBooking) return;
     setCancelTarget(mockBooking);
@@ -638,7 +663,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
     completed: 0,
     cancelled: 0,
   };
-  const limit = listResponse?.limit || 10;
+  const limit = listResponse?.limit || 20;
   const showingStart = totalCount === 0 ? 0 : (currentPage - 1) * limit + 1;
   const showingEnd = Math.min(currentPage * limit, totalCount);
 
@@ -698,17 +723,14 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
           </p>
         </div>
 
-        {/* TODO: enable when the booking write endpoints are integrated */}
-        {!realMode && (
-          <button
-            type="button"
-            onClick={onOpenNewBooking}
-            className="flex items-center justify-center gap-1.5 min-h-[44px] px-4 text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] rounded-lg transition-colors shadow-xs whitespace-nowrap cursor-pointer touch-manipulation self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>New Booking</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onOpenNewBooking}
+          className="flex items-center justify-center gap-1.5 min-h-[44px] px-4 text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] rounded-lg transition-colors shadow-xs whitespace-nowrap cursor-pointer touch-manipulation self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>New Booking</span>
+        </button>
       </div>
 
       {/* Toast Notification */}
@@ -1020,13 +1042,14 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
                   description="No customer reservations match the current filter selection."
                   isFiltered={hasActiveFilters}
                   onClearFilters={resetAllFilters}
-                  actionLabel={!realMode ? 'New Booking' : undefined}
-                  onAction={!realMode ? onOpenNewBooking : undefined}
+                  actionLabel="New Booking"
+                  onAction={onOpenNewBooking}
                 />
               ) : (
                 bookingsList.map((b) => {
-                  const isEligibleForActions =
-                    canManage && (b.status === 'upcoming' || b.status === 'active');
+                  const isUpcomingOrActive = b.status === 'upcoming' || b.status === 'active';
+                  const canShowReschedule = canReschedule && isUpcomingOrActive;
+                  const canShowCancel = canCancelBooking && isUpcomingOrActive;
                   const displayRef = b.bookingReference || b.id;
 
                   return (
@@ -1044,6 +1067,11 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
                               {getVehicleIcon(b.vehicleType)}
                               <span>{b.vehicleNumber || '-'}</span>
                             </span>
+                            {b.isCreatedByAdmin && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)] whitespace-nowrap">
+                                Admin booking
+                              </span>
+                            )}
                           </div>
                           <p className="text-xs font-semibold text-[var(--text)] mt-1.5 truncate">
                             {b.driverName} · <span className="font-mono font-normal text-[var(--text-muted)]">{b.driverMobile || '-'}</span>
@@ -1084,24 +1112,24 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
                         </span>
 
                         <div className="flex items-center gap-2 ml-auto">
-                          {/* TODO: enable when the booking write endpoints are integrated */}
-                          {isEligibleForActions && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleStartReschedule(b)}
-                                className="min-h-[44px] px-3 text-xs font-medium text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
-                              >
-                                Reschedule
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleStartCancel(b)}
-                                className="min-h-[44px] px-3 text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
-                              >
-                                Cancel
-                              </button>
-                            </>
+                          {/* TODO: enable when its endpoints exist */}
+                          {canShowReschedule && (
+                            <button
+                              type="button"
+                              onClick={() => handleStartReschedule(b)}
+                              className="min-h-[44px] px-3 text-xs font-medium text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
+                            >
+                              Reschedule
+                            </button>
+                          )}
+                          {canShowCancel && (
+                            <button
+                              type="button"
+                              onClick={() => handleStartCancel(b)}
+                              className="min-h-[44px] px-3 text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
+                            >
+                              Cancel
+                            </button>
                           )}
                           <button
                             type="button"
@@ -1288,15 +1316,16 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
                               description="No customer reservations match the current filter selection."
                               isFiltered={hasActiveFilters}
                               onClearFilters={resetAllFilters}
-                              actionLabel={!realMode ? 'New Booking' : undefined}
-                              onAction={!realMode ? onOpenNewBooking : undefined}
+                              actionLabel="New Booking"
+                              onAction={onOpenNewBooking}
                             />
                           </td>
                         </tr>
                       ) : (
                         bookingsList.map((b) => {
-                          const isEligibleForActions =
-                            canManage && (b.status === 'upcoming' || b.status === 'active');
+                          const isUpcomingOrActive = b.status === 'upcoming' || b.status === 'active';
+                          const canShowReschedule = canReschedule && isUpcomingOrActive;
+                          const canShowCancel = canCancelBooking && isUpcomingOrActive;
                           const displayRef = b.bookingReference || b.id;
 
                           return (
@@ -1312,6 +1341,11 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
                                 <div className="text-[11px] text-[var(--text-subtle)] mt-0.5 font-mono">
                                   {formatUtcToIst(b.createdAt)}
                                 </div>
+                                {b.isCreatedByAdmin && (
+                                  <span className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
+                                    Admin booking
+                                  </span>
+                                )}
                               </td>
 
                               {/* Vehicle & Driver */}
@@ -1377,26 +1411,26 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
                               {/* Actions */}
                               <td className="py-3.5 pl-2.5 pr-3.5 text-right whitespace-nowrap">
                                 <div className="flex items-center justify-end gap-1.5">
-                                  {/* TODO: enable when the booking write endpoints are integrated */}
-                                  {isEligibleForActions && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleStartReschedule(b)}
-                                        className="min-h-[44px] px-3 text-xs font-medium text-[var(--text)] rounded-lg border border-[var(--border)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
-                                        title="Reschedule time or duration"
-                                      >
-                                        Reschedule
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleStartCancel(b)}
-                                        className="min-h-[44px] px-3 text-xs font-medium text-[var(--status-danger)] rounded-lg border border-[var(--status-danger-border)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer"
-                                        title="Cancel reservation"
-                                      >
-                                        Cancel
-                                      </button>
-                                    </>
+                                  {/* TODO: enable when its endpoints exist */}
+                                  {canShowReschedule && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleStartReschedule(b)}
+                                      className="min-h-[44px] px-3 text-xs font-medium text-[var(--text)] rounded-lg border border-[var(--border)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+                                      title="Reschedule time or duration"
+                                    >
+                                      Reschedule
+                                    </button>
+                                  )}
+                                  {canShowCancel && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleStartCancel(b)}
+                                      className="min-h-[44px] px-3 text-xs font-medium text-[var(--status-danger)] rounded-lg border border-[var(--status-danger-border)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer"
+                                      title="Cancel reservation"
+                                    >
+                                      Cancel
+                                    </button>
                                   )}
                                   <button
                                     type="button"
@@ -1685,6 +1719,18 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
                 />
               ) : bookingDetail ? (
                 <>
+                  {/* Admin-created booking notice */}
+                  {bookingDetail.isCreatedByAdmin && (
+                    <div className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] flex items-center justify-between gap-2">
+                      <span className="font-medium">Booked by admin on behalf of the customer</span>
+                      {bookingDetail.createdByAdminName && (
+                        <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                          {bookingDetail.createdByAdminName}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   {/* Customer & Vehicle */}
                   <div className="p-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -1785,15 +1831,22 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
                     </div>
                   </div>
 
-                  {/* Cancellation Reason if cancelled */}
-                  {bookingDetail.status === 'cancelled' && bookingDetail.cancellationReason && (
-                    <div className="p-3.5 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] space-y-1">
-                      <span className="text-[10px] uppercase font-semibold text-[var(--status-danger)]">
-                        Cancellation Reason
-                      </span>
-                      <p className="text-xs text-[var(--status-danger)]">
-                        {bookingDetail.cancellationReason}
-                      </p>
+                  {/* Cancellation details (only shown when cancelledAt is present) */}
+                  {bookingDetail.status === 'cancelled' && bookingDetail.cancelledAt && (
+                    <div className="p-3.5 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold text-[var(--status-danger)]">
+                        <span>Cancelled on {formatUtcToIst(bookingDetail.cancelledAt)}</span>
+                        <span>
+                          {(bookingDetail.isCancelledByAdmin ?? Boolean(bookingDetail.cancelledByAdminName))
+                            ? `by admin: ${bookingDetail.cancelledByAdminName || 'Admin'}`
+                            : 'by the customer'}
+                        </span>
+                      </div>
+                      {bookingDetail.cancellationReason && (
+                        <p className="text-xs text-[var(--status-danger)]">
+                          {bookingDetail.cancellationReason}
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -1909,33 +1962,38 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
             {/* Modal Footer */}
             <div className="p-4 border-t border-[var(--border)] bg-[var(--surface)] flex items-center justify-between shrink-0 gap-2">
               <div>
-                {/* TODO: enable when the booking write endpoints are integrated */}
-                {canManage &&
-                  bookingDetail &&
+                {bookingDetail &&
                   (bookingDetail.status === 'upcoming' || bookingDetail.status === 'active') && (
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const target = findMockBookingForWrite(bookingDetail.id);
-                          closeDetailModal();
-                          if (target) setRescheduleTarget(target);
-                        }}
-                        className="min-h-[44px] px-3 text-xs font-medium text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer"
-                      >
-                        Reschedule
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const target = bookingDetail;
-                          closeDetailModal();
-                          handleStartCancel(target);
-                        }}
-                        className="min-h-[44px] px-3 text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg transition-colors cursor-pointer"
-                      >
-                        Cancel booking
-                      </button>
+                      {/* TODO: enable when its endpoints exist */}
+                      {canReschedule && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const target = findMockBookingForWrite(bookingDetail.id);
+                            closeDetailModal();
+                            if (target) setRescheduleTarget(target);
+                          }}
+                          className="min-h-[44px] px-3 text-xs font-medium text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer"
+                        >
+                          Reschedule
+                        </button>
+                      )}
+                      {canCancelBooking && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const target = bookingDetail;
+                            if (!realMode) {
+                              closeDetailModal();
+                            }
+                            handleStartCancel(target);
+                          }}
+                          className="min-h-[44px] px-3 text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg transition-colors cursor-pointer"
+                        >
+                          Cancel booking
+                        </button>
+                      )}
                     </div>
                   )}
               </div>
@@ -1951,8 +2009,21 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({ onOpenNewBooki
         </div>
       )}
 
+      {/* Real-Mode Cancellation Dialog */}
+      {realMode && (
+        <RealCancelBookingDialog
+          isOpen={Boolean(realCancelTarget)}
+          booking={realCancelTarget}
+          onClose={() => setRealCancelTarget(null)}
+          onCancelled={(result) => {
+            setRealCancelTarget(null);
+            showToast(result.message || 'Booking cancelled');
+          }}
+        />
+      )}
+
       {/* Mock-Only Reschedule & Cancellation Dialogs */}
-      {/* TODO: enable when the booking write endpoints are integrated */}
+      {/* TODO: enable when its endpoints exist */}
       {!realMode && (
         <>
           <AdminRescheduleDialog
