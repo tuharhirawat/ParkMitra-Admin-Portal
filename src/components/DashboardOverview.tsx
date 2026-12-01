@@ -17,6 +17,7 @@ export const DashboardOverview: React.FC = () => {
     bookings,
     payouts,
     setActiveTab,
+    navigate,
     setSelectedSpotForReview,
     setSelectedBookingForDetail,
   } = useAdmin();
@@ -56,7 +57,7 @@ export const DashboardOverview: React.FC = () => {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => setActiveTab('spot-verification')}
+              onClick={() => navigate('/parking-spaces?status=pending')}
               className="min-h-[44px] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--surface)] border border-[var(--border-strong)] rounded-lg transition-colors cursor-pointer touch-manipulation inline-flex items-center justify-center"
             >
               Inspect Spots
@@ -135,7 +136,7 @@ export const DashboardOverview: React.FC = () => {
           </div>
           <div className="mt-2 flex items-center justify-between text-xs">
             <button
-              onClick={() => setActiveTab('spot-verification')}
+              onClick={() => navigate('/parking-spaces?status=pending')}
               className="text-[var(--text)] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
             >
               <span>Review submissions</span>
@@ -224,7 +225,7 @@ export const DashboardOverview: React.FC = () => {
               <p className="text-xs text-[var(--text-muted)]">Submissions awaiting safety review</p>
             </div>
             <button
-              onClick={() => setActiveTab('spot-verification')}
+              onClick={() => navigate('/parking-spaces?status=pending')}
               className="text-xs text-[var(--text)] hover:underline font-medium flex items-center gap-1 cursor-pointer"
             >
               <span>Open queue</span>
@@ -267,7 +268,7 @@ export const DashboardOverview: React.FC = () => {
                   <button
                     onClick={() => {
                       setSelectedSpotForReview(spot);
-                      setActiveTab('spot-verification');
+                      navigate('/parking-spaces?status=pending');
                     }}
                     className="min-h-[44px] px-3 py-1.5 text-xs font-medium text-[var(--text)] bg-[var(--surface)] hover:bg-[var(--surface-2)] border border-[var(--border-strong)] rounded-lg transition-colors shrink-0 cursor-pointer touch-manipulation inline-flex items-center justify-center"
                   >

@@ -45,6 +45,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── AuditLogsView.tsx        # Operational security and action audit trail
 │   │   ├── BannersManager.tsx       # Promotional customer carousel banners manager
 │   │   ├── BookingsManager.tsx      # Reservation data grid, status tabs, and cancel/reschedule
+│   │   ├── ChecklistManagerDialog.tsx # Global verification checklist add/edit/toggle dialog
 │   │   ├── ConfirmDialog.tsx        # Standard accessible confirmation modal
 │   │   ├── DashboardOverview.tsx    # Live operational KPIs and facility metrics
 │   │   ├── DemoPaymentModal.tsx     # Isolated checkout settlement dialog
@@ -52,14 +53,16 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── LoginView.tsx            # /login authentication screen with persona credentials
 │   │   ├── NewBookingModal.tsx      # Mode switcher for real vs mock New Booking modal
 │   │   ├── NotFoundView.tsx         # Simple token-compliant 404 page
+│   │   ├── ParkingSpacesManager.tsx # Unified Parking Spaces queue, filters, review, and availability
 │   │   ├── RealCancelBookingDialog.tsx # Real-mode booking cancellation confirmation modal
 │   │   ├── RealNewBookingModal.tsx  # Real-mode admin booking flow with Razorpay Checkout
 │   │   ├── ReduceTimeConfirmation.tsx # Warning prompt when curtailing reserved windows
 │   │   ├── RevenueReports.tsx       # Financial statements, CSV export, and host disbursements
 │   │   ├── SettingsView.tsx         # Platform commission, company profile, and team roster
 │   │   ├── Sidebar.tsx              # Viewport-pinned navigation sidebar with active indicator
-│   │   ├── SpotsDirectory.tsx       # Parking facility directory and live availability toggles
-│   │   ├── SpotVerificationQueue.tsx # Multi-point site inspection and document review queue
+│   │   ├── SpaceAvailabilityDialog.tsx # Disable/enable parking space confirmation dialog
+│   │   ├── SpaceDetailDialog.tsx    # 2-column parking space inspection and verification dialog
+│   │   ├── SpaceStatusBadge.tsx     # Accessible status badge for Parking Spaces
 │   │   ├── TopNav.tsx               # Contextual breadcrumb, live IST clock, and profile menu
 │   │   ├── UnauthorizedView.tsx     # 403 Access Restricted view with Logout action
 │   │   └── UsersManager.tsx         # User Directory (table, responsive cards, filters, and drawer)
@@ -76,6 +79,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   └── mockData.ts              # Seed dataset for mock-mode modules
 │   ├── hooks/
 │   │   ├── useAdminBookings.ts      # TanStack Query hooks for User Bookings list/detail/filters
+│   │   ├── useAdminSpaces.ts        # TanStack Query hooks for Parking Spaces & Checklist
 │   │   └── useAdminUsers.ts         # TanStack Query hooks for User Directory
 │   ├── lib/
 │   │   ├── bookingHelpers.ts        # Timezone, DB time formatting, and duration math helpers
@@ -109,6 +113,8 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── routes.test.ts           # Unit tests for routing rules
 │   │   ├── spots.ts                 # Slot code generators and coordinate validators
 │   │   ├── spots.test.ts            # Unit tests for spot helpers
+│   │   ├── spaces.ts                # Parking Spaces normalization, checklist draft, and RBAC helpers
+│   │   ├── spaces.test.ts           # Unit tests for Parking Spaces helpers
 │   │   ├── users.ts                 # Query param serializers for /admin/users
 │   │   ├── users.test.ts            # Unit tests for directory query serialization
 │   │   └── verification.ts          # Spot verification rules
@@ -133,8 +139,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 | **Authentication** | **Integrated (Real API)** | `POST /AdminAuth/Login`, `GET /AdminAuth/Me`, `POST /AdminAuth/Logout` using `admin_access_token` cookie. |
 | **User Directory** | **Integrated (Real API)** | `GET /admin/users`, `GET /admin/users/{id}`, `Bookings`, `Spots`, `PATCH /status`. |
 | **Bookings Management** | **Bookings: read, create and cancel integrated; reschedule planned** | `GET /admin/bookings`, `GET /admin/bookings/{id}`, `GET /admin/bookings/booking-cities`, lookups (`available-spaces`, `vehicles`, `bookable-slots`, `price-preview`), `POST /admin/bookings`, `/admin/payments/*`, `POST /admin/bookings/{id}/cancel` (reschedule planned). |
-| **Parking Spots Inventory** | *Mock Mode* | Planned `/api/AdminSpots` endpoints. |
-| **Spot Verification Queue** | *Mock Mode* | Planned `/api/AdminSpotVerification` endpoints. |
+| **Parking Spaces** | **Parking Spaces: list, detail, verification, review, availability and checklist integrated; admin-created spaces planned** | `GET /admin/parking-spaces`, `filtered-cities`, `{id}`, `PUT /verification`, `POST /review`, `POST /availability`, `/admin/verification-checklist` (`GET`, `create`, `update`). |
 | **Revenue & Payouts** | *Mock Mode* | Planned `/api/AdminRevenue` endpoints. |
 | **Promotional Banners** | *Mock Mode* | Planned `/api/AdminBanners` endpoints. |
 | **Platform Settings & Team** | *Mock Mode* | Planned `/api/AdminSettings` endpoints. |
@@ -143,7 +148,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 | **Locations** | *Mock Mode* | Planned `/api/AdminLocations` endpoints. |
 
 ### 3.2. Integration Switch (`src/config/integration.ts`)
-- Central switch exports `INTEGRATED_MODULES = ['auth', 'users', 'bookings'] as const` and `isRealApi(module)`.
+- Central switch exports `INTEGRATED_MODULES = ['auth', 'users', 'bookings', 'spaces'] as const` and `isRealApi(module)`.
 - **Rules**:
   - If `VITE_USE_MOCKS === 'true'`, returns `false` for every module.
   - Otherwise returns `true` only for modules listed in `INTEGRATED_MODULES`, and `false` for the rest.
@@ -188,17 +193,12 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
     - `Reschedule` remains hidden in real mode while reschedule endpoints are planned.
   - **Mock Mode (`VITE_USE_MOCKS=true`)**: Displays a `"Demo data"` badge and preserves the existing mock `New Booking` (with `DemoPaymentModal`), `Reschedule`, and `Cancel booking` flows.
 
-### 4.3. Parking Spot Verification Queue (`SpotVerificationQueue.tsx`)
-- **Review Pipeline**: `Pending Review`, `Clarification Needed`, `Approved & Live`, `Rejected`.
-- **Global Verification Checklist**: Shared 5-point safety inspection and Indian property document verification (BESCOM electricity bill, Society NOC, Municipal Tax challan, Lease deed).
-- **Checklist Manager Panel**: Accessible to Super Admin and Field Officers to add, reorder, or deactivate checklist items.
-- **Approval Flow**: `Approve & Publish Live` is enabled strictly when all mandatory checklist items are marked `Verified`.
-
-### 4.4. Parking Inventory Directory (`SpotsDirectory.tsx`)
-- Lists active, paused, and maintenance facilities across cities.
-- Capacity monitoring for 4-Wheeler cars, 2-Wheeler two-wheelers, and EV Fast Charging bays.
-- Live / Pause availability toggle to temporarily hide lots during renovations or events.
-- "Add parking space" dialog for creating a parking space for an existing user.
+### 4.3. Parking Spaces (`ParkingSpacesManager.tsx`, `/parking-spaces`)
+- **Unified Screen**: Merges listing inventory, site verification, review decisions, and live/disabled availability management into `/parking-spaces` (legacy `/spot-verification` and `/spots-directory` routes redirect automatically).
+- **Server-Side Queue & Filters**: Status tabs (`All`, `Pending Review`, `Live`, `Disabled`, `Rejected`), 400ms debounced search and city filter, sorting on `createdAt`, `title`, `host`, `city`, `price`, `status`, URL query synchronization, and fixed 20-item pagination.
+- **2-Column Detail & Verification Dialog (`SpaceDetailDialog.tsx`)**: Photo gallery, location & coordinates, hourly/daily tariffs, amenities, host contact & phone verification badge, review/disabled history, and grouped verification checklist with local draft + `Save progress`, `Approve & Publish Live` (unlocked once all active mandatory items are `Verified`), and `Reject` (10–500 character reason).
+- **Availability Toggle (`SpaceAvailabilityDialog.tsx`)**: Disable live spaces with upcoming booking count warning and mandatory 10–500 character internal reason; re-enable disabled spaces.
+- **Global Verification Checklist (`ChecklistManagerDialog.tsx`)**: Manage active/inactive checklist criteria for `superadmin`, `admin`, and `operations` (add items, edit description/mandatory/active with read-only labels). Admin-created spaces remain mock-only until the real create endpoint is ready.
 
 ### 4.5. Revenue & Host Settlement Reports (`RevenueReports.tsx`)
 - **Platform Financial Totals**: Gross Booking Value (GBV), ParkMitra Net Commission, 18% GST collected on service charges, and host disbursements.
@@ -309,8 +309,7 @@ Serves the application locally on `http://localhost:3000`.
 - `/login` — Sign-in portal
 - `/overview` — Operations Overview & Live KPIs
 - `/bookings` — Vehicle Bookings Management
-- `/spot-verification` — Spot Verification Queue
-- `/spots-directory` — Parking Inventory Directory
+- `/parking-spaces` — Unified Parking Spaces & Verification Queue (`/spot-verification` and `/spots-directory` redirect here)
 - `/users` — Customer & Host Directory
 - `/banners` — Promotional Hero Banners
 - `/revenue-reports` — Revenue & Financial Statements

@@ -5,8 +5,7 @@ import { Sidebar } from './components/Sidebar';
 import { TopNav } from './components/TopNav';
 import { DashboardOverview } from './components/DashboardOverview';
 import { BookingsManager } from './components/BookingsManager';
-import { SpotVerificationQueue } from './components/SpotVerificationQueue';
-import { SpotsDirectory } from './components/SpotsDirectory';
+import { ParkingSpacesManager } from './components/ParkingSpacesManager';
 import { UsersManager } from './components/UsersManager';
 import { RevenueReports } from './components/RevenueReports';
 import { AuditLogsView } from './components/AuditLogsView';
@@ -19,7 +18,11 @@ import { NotFoundView } from './components/NotFoundView';
 import { NewBookingModal } from './components/NewBookingModal';
 import { DemoPaymentModal } from './components/DemoPaymentModal';
 import { AdminTab } from './types';
-import { getTabFromPath, isValidRoute } from './utils/routes';
+import {
+  getLegacyRedirectTarget,
+  getTabFromPath,
+  isValidRoute,
+} from './utils/routes';
 
 const AdminLayout: React.FC = () => {
   const {
@@ -35,8 +38,7 @@ const AdminLayout: React.FC = () => {
     const titles: Record<AdminTab, string> = {
       overview: 'Operations Overview | ParkMitra Central HQ',
       bookings: 'User Bookings | ParkMitra Central HQ',
-      'spot-verification': 'Spot Verification | ParkMitra Central HQ',
-      'spots-directory': 'Parking Inventory | ParkMitra Central HQ',
+      'parking-spaces': 'Parking Spaces | ParkMitra Central HQ',
       users: 'User Directory | ParkMitra Central HQ',
       banners: 'Promotional Banners | ParkMitra Central HQ',
       'revenue-reports': 'Revenue & Financial Statements | ParkMitra Central HQ',
@@ -91,8 +93,7 @@ const AdminLayout: React.FC = () => {
                   onConsumedConfirmedBooking={() => setConfirmedBookingEvent(null)}
                 />
               )}
-              {activeTab === 'spot-verification' && <SpotVerificationQueue />}
-              {activeTab === 'spots-directory' && <SpotsDirectory />}
+              {activeTab === 'parking-spaces' && <ParkingSpacesManager />}
               {activeTab === 'users' && <UsersManager />}
               {activeTab === 'banners' && <BannersManager />}
               {activeTab === 'revenue-reports' && <RevenueReports />}
@@ -146,7 +147,27 @@ const RootRouter: React.FC = () => {
     return null;
   }
 
-  // 1. Invalid route
+  // 1. Legacy route redirects (/spot-verification, /spots-directory -> /parking-spaces)
+  const legacyTarget = getLegacyRedirectTarget(currentPath);
+  if (legacyTarget) {
+    if (!isAuthenticated) {
+      return (
+        <>
+          <Redirect to="/login" />
+          <LoginView />
+        </>
+      );
+    }
+
+    if (!currentUser || currentUser.role === null) {
+      return <UnauthorizedView />;
+    }
+
+    const searchSuffix = typeof window !== 'undefined' ? window.location.search : '';
+    return <Redirect to={`${legacyTarget}${searchSuffix}`} replace />;
+  }
+
+  // 2. Invalid route
   if (!isValidRoute(currentPath)) {
     if (!isAuthenticated) {
       return (

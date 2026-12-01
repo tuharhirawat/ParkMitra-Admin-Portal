@@ -84,8 +84,9 @@ Customer roles (`"user"` and `"host"`) never grant admin portal access.
 | **`/admin/users`** (Directory, Status) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/admin/bookings` & `/admin/payments/*`** (List, Detail, Lookups, Create, Razorpay Payment, Cancel) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminBookings/*`** (Reschedule) | *Planned* | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
-| **`/AdminSpots/*`** (Inventory) | *Planned* | Full | Full | Full | View | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
-| **`/AdminSpotVerification/*`** | *Planned* | Full | Full | 403 | Full | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/parking-spaces`** (List, Cities, Detail, Availability) | **Implemented** | Full | Full | Full | Full | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/parking-spaces/{id}/verification` & `/review`** | **Implemented** | Full | Full | 403 (View only) | Full | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/verification-checklist`** (List, Create, Update) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminRevenue/*`** (Payouts & Ledger) | *Planned* | Full | 403 | 403 | 403 | Full | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminBanners/*`** | *Planned* | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminSettings/*`** (Rules, Company) | *Planned* | Full | Full | Full | 403 | View | 403 | 403 | 403 `NOT_AN_ADMIN` |
@@ -694,7 +695,130 @@ Cancels an `upcoming` or `active` booking with an audit reason (no automatic ref
 
 ---
 
-## 6. Error Codes Reference Table
+## 6. Parking Spaces & Verification Checklist Endpoints (`/admin/parking-spaces`, `/admin/verification-checklist`)
+
+> **Implemented Endpoints**  
+> Enforces `[AdminAuthorize]`. Fixed server-side page size of 20 rows (`limit: 20`). Client never passes `limit`.
+> - **Spaces List / Cities / Detail / Availability**: `superadmin`, `admin`, `operations`, `fieldofficer`.
+> - **Space Verification & Review (Approve / Reject)**: `superadmin`, `admin`, `fieldofficer` (`operations` is read-only / 403).
+> - **Global Checklist Read (`GET`)**: `superadmin`, `admin`, `operations`, `fieldofficer`.
+> - **Global Checklist Management (`POST create`, `PATCH update/{id}`)**: `superadmin`, `admin`, `operations` (`fieldofficer` is 403).
+
+### 6.1. List Parking Spaces
+**`GET /api/admin/parking-spaces`**
+
+- **Query Parameters:**
+  - `search` *(optional)*: Matches space name, address, city, host name, or `SP-` reference.
+  - `status` *(optional)*: `pending` | `live` | `disabled` | `rejected`
+  - `city` *(optional)*: City name filter.
+  - `sortBy` *(default `createdAt`)*: `createdAt` | `title` | `host` | `city` | `price` | `status`
+  - `sortOrder` *(default `desc`)*: `asc` | `desc`
+  - `page` *(default `1`)*: 1-based page index.
+- **Response (`200 OK`):**
+  ```json
+  {
+    "data": [
+      {
+        "id": "b1f2c3d4-...",
+        "spaceReference": "SP-849201",
+        "title": "Indiranagar Metro Covered Plaza",
+        "address": "100 Feet Road, HAL 2nd Stage, Indiranagar",
+        "city": "Bengaluru",
+        "imageUrl": "https://cdn.parkmitra.co.in/spaces/indiranagar-1.jpg",
+        "imageCount": 4,
+        "hostName": "Suresh Menon",
+        "hostMobile": "+91 98450 22110",
+        "carSlots": 14,
+        "bikeSlots": 22,
+        "pricePerHour": 50,
+        "pricePerDay": 320,
+        "features": ["CCTV", "Covered"],
+        "status": "pending",
+        "available": true,
+        "reapplyCount": 0,
+        "createdAt": "2026-11-28T09:15:00Z",
+        "reviewedAt": null
+      }
+    ],
+    "counts": {
+      "all": 18,
+      "pending": 4,
+      "live": 11,
+      "disabled": 2,
+      "rejected": 1
+    },
+    "page": 1,
+    "limit": 20,
+    "total": 18,
+    "totalPages": 1
+  }
+  ```
+
+### 6.2. Filtered Space Cities
+**`GET /api/admin/parking-spaces/filtered-cities`**
+
+- **Response (`200 OK`):**
+  ```json
+  {
+    "cities": ["Bengaluru", "Delhi NCR", "Hyderabad", "Mumbai", "Pune"]
+  }
+  ```
+
+### 6.3. Space Detail
+**`GET /api/admin/parking-spaces/{id}`**
+
+- **Response (`200 OK`):** Returns full `AdminSpaceDetail` including `description`, `lat`, `lng`, `timezone`, `features`, `imageUrls`, `hostEmail`, `hostPhoneVerified`, `reviewedByName`, `rejectionReason`, `reapplyCount`, `disabledReason`, `disabledAt`, `disabledByName`, `upcomingBookingsCount`, and `checklist` (`AdminSpaceChecklistEntry[]`).
+- **Errors:** `404 SPACE_NOT_FOUND`.
+
+### 6.4. Save Verification Checklist Progress
+**`PUT /api/admin/parking-spaces/{id}/verification`** *(Roles: `superadmin`, `admin`, `fieldofficer`)*
+
+- **Request Body:**
+  ```json
+  {
+    "items": [
+      {
+        "itemId": "chk_01",
+        "state": "verified",
+        "remark": null
+      },
+      {
+        "itemId": "chk_05",
+        "state": "na",
+        "remark": "Open courtyard lot without boom barrier"
+      }
+    ]
+  }
+  ```
+- **Rules:** `state` is `"pending" | "verified" | "na"`. Setting `"na"` requires a non-empty `remark` (max 300 characters). Returns updated `AdminSpaceDetail`.
+- **Errors:** `404 SPACE_NOT_FOUND`, `409 SPACE_NOT_PENDING`, `400 INVALID_INPUT`, `403 FORBIDDEN_ROLE`.
+
+### 6.5. Review Space (Approve or Reject)
+**`POST /api/admin/parking-spaces/{id}/review`** *(Roles: `superadmin`, `admin`, `fieldofficer`)*
+
+- **Request Body:**
+  - Approve: `{ "action": "approve" }` (all active mandatory items must be `verified`).
+  - Reject: `{ "action": "reject", "reason": "Clear 10–500 character reason" }`.
+- **Response (`200 OK`):** Updated `AdminSpaceDetail`.
+- **Errors:** `404 SPACE_NOT_FOUND`, `409 SPACE_NOT_PENDING`, `400 MANDATORY_ITEMS_PENDING`, `400 INVALID_ACTION`, `400 INVALID_INPUT`, `403 FORBIDDEN_ROLE`.
+
+### 6.6. Toggle Space Availability (Disable / Enable)
+**`POST /api/admin/parking-spaces/{id}/availability`** *(Roles: `superadmin`, `admin`, `operations`, `fieldofficer`)*
+
+- **Request Body:**
+  - Disable: `{ "available": false, "reason": "10–500 character internal staff reason" }`
+  - Enable: `{ "available": true }`
+- **Response (`200 OK`):** Updated `AdminSpaceDetail`.
+- **Errors:** `404 SPACE_NOT_FOUND`, `409 SPACE_NOT_APPROVED`, `400 INVALID_INPUT`.
+
+### 6.7. Global Verification Checklist
+- **`GET /api/admin/verification-checklist`** *(Roles: `superadmin`, `admin`, `operations`, `fieldofficer`)* — Returns `AdminChecklistItem[]` ordered by `order`.
+- **`POST /api/admin/verification-checklist/create`** *(Roles: `superadmin`, `admin`, `operations`)* — Body: `{ "label", "description?", "category", "mandatory" }`. `label` 3–200 chars, `description` max 500 chars.
+- **`PATCH /api/admin/verification-checklist/update/{id}`** *(Roles: `superadmin`, `admin`, `operations`)* — Body: `{ "description?", "mandatory?", "active?" }` (`label` cannot be renamed). Returns updated `AdminChecklistItem`. Errors: `404 ITEM_NOT_FOUND`, `400 INVALID_INPUT`, `403 FORBIDDEN_ROLE`.
+
+---
+
+## 7. Error Codes Reference Table
 
 | Error Code | HTTP Status | Meaning / Trigger Condition |
 | :--- | :---: | :--- |
@@ -705,6 +829,12 @@ Cancels an `upcoming` or `active` booking with an audit reason (no automatic ref
 | `SUPER_ADMIN_PROTECTED` | `403` | Attempted to block or revoke the permanent Super Admin root account. |
 | `USER_NOT_FOUND` | `404` | Specified user GUID does not exist in the database. |
 | `USER_BLOCKED` | `400` | Selected user account is blocked and cannot create bookings. |
+| `SPACE_NOT_FOUND` | `404` | Specified parking space does not exist. |
+| `ITEM_NOT_FOUND` | `404` | Specified verification checklist item does not exist. |
+| `SPACE_NOT_PENDING` | `409` | Verification or review attempted on a space that is no longer pending review. |
+| `SPACE_NOT_APPROVED` | `409` | Availability toggle attempted on a space that is neither live nor disabled. |
+| `MANDATORY_ITEMS_PENDING` | `400` | Approval attempted before all active mandatory checklist items are marked verified. |
+| `INVALID_ACTION` | `400` | Invalid review action provided (must be `approve` or `reject`). |
 | `SPACE_NOT_AVAILABLE` | `400` | Parking space is not approved/live or has no active slots. |
 | `SPACE_OWNED_BY_USER` | `400` | Host cannot book their own parking space. |
 | `VEHICLE_NOT_FOUND` | `404` | Selected vehicle was not found for the user. |
@@ -722,12 +852,12 @@ Cancels an `upcoming` or `active` booking with an audit reason (no automatic ref
 
 ---
 
-## 7. Planned Modules (Draft Shapes, Not Implemented)
+## 8. Planned Modules (Draft Shapes, Not Implemented)
 
 > **Implementation Note**:  
-> All endpoints below are currently mocked in the frontend via simulated latency services (except User Bookings read, create/payment, and cancel endpoints under `/admin/bookings`). When real backend endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
+> All endpoints below are currently mocked in the frontend via simulated latency services (except Auth, User Directory, User Bookings read/create/cancel, and Parking Spaces list/detail/verification/review/availability/checklist). When real backend endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
 
-### 7.1. Bookings Reschedule Actions (`/api/AdminBookings`, Planned)
+### 8.1. Bookings Reschedule Actions (`/api/AdminBookings`, Planned)
 *Planned Roles: `superadmin`, `admin`, `operations`*  
 *Note: Read, create, Razorpay payment, and cancel endpoints under `/admin/bookings` are implemented in Section 5. Reschedule remains planned.*
 
@@ -736,14 +866,9 @@ Calculates delta for customer rescheduling. If delta $> 0$, returns `409 PAYMENT
 
 ---
 
-### 6.2. Parking Inventory & Spot Verification (`/api/AdminSpots`)
-*Planned Roles: Inventory: `superadmin`, `admin`, `operations`; Verification: `superadmin`, `fieldofficer` (and `admin`)*
-
-#### `GET /api/AdminSpots`
-Returns registered facilities with multi-vehicle capacities and live toggle.
-
-#### `POST /api/AdminSpots/{id}/Verification`
-Payload: `{ "status": "approved" | "rejected" | "clarification_needed", "commissionPercent": 15.0, "remarks": "Clear signboards and CCTV verified." }`.
+### 8.2. Admin-Created Parking Spaces (`/api/admin/parking-spaces`, Planned)
+*Planned Roles: `superadmin`, `operations`*  
+*Note: List, detail, verification, review, availability, and checklist endpoints are implemented in Section 6. Creating a new space on behalf of a host remains planned.*
 
 ---
 

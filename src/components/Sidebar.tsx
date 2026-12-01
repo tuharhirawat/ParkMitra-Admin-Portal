@@ -1,12 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   LayoutDashboard,
   CalendarCheck2,
   ShieldCheck,
-  Building2,
   TrendingUp,
   History,
-  MapPin,
   Car,
   X,
   ChevronLeft,
@@ -23,9 +21,6 @@ export const Sidebar: React.FC = () => {
   const {
     activeTab,
     setActiveTab,
-    spots,
-    bookings,
-    users,
     isMobileSidebarOpen,
     setIsMobileSidebarOpen,
     isSidebarCollapsed,
@@ -59,12 +54,6 @@ export const Sidebar: React.FC = () => {
     };
   }, [isMobileSidebarOpen]);
 
-  const pendingSpotsCount = spots.filter(
-    (s) => s.verificationStatus === 'pending' || s.verificationStatus === 'under_review'
-  ).length;
-
-  const activeBookingsCount = bookings.filter((b) => b.status === 'active').length;
-
   // Operations Nav Items
   const operationsNavItems: {
     id: AdminTab;
@@ -85,15 +74,9 @@ export const Sidebar: React.FC = () => {
         badge: null,
       },
       {
-        id: 'spot-verification',
-        label: 'Spot Verification',
+        id: 'parking-spaces',
+        label: 'Parking Spaces',
         icon: ShieldCheck,
-        badge: null,
-      },
-      {
-        id: 'spots-directory',
-        label: 'Parking Inventory',
-        icon: Building2,
         badge: null,
       },
       {

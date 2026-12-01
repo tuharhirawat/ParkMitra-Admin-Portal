@@ -698,5 +698,141 @@ export interface AdminCancelBookingResponse {
   message: string;
 }
 
+// ---------------------------------------------------------------------------
+// Admin Parking Spaces & Verification Checklist Types (/admin/parking-spaces)
+// ---------------------------------------------------------------------------
 
+export type AdminSpaceStatus = 'pending' | 'live' | 'disabled' | 'rejected';
 
+export type AdminSpaceSortBy =
+  | 'createdAt'
+  | 'title'
+  | 'host'
+  | 'city'
+  | 'price'
+  | 'status';
+
+export type AdminChecklistState = 'pending' | 'verified' | 'na';
+
+export interface AdminSpaceCounts {
+  all: number;
+  pending: number;
+  live: number;
+  disabled: number;
+  rejected: number;
+}
+
+export interface AdminSpaceListItem {
+  id: string;
+  spaceReference: string | null;
+  title: string;
+  address: string;
+  city: string;
+  hostName: string;
+  hostMobile: string | null;
+  carSlots: number;
+  bikeSlots: number;
+  pricePerHour: number;
+  pricePerDay: number | null;
+  features: string[];
+  status: AdminSpaceStatus;
+  available: boolean;
+  imageUrl: string | null;
+  imageCount: number;
+  reapplyCount: number;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+export interface AdminSpaceChecklistEntry {
+  itemId: string;
+  label: string;
+  description: string | null;
+  category: string;
+  mandatory: boolean;
+  active: boolean;
+  state: AdminChecklistState;
+  remark: string | null;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+}
+
+export interface AdminSpaceDetail extends AdminSpaceListItem {
+  description: string | null;
+  lat: number;
+  lng: number;
+  timezone: string;
+  imageUrls: string[];
+  hostEmail: string | null;
+  hostPhoneVerified: boolean;
+  reviewedByName: string | null;
+  rejectionReason: string | null;
+  disabledReason: string | null;
+  disabledAt: string | null;
+  disabledByName: string | null;
+  upcomingBookingsCount: number;
+  checklist: AdminSpaceChecklistEntry[];
+}
+
+export interface AdminChecklistItem {
+  id: string;
+  label: string;
+  description: string | null;
+  category: string;
+  mandatory: boolean;
+  active: boolean;
+  order: number;
+}
+
+export interface AdminSpacesQuery {
+  search?: string;
+  status?: AdminSpaceStatus | 'all';
+  city?: string;
+  sortBy?: AdminSpaceSortBy;
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+}
+
+export interface AdminSpacesListResponse {
+  data: AdminSpaceListItem[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: AdminSpaceCounts;
+}
+
+export interface AdminSpacesCitiesResponse {
+  cities: string[];
+}
+
+export interface UpdateAdminSpaceVerificationRequest {
+  items: {
+    itemId: string;
+    state: AdminChecklistState;
+    remark?: string | null;
+  }[];
+}
+
+export interface ReviewAdminSpaceRequest {
+  action: 'approve' | 'reject';
+  reason?: string;
+}
+
+export interface SetAdminSpaceAvailabilityRequest {
+  available: boolean;
+  reason?: string;
+}
+
+export interface CreateAdminChecklistItemRequest {
+  label: string;
+  description?: string;
+  category: 'Site inspection' | 'Documents';
+  mandatory: boolean;
+}
+
+export interface UpdateAdminChecklistItemRequest {
+  description?: string;
+  mandatory?: boolean;
+  active?: boolean;
+}

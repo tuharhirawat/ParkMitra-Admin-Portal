@@ -1208,7 +1208,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
         onClose={() => setShowCreateConfirm(false)}
         onConfirm={handleExecuteCreate}
         title="Create this parking space?"
-        description={`Create this parking space for ${selectedUser?.name || 'the host'}? It will appear in Spot Verification as Pending Review and goes live only after the verification checklist is approved.`}
+        description={`Create this parking space for ${selectedUser?.name || 'the host'}? It will appear in Parking Spaces as Pending Review and goes live only after the verification checklist is approved.`}
         confirmLabel="Confirm & Create Space"
         cancelText="Back to Form"
         variant="primary"

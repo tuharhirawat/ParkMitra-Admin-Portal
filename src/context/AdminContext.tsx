@@ -418,23 +418,25 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const navigate = useCallback(
     (path: string, replace = false) => {
-      setCurrentPath(path);
-
-      const tab = getTabFromPath(path);
-      if (tab) {
-        setActiveTabState(tab);
-      }
+      const [pathnameOnly] = path.split(/[?#]/);
+      const cleanPath = pathnameOnly || '/';
 
       if (typeof window !== 'undefined') {
-        if (window.location.pathname === path) {
-          return;
+        const currentFull = `${window.location.pathname}${window.location.search}`;
+        if (currentFull !== path) {
+          if (replace) {
+            window.history.replaceState({}, '', path);
+          } else {
+            window.history.pushState({}, '', path);
+          }
         }
+      }
 
-        if (replace) {
-          window.history.replaceState({}, '', path);
-        } else {
-          window.history.pushState({}, '', path);
-        }
+      setCurrentPath(cleanPath);
+
+      const tab = getTabFromPath(cleanPath);
+      if (tab) {
+        setActiveTabState(tab);
       }
     },
     []
@@ -449,9 +451,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return true;
       case 'bookings':
         return role === 'admin' || role === 'operations';
-      case 'spot-verification':
-        return role === 'admin' || role === 'operations' || role === 'fieldofficer';
-      case 'spots-directory':
+      case 'parking-spaces':
         return role === 'admin' || role === 'operations' || role === 'fieldofficer';
       case 'users':
         return role === 'admin' || role === 'operations';

@@ -15,17 +15,43 @@ import {
   UpdateChecklistItemRequest,
   CreateSpotRequest,
   VehicleType,
+  AdminSpacesQuery,
+  AdminSpacesListResponse,
+  AdminSpacesCitiesResponse,
+  AdminSpaceListItem,
+  AdminSpaceDetail,
+  AdminSpaceStatus,
+  AdminSpaceCounts,
+  AdminSpaceChecklistEntry,
+  AdminChecklistItem,
+  UpdateAdminSpaceVerificationRequest,
+  ReviewAdminSpaceRequest,
+  SetAdminSpaceAvailabilityRequest,
+  CreateAdminChecklistItemRequest,
+  UpdateAdminChecklistItemRequest,
 } from '../types';
 import { INITIAL_SPOTS, INITIAL_BOOKINGS, INITIAL_USERS, DEFAULT_GLOBAL_CHECKLIST } from '../data/mockData';
 import { INDIAN_STATES_AND_CITIES } from '../data/locations';
 import { auditService } from './auditService';
 import { processAndDownscaleImage } from './bannersService';
 import { generateSpotSlots, validateAmenityFeatures, SpotCapacity } from '../utils/spots';
+import apiClient from './apiClient';
+import { isRealApi } from '../config/integration';
+import { buildAdminSpacesParams, sortAdminChecklistItems } from '../utils/spaces';
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
+const FIXED_PAGE_SIZE = 20;
 
 const SPOTS_KEY = 'parkmitra_admin_spots';
 const CHECKLIST_KEY = 'parkmitra_admin_checklist';
+const SPACES_META_KEY = 'parkmitra_admin_spaces_meta';
+
+interface MockSpaceMeta {
+  disabledReason?: string | null;
+  disabledAt?: string | null;
+  disabledByName?: string | null;
+  reapplyCount?: number;
+}
 
 function getStoredSpots(): ParkingSpot[] {
   try {
@@ -51,7 +77,628 @@ function saveChecklist(items: VerificationChecklistItem[]): void {
   localStorage.setItem(CHECKLIST_KEY, JSON.stringify(items));
 }
 
+function getStoredSpaceMeta(): Record<string, MockSpaceMeta> {
+  try {
+    const raw = localStorage.getItem(SPACES_META_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return {};
+}
+
+function saveSpaceMeta(meta: Record<string, MockSpaceMeta>): void {
+  localStorage.setItem(SPACES_META_KEY, JSON.stringify(meta));
+}
+
+function mapMockStatusToAdminStatus(spot: ParkingSpot): AdminSpaceStatus {
+  if (spot.verificationStatus === 'approved') {
+    return spot.isLive ? 'live' : 'disabled';
+  }
+  if (spot.verificationStatus === 'rejected') {
+    return 'rejected';
+  }
+  return 'pending';
+}
+
+function mapMockSpotToAdminListItem(
+  spot: ParkingSpot,
+  metaMap: Record<string, MockSpaceMeta>
+): AdminSpaceListItem {
+  const status = mapMockStatusToAdminStatus(spot);
+  const meta = metaMap[spot.id];
+  const photos = Array.isArray(spot.photos) ? spot.photos : [];
+  return {
+    id: spot.id,
+    spaceReference: spot.id,
+    title: spot.title,
+    address: spot.address,
+    city: spot.city,
+    hostName: spot.hostName,
+    hostMobile: spot.hostPhone || null,
+    carSlots: spot.capacity?.fourWheeler ?? 0,
+    bikeSlots: spot.capacity?.twoWheeler ?? 0,
+    pricePerHour: spot.hourlyRate,
+    pricePerDay: typeof spot.dailyRate === 'number' ? spot.dailyRate : null,
+    features: spot.features || [],
+    status,
+    available: spot.isLive,
+    imageUrl: photos[0] || null,
+    imageCount: photos.length,
+    reapplyCount: meta?.reapplyCount ?? 0,
+    createdAt: spot.submittedAt,
+    reviewedAt: spot.verifiedAt || null,
+  };
+}
+
+function buildMockAdminSpaceDetail(
+  spot: ParkingSpot,
+  metaMap: Record<string, MockSpaceMeta>
+): AdminSpaceDetail {
+  const listItem = mapMockSpotToAdminListItem(spot, metaMap);
+  const meta = metaMap[spot.id];
+  const checklistDefs = [...getStoredChecklist()].sort((a, b) => a.order - b.order);
+
+  let bookingsList: Booking[] = INITIAL_BOOKINGS;
+  try {
+    const rawBookings = localStorage.getItem('parkmitra_admin_bookings');
+    if (rawBookings) bookingsList = JSON.parse(rawBookings);
+  } catch {}
+
+  const nowMs = Date.now();
+  const upcomingBookingsCount = bookingsList.filter(
+    (b) =>
+      b.spotId === spot.id &&
+      b.status !== 'cancelled' &&
+      new Date(b.endTime).getTime() > nowMs
+  ).length;
+
+  const checklist: AdminSpaceChecklistEntry[] = checklistDefs.map((def) => {
+    const rec = spot.verificationRecords?.[def.id];
+    return {
+      itemId: def.id,
+      label: def.label,
+      description: def.description ?? null,
+      category: def.category,
+      mandatory: def.mandatory,
+      active: def.active,
+      state: rec?.state || 'pending',
+      remark: rec?.remark ?? null,
+      verifiedByName: rec?.verifiedBy ?? null,
+      verifiedAt: rec?.verifiedAt ?? null,
+    };
+  });
+
+  return {
+    ...listItem,
+    description: spot.description ?? null,
+    lat: spot.coordinates?.lat ?? 0,
+    lng: spot.coordinates?.lng ?? 0,
+    timezone: spot.timezone || 'Asia/Kolkata',
+    imageUrls: Array.isArray(spot.photos) ? spot.photos : [],
+    hostEmail: spot.hostEmail || null,
+    hostPhoneVerified: true,
+    reviewedByName: spot.verifiedBy || null,
+    rejectionReason: spot.rejectionReason || null,
+    disabledReason: meta?.disabledReason ?? null,
+    disabledAt: meta?.disabledAt ?? null,
+    disabledByName: meta?.disabledByName ?? null,
+    upcomingBookingsCount,
+    checklist,
+  };
+}
+
+function makeServiceError(status: number, errorCode: string, message: string) {
+  const err: any = new Error(message);
+  err.status = status;
+  err.code = errorCode;
+  err.response = {
+    status,
+    data: {
+      success: false,
+      error: errorCode,
+      message,
+    },
+  };
+  return err;
+}
+
 export const spotsService = {
+  /**
+   * GET /admin/parking-spaces
+   * Paginated (20 rows/page server-fixed), filtered, and sorted Parking Spaces list.
+   */
+  async getAdminSpaces(
+    query: AdminSpacesQuery = {},
+    signal?: AbortSignal
+  ): Promise<AdminSpacesListResponse> {
+    if (isRealApi('spaces')) {
+      const response = await apiClient.get<AdminSpacesListResponse>('/admin/parking-spaces', {
+        params: buildAdminSpacesParams(query),
+        signal,
+      });
+      return response.data;
+    }
+
+    await delay(150);
+    const metaMap = getStoredSpaceMeta();
+    const allItems = getStoredSpots().map((s) => mapMockSpotToAdminListItem(s, metaMap));
+
+    let baseList = allItems;
+    if (query.search && query.search.trim()) {
+      const q = query.search.trim().toLowerCase();
+      baseList = baseList.filter(
+        (s) =>
+          s.title.toLowerCase().includes(q) ||
+          s.address.toLowerCase().includes(q) ||
+          s.city.toLowerCase().includes(q) ||
+          s.hostName.toLowerCase().includes(q) ||
+          (s.spaceReference || '').toLowerCase().includes(q) ||
+          s.id.toLowerCase().includes(q)
+      );
+    }
+
+    if (query.city && query.city.trim() && query.city.trim().toLowerCase() !== 'all') {
+      const targetCity = query.city.trim().toLowerCase();
+      baseList = baseList.filter((s) => s.city.toLowerCase() === targetCity);
+    }
+
+    const counts: AdminSpaceCounts = {
+      all: baseList.length,
+      pending: baseList.filter((s) => s.status === 'pending').length,
+      live: baseList.filter((s) => s.status === 'live').length,
+      disabled: baseList.filter((s) => s.status === 'disabled').length,
+      rejected: baseList.filter((s) => s.status === 'rejected').length,
+    };
+
+    let filtered =
+      query.status && query.status !== 'all'
+        ? baseList.filter((s) => s.status === query.status)
+        : [...baseList];
+
+    const sortBy = query.sortBy || 'createdAt';
+    const sortOrder = query.sortOrder || 'desc';
+    const dir = sortOrder === 'asc' ? 1 : -1;
+
+    filtered.sort((a, b) => {
+      switch (sortBy) {
+        case 'title':
+          return dir * a.title.localeCompare(b.title);
+        case 'host':
+          return dir * a.hostName.localeCompare(b.hostName);
+        case 'city':
+          return dir * a.city.localeCompare(b.city);
+        case 'price':
+          return dir * (a.pricePerHour - b.pricePerHour);
+        case 'status':
+          return dir * a.status.localeCompare(b.status);
+        case 'createdAt':
+        default:
+          return dir * (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+      }
+    });
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / FIXED_PAGE_SIZE));
+    const page = Math.max(1, Math.floor(query.page || 1));
+    const start = (page - 1) * FIXED_PAGE_SIZE;
+    const data = filtered.slice(start, start + FIXED_PAGE_SIZE);
+
+    return {
+      data,
+      page,
+      limit: FIXED_PAGE_SIZE,
+      total,
+      totalPages,
+      counts,
+    };
+  },
+
+  /**
+   * GET /admin/parking-spaces/filtered-cities
+   */
+  async getFilteredCities(signal?: AbortSignal): Promise<AdminSpacesCitiesResponse> {
+    if (isRealApi('spaces')) {
+      const response = await apiClient.get<AdminSpacesCitiesResponse>(
+        '/admin/parking-spaces/filtered-cities',
+        { signal }
+      );
+      return response.data;
+    }
+
+    await delay(100);
+    const cities = Array.from(new Set(getStoredSpots().map((s) => s.city).filter(Boolean))).sort(
+      (a, b) => a.localeCompare(b)
+    );
+    return { cities };
+  },
+
+  /**
+   * GET /admin/parking-spaces/{id}
+   */
+  async getAdminSpaceById(id: string, signal?: AbortSignal): Promise<AdminSpaceDetail> {
+    if (isRealApi('spaces')) {
+      const response = await apiClient.get<AdminSpaceDetail>(`/admin/parking-spaces/${id}`, {
+        signal,
+      });
+      return response.data;
+    }
+
+    await delay(150);
+    const spot = getStoredSpots().find((s) => s.id === id);
+    if (!spot) {
+      throw makeServiceError(404, 'SPACE_NOT_FOUND', 'This parking space no longer exists');
+    }
+    return buildMockAdminSpaceDetail(spot, getStoredSpaceMeta());
+  },
+
+  /**
+   * PUT /admin/parking-spaces/{id}/verification
+   */
+  async updateAdminSpaceVerification(
+    id: string,
+    payload: UpdateAdminSpaceVerificationRequest,
+    adminName: string = 'Inspector'
+  ): Promise<AdminSpaceDetail> {
+    if (isRealApi('spaces')) {
+      const response = await apiClient.put<AdminSpaceDetail>(
+        `/admin/parking-spaces/${id}/verification`,
+        payload
+      );
+      return response.data;
+    }
+
+    await delay(200);
+    const spots = getStoredSpots();
+    const idx = spots.findIndex((s) => s.id === id);
+    if (idx === -1) {
+      throw makeServiceError(404, 'SPACE_NOT_FOUND', 'This parking space no longer exists');
+    }
+
+    const spot = spots[idx];
+    if (mapMockStatusToAdminStatus(spot) !== 'pending') {
+      throw makeServiceError(
+        409,
+        'SPACE_NOT_PENDING',
+        'This space is no longer pending review. Refreshing...'
+      );
+    }
+
+    const records = { ...(spot.verificationRecords || {}) };
+    const nowISO = new Date().toISOString();
+
+    for (const item of payload.items) {
+      if (item.state === 'na' && (!item.remark || !item.remark.trim())) {
+        throw makeServiceError(400, 'INVALID_INPUT', 'A remark is required for N/A items.');
+      }
+      records[item.itemId] = {
+        state: item.state,
+        remark: item.remark || undefined,
+        verifiedBy: item.state === 'verified' ? adminName : records[item.itemId]?.verifiedBy,
+        verifiedAt: item.state === 'verified' ? nowISO : records[item.itemId]?.verifiedAt,
+      };
+    }
+
+    spots[idx] = { ...spot, verificationRecords: records };
+    saveSpots(spots);
+
+    await auditService.addAuditLog({
+      action: 'SPOT_VERIFICATION_ITEMS_UPDATED',
+      targetType: 'spot',
+      targetId: id,
+      details: `Updated ${payload.items.length} verification item state(s) for ${spot.title}`,
+      adminName,
+    });
+
+    return buildMockAdminSpaceDetail(spots[idx], getStoredSpaceMeta());
+  },
+
+  /**
+   * POST /admin/parking-spaces/{id}/review
+   */
+  async reviewAdminSpace(
+    id: string,
+    payload: ReviewAdminSpaceRequest,
+    adminName: string = 'Admin'
+  ): Promise<AdminSpaceDetail> {
+    if (isRealApi('spaces')) {
+      const response = await apiClient.post<AdminSpaceDetail>(
+        `/admin/parking-spaces/${id}/review`,
+        payload
+      );
+      return response.data;
+    }
+
+    await delay(200);
+    const spots = getStoredSpots();
+    const idx = spots.findIndex((s) => s.id === id);
+    if (idx === -1) {
+      throw makeServiceError(404, 'SPACE_NOT_FOUND', 'This parking space no longer exists');
+    }
+
+    const spot = spots[idx];
+    if (mapMockStatusToAdminStatus(spot) !== 'pending') {
+      throw makeServiceError(
+        409,
+        'SPACE_NOT_PENDING',
+        'This space is no longer pending review. Refreshing...'
+      );
+    }
+
+    const nowISO = new Date().toISOString();
+    if (payload.action === 'approve') {
+      const checklist = getStoredChecklist().filter((i) => i.active && i.mandatory);
+      const missing = checklist.filter((i) => spot.verificationRecords?.[i.id]?.state !== 'verified');
+      if (missing.length > 0) {
+        throw makeServiceError(
+          409,
+          'MANDATORY_ITEMS_PENDING',
+          `All mandatory items must be verified before approving (${missing.map((m) => m.label).join(', ')}).`
+        );
+      }
+
+      const updated: ParkingSpot = {
+        ...spot,
+        verificationStatus: 'approved',
+        isLive: true,
+        verifiedAt: nowISO,
+        verifiedBy: adminName,
+        rejectionReason: undefined,
+      };
+      spots[idx] = updated;
+      saveSpots(spots);
+
+      await auditService.addAuditLog({
+        action: 'SPOT_APPROVED',
+        targetType: 'spot',
+        targetId: id,
+        details: `Approved & published parking space "${spot.title}"`,
+        adminName,
+      });
+
+      return buildMockAdminSpaceDetail(updated, getStoredSpaceMeta());
+    }
+
+    if (payload.action === 'reject') {
+      const reason = (payload.reason || '').trim();
+      if (reason.length < 10 || reason.length > 500) {
+        throw makeServiceError(
+          400,
+          'INVALID_INPUT',
+          'Rejection reason must be between 10 and 500 characters.'
+        );
+      }
+
+      const updated: ParkingSpot = {
+        ...spot,
+        verificationStatus: 'rejected',
+        isLive: false,
+        verifiedAt: nowISO,
+        verifiedBy: adminName,
+        rejectionReason: reason,
+      };
+      spots[idx] = updated;
+      saveSpots(spots);
+
+      await auditService.addAuditLog({
+        action: 'SPOT_REJECTED',
+        targetType: 'spot',
+        targetId: id,
+        details: `Rejected parking space "${spot.title}". Reason: ${reason}`,
+        adminName,
+      });
+
+      return buildMockAdminSpaceDetail(updated, getStoredSpaceMeta());
+    }
+
+    throw makeServiceError(400, 'INVALID_ACTION', 'Invalid review action.');
+  },
+
+  /**
+   * POST /admin/parking-spaces/{id}/availability
+   */
+  async setAdminSpaceAvailability(
+    id: string,
+    payload: SetAdminSpaceAvailabilityRequest,
+    adminName: string = 'Operations'
+  ): Promise<AdminSpaceDetail> {
+    if (isRealApi('spaces')) {
+      const response = await apiClient.post<AdminSpaceDetail>(
+        `/admin/parking-spaces/${id}/availability`,
+        payload
+      );
+      return response.data;
+    }
+
+    await delay(200);
+    const spots = getStoredSpots();
+    const idx = spots.findIndex((s) => s.id === id);
+    if (idx === -1) {
+      throw makeServiceError(404, 'SPACE_NOT_FOUND', 'This parking space no longer exists');
+    }
+
+    const spot = spots[idx];
+    if (spot.verificationStatus !== 'approved') {
+      throw makeServiceError(
+        409,
+        'SPACE_NOT_APPROVED',
+        'Only approved spaces can be disabled or enabled. Refreshing...'
+      );
+    }
+
+    const metaMap = getStoredSpaceMeta();
+    const nowISO = new Date().toISOString();
+
+    if (!payload.available) {
+      const reason = (payload.reason || '').trim();
+      if (reason.length < 10 || reason.length > 500) {
+        throw makeServiceError(
+          400,
+          'INVALID_INPUT',
+          'A reason between 10 and 500 characters is required to disable a space.'
+        );
+      }
+      metaMap[id] = {
+        ...(metaMap[id] || {}),
+        disabledReason: reason,
+        disabledAt: nowISO,
+        disabledByName: adminName,
+      };
+    } else {
+      metaMap[id] = {
+        ...(metaMap[id] || {}),
+        disabledReason: null,
+        disabledAt: null,
+        disabledByName: null,
+      };
+    }
+    saveSpaceMeta(metaMap);
+
+    const updated: ParkingSpot = {
+      ...spot,
+      isLive: payload.available,
+    };
+    spots[idx] = updated;
+    saveSpots(spots);
+
+    await auditService.addAuditLog({
+      action: 'SPOT_LIVE_TOGGLED',
+      targetType: 'spot',
+      targetId: id,
+      details: payload.available
+        ? `Enabled parking space "${spot.title}"`
+        : `Disabled parking space "${spot.title}". Reason: ${payload.reason}`,
+      adminName,
+    });
+
+    return buildMockAdminSpaceDetail(updated, metaMap);
+  },
+
+  /**
+   * GET /admin/verification-checklist
+   */
+  async getAdminChecklist(signal?: AbortSignal): Promise<AdminChecklistItem[]> {
+    if (isRealApi('spaces')) {
+      const response = await apiClient.get<AdminChecklistItem[]>('/admin/verification-checklist', {
+        signal,
+      });
+      return sortAdminChecklistItems(response.data);
+    }
+
+    await delay(150);
+    return sortAdminChecklistItems(
+      getStoredChecklist().map((item) => ({
+        id: item.id,
+        label: item.label,
+        description: item.description ?? null,
+        category: item.category,
+        mandatory: item.mandatory,
+        active: item.active,
+        order: item.order,
+      }))
+    );
+  },
+
+  /**
+   * POST /admin/verification-checklist/create
+   */
+  async createAdminChecklistItem(
+    payload: CreateAdminChecklistItemRequest,
+    adminName: string = 'Admin'
+  ): Promise<AdminChecklistItem> {
+    if (isRealApi('spaces')) {
+      const response = await apiClient.post<AdminChecklistItem>(
+        '/admin/verification-checklist/create',
+        payload
+      );
+      return response.data;
+    }
+
+    await delay(150);
+    const label = payload.label.trim();
+    if (label.length < 3 || label.length > 200) {
+      throw makeServiceError(400, 'INVALID_INPUT', 'Label must be between 3 and 200 characters.');
+    }
+
+    const list = getStoredChecklist();
+    const nextOrder = list.length > 0 ? Math.max(...list.map((i) => i.order)) + 1 : 1;
+    const newItem: VerificationChecklistItem = {
+      id: `CHK-${Math.floor(100 + Math.random() * 900)}`,
+      label,
+      description: payload.description?.trim() || undefined,
+      category: payload.category,
+      mandatory: payload.mandatory,
+      active: true,
+      order: nextOrder,
+    };
+    list.push(newItem);
+    saveChecklist(list);
+
+    await auditService.addAuditLog({
+      action: 'CHECKLIST_ITEM_ADDED',
+      targetType: 'system',
+      targetId: newItem.id,
+      details: `Added verification checklist item "${newItem.label}" (${newItem.category}, mandatory: ${newItem.mandatory})`,
+      adminName,
+    });
+
+    return {
+      ...newItem,
+      description: newItem.description ?? null,
+    };
+  },
+
+  /**
+   * PATCH /admin/verification-checklist/update/{id}
+   */
+  async updateAdminChecklistItem(
+    id: string,
+    payload: UpdateAdminChecklistItemRequest,
+    adminName: string = 'Admin'
+  ): Promise<AdminChecklistItem> {
+    if (isRealApi('spaces')) {
+      const response = await apiClient.patch<AdminChecklistItem>(
+        `/admin/verification-checklist/update/${id}`,
+        payload
+      );
+      return response.data;
+    }
+
+    await delay(150);
+    const list = getStoredChecklist();
+    const idx = list.findIndex((i) => i.id === id);
+    if (idx === -1) {
+      throw makeServiceError(404, 'ITEM_NOT_FOUND', 'Checklist item not found.');
+    }
+
+    const prev = list[idx];
+    const updated: VerificationChecklistItem = {
+      ...prev,
+      description:
+        payload.description !== undefined ? payload.description.trim() : prev.description,
+      mandatory: payload.mandatory !== undefined ? payload.mandatory : prev.mandatory,
+      active: payload.active !== undefined ? payload.active : prev.active,
+    };
+    list[idx] = updated;
+    saveChecklist(list);
+
+    await auditService.addAuditLog({
+      action:
+        payload.active === false
+          ? 'CHECKLIST_ITEM_DEACTIVATED'
+          : payload.active === true && prev.active === false
+          ? 'CHECKLIST_ITEM_REACTIVATED'
+          : 'CHECKLIST_ITEM_EDITED',
+      targetType: 'system',
+      targetId: id,
+      details: `Checklist item "${updated.label}" updated: active=${updated.active}, mandatory=${updated.mandatory}`,
+      adminName,
+    });
+
+    return {
+      ...updated,
+      description: updated.description ?? null,
+    };
+  },
+
   /**
    * TODO(API): Replace with real call.
    * Endpoint: GET /admin/spots

@@ -7,8 +7,7 @@ export type PaletteType = 'teal' | 'amber';
 export type AdminTab = 
   | 'overview' 
   | 'bookings' 
-  | 'spot-verification' 
-  | 'spots-directory' 
+  | 'parking-spaces'
   | 'users'
   | 'banners'
   | 'revenue-reports' 
