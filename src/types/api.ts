@@ -836,3 +836,36 @@ export interface UpdateAdminChecklistItemRequest {
   mandatory?: boolean;
   active?: boolean;
 }
+
+export interface AdminSpaceReview {
+  id: string;
+  userId: string;
+  reviewerName: string;
+  bookingId: string | null;
+  rating: number;
+  reviewText: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isEdited: boolean;
+}
+
+export interface AdminSpaceReviewSummary {
+  reviewCount: number;
+  averageRating: number | null;
+  fiveStar: number;
+  fourStar: number;
+  threeStar: number;
+  twoStar: number;
+  oneStar: number;
+  latestReviewAt: string | null;
+}
+
+export interface AdminSpaceReviewsPage {
+  data: AdminSpaceReview[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  summary: AdminSpaceReviewSummary;
+}
+

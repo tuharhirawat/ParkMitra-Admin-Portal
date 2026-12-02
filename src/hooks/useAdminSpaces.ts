@@ -17,6 +17,7 @@ import {
   SetAdminSpaceAvailabilityRequest,
   CreateAdminChecklistItemRequest,
   UpdateAdminChecklistItemRequest,
+  AdminSpaceReviewsPage,
 } from '../types';
 
 // Filtering, sorting, searching and paging stay on the SERVER: never load all spaces into the browser and never filter or sort them client-side.
@@ -43,6 +44,25 @@ export function useAdminSpace(id: string | null) {
       return spotsService.getAdminSpaceById(id, signal);
     },
     enabled: Boolean(id),
+    staleTime: 30000,
+  });
+}
+
+export function useAdminSpaceReviews(
+  spaceId: string | null,
+  page: number = 1,
+  enabled: boolean = false
+) {
+  const safePage = Math.max(1, Math.floor(page || 1));
+
+  return useQuery<AdminSpaceReviewsPage>({
+    queryKey: ['adminSpaces', 'reviews', spaceId, safePage],
+    queryFn: ({ signal }) => {
+      if (!spaceId) throw new Error('Space ID is required');
+      return spotsService.getAdminSpaceReviews(spaceId, safePage, signal);
+    },
+    enabled: Boolean(spaceId) && enabled,
+    placeholderData: keepPreviousData,
     staleTime: 30000,
   });
 }

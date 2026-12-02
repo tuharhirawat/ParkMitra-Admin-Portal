@@ -13,6 +13,12 @@ import {
   canToggleSpaceAvailability,
   canManageChecklistItems,
   formatSpaceErrorMessage,
+  formatSpaceIstDate,
+  getDefaultSpaceDetailTab,
+  getReviewerInitial,
+  getRatingBarPercentage,
+  formatReviewCountLabel,
+  formatSpaceReviewsErrorMessage,
 } from './spaces';
 import { AdminSpaceChecklistEntry } from '../types';
 
@@ -237,5 +243,49 @@ test('formatSpaceErrorMessage maps backend error codes cleanly', () => {
   assert.equal(
     formatSpaceErrorMessage({ response: { status: 403, data: { error: 'FORBIDDEN_ROLE' } } }, 'review'),
     "Your role can't do this"
+  );
+});
+
+test('getDefaultSpaceDetailTab defaults to Verification for pending and Reviews otherwise', () => {
+  assert.equal(getDefaultSpaceDetailTab('pending'), 'verification');
+  assert.equal(getDefaultSpaceDetailTab(undefined), 'verification');
+  assert.equal(getDefaultSpaceDetailTab('live'), 'reviews');
+  assert.equal(getDefaultSpaceDetailTab('disabled'), 'reviews');
+  assert.equal(getDefaultSpaceDetailTab('rejected'), 'reviews');
+});
+
+test('Reviews formatting and bar percentage helpers work for edge cases', () => {
+  assert.equal(getReviewerInitial('  aarav Sharma '), 'A');
+  assert.equal(getReviewerInitial(''), '?');
+  assert.equal(getReviewerInitial(null), '?');
+
+  assert.equal(getRatingBarPercentage(0, 0), 0);
+  assert.equal(getRatingBarPercentage(2, 5), 40);
+  assert.equal(getRatingBarPercentage(10, 5), 100);
+
+  assert.equal(formatReviewCountLabel(0), '0 reviews');
+  assert.equal(formatReviewCountLabel(1), '1 review');
+  assert.equal(formatReviewCountLabel(5), '5 reviews');
+
+  // 20:00 UTC on 01 Dec 2026 is 01:30 IST on 02 Dec 2026
+  assert.equal(formatSpaceIstDate('2026-12-01T20:00:00Z'), '02 Dec 2026');
+});
+
+test('formatSpaceReviewsErrorMessage maps 404, 403, and generic retry messages cleanly', () => {
+  assert.equal(
+    formatSpaceReviewsErrorMessage({ response: { status: 404, data: { error: 'SPACE_NOT_FOUND' } } }),
+    'This parking space no longer exists'
+  );
+  assert.equal(
+    formatSpaceReviewsErrorMessage({ response: { status: 403, data: { error: 'FORBIDDEN_ROLE' } } }),
+    "You don't have permission to view reviews"
+  );
+  assert.equal(
+    formatSpaceReviewsErrorMessage({ response: { status: 403, data: { error: 'NOT_AN_ADMIN' } } }),
+    "You don't have permission to view reviews"
+  );
+  assert.equal(
+    formatSpaceReviewsErrorMessage({ response: { status: 500, data: { message: 'Internal boom' } } }),
+    'Unable to load reviews. Please try again.'
   );
 });

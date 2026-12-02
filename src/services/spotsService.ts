@@ -29,6 +29,8 @@ import {
   SetAdminSpaceAvailabilityRequest,
   CreateAdminChecklistItemRequest,
   UpdateAdminChecklistItemRequest,
+  AdminSpaceReview,
+  AdminSpaceReviewsPage,
 } from '../types';
 import { INITIAL_SPOTS, INITIAL_BOOKINGS, INITIAL_USERS, DEFAULT_GLOBAL_CHECKLIST } from '../data/mockData';
 import { INDIAN_STATES_AND_CITIES } from '../data/locations';
@@ -328,6 +330,118 @@ export const spotsService = {
       throw makeServiceError(404, 'SPACE_NOT_FOUND', 'This parking space no longer exists');
     }
     return buildMockAdminSpaceDetail(spot, getStoredSpaceMeta());
+  },
+
+  /**
+   * GET /admin/reviews/{id}?page=1
+   * Read-only paginated reviews (20 rows/page server-fixed; never sends limit).
+   */
+  async getAdminSpaceReviews(
+    spaceId: string,
+    page: number = 1,
+    signal?: AbortSignal
+  ): Promise<AdminSpaceReviewsPage> {
+    const safePage = Math.max(1, Math.floor(page || 1));
+    if (isRealApi('spaces')) {
+      const response = await apiClient.get<AdminSpaceReviewsPage>(
+        `/admin/reviews/${spaceId}`,
+        {
+          params: { page: safePage },
+          signal,
+        }
+      );
+      return response.data;
+    }
+
+    await delay(150);
+    const spot = getStoredSpots().find((s) => s.id === spaceId);
+    if (!spot) {
+      throw makeServiceError(404, 'SPACE_NOT_FOUND', 'This parking space no longer exists');
+    }
+
+    const sampleReviews: AdminSpaceReview[] = [
+      {
+        id: `${spaceId}-rev-1`,
+        userId: 'usr-mock-1',
+        reviewerName: 'Aarav Sharma',
+        bookingId: 'bk-101',
+        rating: 5,
+        reviewText:
+          'Smooth entry and exit near the metro gate. Security guard verified my QR code immediately and guided me to bay A-04.\n\nLighting in the basement was bright even at 10 PM, and the approach ramp is wide enough for an SUV without scraping.',
+        createdAt: '2026-11-30T14:20:00Z',
+        updatedAt: '2026-11-30T16:10:00Z',
+        isEdited: true,
+      },
+      {
+        id: `${spaceId}-rev-2`,
+        userId: 'usr-mock-2',
+        reviewerName: 'Meera Nair',
+        bookingId: 'bk-102',
+        rating: 5,
+        reviewText: 'Clean covered parking and exact GPS pin on the app.',
+        createdAt: '2026-11-28T09:45:00Z',
+        updatedAt: '2026-11-28T09:45:00Z',
+        isEdited: false,
+      },
+      {
+        id: `${spaceId}-rev-3`,
+        userId: 'usr-mock-3',
+        reviewerName: 'Rohan Deshmukh',
+        bookingId: 'bk-103',
+        rating: 4,
+        reviewText: null,
+        createdAt: '2026-11-24T11:30:00Z',
+        updatedAt: '2026-11-24T11:30:00Z',
+        isEdited: false,
+      },
+      {
+        id: `${spaceId}-rev-4`,
+        userId: 'usr-mock-4',
+        reviewerName: 'Priya Subramanian',
+        bookingId: 'bk-104',
+        rating: 4,
+        reviewText:
+          'Good location and fair hourly pricing compared to street meters. Peak-hour exit took an extra 3 minutes because a delivery van blocked the service lane.',
+        createdAt: '2026-11-19T06:15:00Z',
+        updatedAt: '2026-11-19T06:15:00Z',
+        isEdited: false,
+      },
+      {
+        id: `${spaceId}-rev-5`,
+        userId: 'usr-mock-5',
+        reviewerName: 'Vikramjit Gill',
+        bookingId: null,
+        rating: 3,
+        reviewText: 'Decent spot for quick errands, signage at the turn could be slightly larger.',
+        createdAt: '2026-11-12T17:00:00Z',
+        updatedAt: '2026-11-12T17:00:00Z',
+        isEdited: false,
+      },
+    ];
+
+    const total = sampleReviews.length;
+    const totalPages = Math.max(1, Math.ceil(total / FIXED_PAGE_SIZE));
+    const start = (safePage - 1) * FIXED_PAGE_SIZE;
+    const data = sampleReviews.slice(start, start + FIXED_PAGE_SIZE);
+    const ratingSum = sampleReviews.reduce((acc, r) => acc + r.rating, 0);
+
+    return {
+      data,
+      page: safePage,
+      limit: FIXED_PAGE_SIZE,
+      total,
+      totalPages,
+      summary: {
+        reviewCount: total,
+        averageRating: total > 0 ? Number((ratingSum / total).toFixed(1)) : null,
+        fiveStar: sampleReviews.filter((r) => r.rating === 5).length,
+        fourStar: sampleReviews.filter((r) => r.rating === 4).length,
+        threeStar: sampleReviews.filter((r) => r.rating === 3).length,
+        twoStar: sampleReviews.filter((r) => r.rating === 2).length,
+        oneStar: sampleReviews.filter((r) => r.rating === 1).length,
+        latestReviewAt: sampleReviews[0]?.createdAt ?? null,
+      },
+    };
   },
 
   /**

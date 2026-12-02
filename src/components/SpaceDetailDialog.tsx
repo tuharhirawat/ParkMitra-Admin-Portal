@@ -19,6 +19,7 @@ import {
   XCircle,
   Save,
   RotateCcw,
+  Star,
 } from 'lucide-react';
 import {
   AdminChecklistState,
@@ -27,15 +28,18 @@ import {
 import { useAdmin } from '../context/AdminContext';
 import {
   useAdminSpace,
+  useAdminSpaceReviews,
   useUpdateSpaceVerification,
   useReviewSpace,
 } from '../hooks/useAdminSpaces';
 import {
   ChecklistDraftMap,
+  SpaceDetailTab,
   CHECKLIST_REMARK_MAX_LENGTH,
   SPACE_REASON_MIN_LENGTH,
   SPACE_REASON_MAX_LENGTH,
   buildChecklistDraft,
+  getDefaultSpaceDetailTab,
   getSpaceMandatoryProgress,
   getChecklistValidationErrors,
   getChangedChecklistItems,
@@ -51,6 +55,7 @@ import {
 import { formatINR } from '../utils/revenue';
 import { AMENITIES } from '../constants/amenities';
 import { SpaceStatusBadge } from './SpaceStatusBadge';
+import { SpaceReviewsTab } from './SpaceReviewsTab';
 import { ErrorState } from './common/ErrorState';
 import { DrawerSkeleton } from './common/Skeletons';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -73,9 +78,15 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
   const titleId = useId();
   const rejectTitleId = useId();
   const rejectReasonId = useId();
+  const verificationTabId = useId();
+  const reviewsTabId = useId();
+  const verificationPanelId = useId();
+  const reviewsPanelId = useId();
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const rejectDialogRef = useRef<HTMLDivElement>(null);
+  const verificationTabRef = useRef<HTMLButtonElement>(null);
+  const reviewsTabRef = useRef<HTMLButtonElement>(null);
 
   const {
     data: detail,
@@ -91,6 +102,8 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
   const [failedPhotos, setFailedPhotos] = useState<Record<number, boolean>>({});
   const [draft, setDraft] = useState<ChecklistDraftMap>({});
   const [actionError, setActionError] = useState<string | null>(null);
+  const [userTab, setUserTab] = useState<SpaceDetailTab | null>(null);
+  const [reviewsPage, setReviewsPage] = useState(1);
 
   // Nested dialogs
   const [isApproveConfirmOpen, setIsApproveConfirmOpen] = useState(false);
@@ -101,11 +114,26 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
   const role = currentUser?.role ?? null;
   const adminName = currentUser?.fullName || currentUser?.name || 'Admin';
 
+  const activeTab: SpaceDetailTab = userTab ?? getDefaultSpaceDetailTab(detail?.status);
+  const isReviewsTabOpen = Boolean(
+    spaceId && detail && detail.id === spaceId && activeTab === 'reviews'
+  );
+
+  const {
+    data: reviewsData,
+    isLoading: isReviewsLoading,
+    isFetching: isReviewsFetching,
+    error: reviewsError,
+    refetch: refetchReviews,
+  } = useAdminSpaceReviews(spaceId, reviewsPage, isReviewsTabOpen);
+
   // Reset local state when opening another space or receiving updated checklist
   useEffect(() => {
     setActivePhotoIndex(0);
     setFailedPhotos({});
     setActionError(null);
+    setUserTab(null);
+    setReviewsPage(1);
     setIsApproveConfirmOpen(false);
     setIsRejectDialogOpen(false);
     setRejectReason('');
@@ -698,17 +726,107 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                     )}
                   </div>
 
-                  {/* Column 2: Verification Checklist */}
-                  <div className="space-y-4">
-                    <section className="p-4 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-semibold text-[var(--text)] flex items-center gap-1.5">
-                          <ShieldCheck
-                            className="w-4 h-4 text-[var(--accent-text)]"
-                            aria-hidden="true"
-                          />
-                          <span>Verification Checklist</span>
-                        </h3>
+                  {/* Column 2: Verification & Reviews Tabs */}
+                  <div className="space-y-4 min-w-0">
+                    <div
+                      role="tablist"
+                      aria-label="Space inspection sections"
+                      className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[var(--surface-2)] border border-[var(--border)]"
+                    >
+                      <button
+                        ref={verificationTabRef}
+                        id={verificationTabId}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'verification'}
+                        aria-controls={verificationPanelId}
+                        tabIndex={activeTab === 'verification' ? 0 : -1}
+                        onClick={() => setUserTab('verification')}
+                        onKeyDown={(e) => {
+                          if (e.key === 'ArrowRight' || e.key === 'End') {
+                            e.preventDefault();
+                            setUserTab('reviews');
+                            reviewsTabRef.current?.focus();
+                          } else if (e.key === 'ArrowLeft' || e.key === 'Home') {
+                            e.preventDefault();
+                            setUserTab(e.key === 'ArrowLeft' ? 'reviews' : 'verification');
+                            (e.key === 'ArrowLeft' ? reviewsTabRef : verificationTabRef).current?.focus();
+                          }
+                        }}
+                        className={`min-h-[44px] px-3 py-2 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                          activeTab === 'verification'
+                            ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--border-strong)] shadow-xs'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
+                        }`}
+                      >
+                        <ShieldCheck
+                          className={`w-4 h-4 shrink-0 ${
+                            activeTab === 'verification'
+                              ? 'text-[var(--accent-text)]'
+                              : 'text-[var(--text-subtle)]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span>Verification</span>
+                      </button>
+
+                      <button
+                        ref={reviewsTabRef}
+                        id={reviewsTabId}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'reviews'}
+                        aria-controls={reviewsPanelId}
+                        tabIndex={activeTab === 'reviews' ? 0 : -1}
+                        onClick={() => setUserTab('reviews')}
+                        onKeyDown={(e) => {
+                          if (e.key === 'ArrowLeft' || e.key === 'Home') {
+                            e.preventDefault();
+                            setUserTab('verification');
+                            verificationTabRef.current?.focus();
+                          } else if (e.key === 'ArrowRight' || e.key === 'End') {
+                            e.preventDefault();
+                            setUserTab(e.key === 'ArrowRight' ? 'verification' : 'reviews');
+                            (e.key === 'ArrowRight' ? verificationTabRef : reviewsTabRef).current?.focus();
+                          }
+                        }}
+                        className={`min-h-[44px] px-3 py-2 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                          activeTab === 'reviews'
+                            ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--border-strong)] shadow-xs'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
+                        }`}
+                      >
+                        <Star
+                          className={`w-4 h-4 shrink-0 ${
+                            activeTab === 'reviews'
+                              ? 'text-[var(--accent-text)]'
+                              : 'text-[var(--text-subtle)]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {reviewsData?.summary?.reviewCount !== undefined
+                            ? `Reviews (${reviewsData.summary.reviewCount})`
+                            : 'Reviews'}
+                        </span>
+                      </button>
+                    </div>
+
+                    {activeTab === 'verification' ? (
+                      <div
+                        id={verificationPanelId}
+                        role="tabpanel"
+                        aria-labelledby={verificationTabId}
+                      >
+                        <section className="p-4 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="font-semibold text-[var(--text)] flex items-center gap-1.5">
+                              <ShieldCheck
+                                className="w-4 h-4 text-[var(--accent-text)]"
+                                aria-hidden="true"
+                              />
+                              <span>Verification Checklist</span>
+                            </h3>
                         <span className="text-[11px] font-semibold text-[var(--accent-text)] bg-[var(--accent-subtle)] px-2 py-0.5 rounded">
                           {progress.verifiedMandatory} of {progress.totalMandatory} mandatory verified
                         </span>
@@ -901,7 +1019,26 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                           </button>
                         </div>
                       )}
-                    </section>
+                        </section>
+                      </div>
+                    ) : (
+                      <div
+                        id={reviewsPanelId}
+                        role="tabpanel"
+                        aria-labelledby={reviewsTabId}
+                      >
+                        <SpaceReviewsTab
+                          spaceId={detail.id}
+                          page={reviewsPage}
+                          onPageChange={setReviewsPage}
+                          data={reviewsData}
+                          isLoading={isReviewsLoading}
+                          isFetching={isReviewsFetching}
+                          error={reviewsError}
+                          onRetry={() => refetchReviews()}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </>

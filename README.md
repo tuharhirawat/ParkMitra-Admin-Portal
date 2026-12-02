@@ -61,7 +61,8 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── SettingsView.tsx         # Platform commission, company profile, and team roster
 │   │   ├── Sidebar.tsx              # Viewport-pinned navigation sidebar with active indicator
 │   │   ├── SpaceAvailabilityDialog.tsx # Disable/enable parking space confirmation dialog
-│   │   ├── SpaceDetailDialog.tsx    # 2-column parking space inspection and verification dialog
+│   │   ├── SpaceDetailDialog.tsx    # 2-column parking space inspection, verification & reviews dialog
+│   │   ├── SpaceReviewsTab.tsx      # Read-only parking space rating summary and reviews list
 │   │   ├── SpaceStatusBadge.tsx     # Accessible status badge for Parking Spaces
 │   │   ├── TopNav.tsx               # Contextual breadcrumb, live IST clock, and profile menu
 │   │   ├── UnauthorizedView.tsx     # 403 Access Restricted view with Logout action
@@ -139,7 +140,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 | **Authentication** | **Integrated (Real API)** | `POST /AdminAuth/Login`, `GET /AdminAuth/Me`, `POST /AdminAuth/Logout` using `admin_access_token` cookie. |
 | **User Directory** | **Integrated (Real API)** | `GET /admin/users`, `GET /admin/users/{id}`, `Bookings`, `Spots`, `PATCH /status`. |
 | **Bookings Management** | **Bookings: read, create and cancel integrated; reschedule planned** | `GET /admin/bookings`, `GET /admin/bookings/{id}`, `GET /admin/bookings/booking-cities`, lookups (`available-spaces`, `vehicles`, `bookable-slots`, `price-preview`), `POST /admin/bookings`, `/admin/payments/*`, `POST /admin/bookings/{id}/cancel` (reschedule planned). |
-| **Parking Spaces** | **Parking Spaces: list, detail, verification, review, availability and checklist integrated; admin-created spaces planned** | `GET /admin/parking-spaces`, `filtered-cities`, `{id}`, `PUT /verification`, `POST /review`, `POST /availability`, `/admin/verification-checklist` (`GET`, `create`, `update`). |
+| **Parking Spaces** | **Parking Spaces: list, detail, verification, review, availability, checklist integrated; Parking Spaces: reviews (read-only) integrated; admin-created spaces planned** | `GET /admin/parking-spaces`, `filtered-cities`, `{id}`, `reviews/{id}`, `PUT /verification`, `POST /review`, `POST /availability`, `/admin/verification-checklist` (`GET`, `create`, `update`). |
 | **Revenue & Payouts** | *Mock Mode* | Planned `/api/AdminRevenue` endpoints. |
 | **Promotional Banners** | *Mock Mode* | Planned `/api/AdminBanners` endpoints. |
 | **Platform Settings & Team** | *Mock Mode* | Planned `/api/AdminSettings` endpoints. |
@@ -196,7 +197,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 ### 4.3. Parking Spaces (`ParkingSpacesManager.tsx`, `/parking-spaces`)
 - **Unified Screen**: Merges listing inventory, site verification, review decisions, and live/disabled availability management into `/parking-spaces` (legacy `/spot-verification` and `/spots-directory` routes redirect automatically).
 - **Server-Side Queue & Filters**: Status tabs (`All`, `Pending Review`, `Live`, `Disabled`, `Rejected`), 400ms debounced search and city filter, sorting on `createdAt`, `title`, `host`, `city`, `price`, `status`, URL query synchronization, and fixed 20-item pagination.
-- **2-Column Detail & Verification Dialog (`SpaceDetailDialog.tsx`)**: Photo gallery, location & coordinates, hourly/daily tariffs, amenities, host contact & phone verification badge, review/disabled history, and grouped verification checklist with local draft + `Save progress`, `Approve & Publish Live` (unlocked once all active mandatory items are `Verified`), and `Reject` (10–500 character reason).
+- **2-Column Detail, Verification & Reviews Dialog (`SpaceDetailDialog.tsx`)**: Photo gallery, location & coordinates, hourly/daily tariffs, amenities, host contact & phone verification badge, review/disabled history, and keyboard-accessible `Verification` and `Reviews` tabs (defaulting to `Verification` for pending spaces and `Reviews` for live/disabled/rejected spaces), with grouped verification checklist + `Save progress`, `Approve & Publish Live`, `Reject`, and read-only paginated driver reviews (`SpaceReviewsTab.tsx`).
 - **Availability Toggle (`SpaceAvailabilityDialog.tsx`)**: Disable live spaces with upcoming booking count warning and mandatory 10–500 character internal reason; re-enable disabled spaces.
 - **Global Verification Checklist (`ChecklistManagerDialog.tsx`)**: Manage active/inactive checklist criteria for `superadmin`, `admin`, and `operations` (add items, edit description/mandatory/active with read-only labels). Admin-created spaces remain mock-only until the real create endpoint is ready.
 

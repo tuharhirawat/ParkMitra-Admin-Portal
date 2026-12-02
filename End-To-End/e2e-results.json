@@ -1,0 +1,533 @@
+{
+  "startedAt": "2026-12-02T08:33:26.123Z",
+  "backendProbe": {
+    "url": "https://localhost:7111/api/AdminAuth/Me",
+    "reachable": false,
+    "errorCode": "ECONNREFUSED",
+    "durationMs": 27
+  },
+  "unitTests": {
+    "passed": true,
+    "exitCode": 0,
+    "outputTail": "1..54\n# tests 54\n# suites 0\n# pass 54\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1142.198956\n"
+  },
+  "e2eSuites": [
+    {
+      "suite": "01-auth-routing-rbac",
+      "passed": true,
+      "assertionCount": 18,
+      "assertions": [
+        {
+          "name": "Unauth redirects to /login",
+          "passed": true,
+          "detail": "http://localhost:3000/login"
+        },
+        {
+          "name": "GET /AdminAuth/Me called on boot",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Unauth unknown route redirects to /login",
+          "passed": true,
+          "detail": "http://localhost:3000/login"
+        },
+        {
+          "name": "Invalid login displays backend error message",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Non-admin login shows UnauthorizedView",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Sign out from UnauthorizedView returns to Login",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Valid login navigates to /overview",
+          "passed": true,
+          "detail": "http://localhost:3000/overview"
+        },
+        {
+          "name": "Legacy /spot-verification redirects to /parking-spaces",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Legacy /spots-directory redirects to /parking-spaces",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Auth 404 preserves URL",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Auth 404 returns to /overview",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Role-restricted /settings shows UnauthorizedView for fieldofficer",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Theme toggle applies dark class on <html>",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Design system switches palette to amber",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Logout calls POST /AdminAuth/Logout and redirects to Login",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Global 401 response on /admin/users redirects to /login",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "No uncaught page errors",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "No unexpected console errors",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "anomalies": [
+        "App.tsx redirects unauthenticated unknown routes directly to /login, making NotFoundView.tsx !isAuthenticated \"Go to Sign In\" branch unreachable dead code",
+        "authService.login() wrote parkmitra_mock_session to localStorage even in real API mode",
+        "TopNav dropdown renders \"Platform Settings\" for non-superadmin roles (routes to UnauthorizedView)",
+        "UnauthorizedView formats role using legacy \"field_officer\" switch case instead of \"fieldofficer\", displaying raw \"fieldofficer\""
+      ]
+    },
+    {
+      "suite": "02-user-directory-real",
+      "passed": true,
+      "assertionCount": 16,
+      "assertions": [
+        {
+          "name": "Initial /admin/users omits limit param",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Shows server-paged range \"Showing 1–20 of 25 users\"",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Immediate column sort sends sortBy=name without debounce",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Invalid bookings range (min > max) blocks network call",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Search debounces and sends search=\"User 03\"",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "User detail endpoint called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Drawer Bookings tab hits /admin/bookings/{id}/bookings without limit",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Drawer Bookings pagination loads page 2",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Drawer Spots tab hits /admin/bookings/{id}/spots without limit",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Drawer Spots pagination loads page 2",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "PATCH /admin/users/{id}/status blocks user",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "SUPER_ADMIN_PROTECTED 403 displays friendly error message",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Directory page 2 displays rows 21-25",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Filter sheet auto-closes when viewport expands to desktop",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "No uncaught page errors",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "No unexpected console errors",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "anomalies": [
+        "UsersManager page card heading renders \"Customer & Host Directory\" while document.title and Sidebar nav label say \"User Directory\"",
+        "UsersManager sortable table headers attach onClick to <th> directly instead of a semantic <button>, preventing keyboard focus/Enter sorting (unlike BookingsManager)"
+      ]
+    },
+    {
+      "suite": "03-bookings-real",
+      "passed": true,
+      "assertionCount": 19,
+      "assertions": [
+        {
+          "name": "Calls GET /admin/bookings without limit",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Calls renamed GET /admin/bookings/booking-cities",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Reschedule button hidden in real mode",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Clicking Driver column triggers immediate sortBy=driver",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Invalid booking date range (dateFrom > dateTo) prevents API request",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Detail modal fetches GET /admin/bookings/{id}",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "User search under 3 chars does not query /admin/users",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Space lookup calls /admin/bookings/available-spaces",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Vehicles lookup called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Slots lookup calls /bookable-slots",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Price preview calls /price-preview",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "POST /admin/bookings called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "POST /admin/payments/create-order called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "POST /admin/payments/verify called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Razorpay modal dismiss triggers POST /admin/payments/mark-abandoned",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Cancel calls POST /admin/bookings/{id}/cancel",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "409 BOOKING_NOT_CANCELLABLE keeps dialog readable with conflict notice",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "No uncaught page errors",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "No unexpected console errors",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "anomalies": []
+    },
+    {
+      "suite": "04-parking-spaces-real",
+      "passed": true,
+      "assertionCount": 14,
+      "assertions": [
+        {
+          "name": "Calls GET /admin/parking-spaces without limit",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Calls GET /admin/parking-spaces/filtered-cities",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Add Parking Space button hidden in real mode",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Reviews endpoint NOT fetched when opening Verification tab",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Reviews tab hits renamed /admin/reviews/{id} without limit",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Reviews pagination page 2 hits /admin/reviews/spc-pending-1?page=2",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "PUT /verification called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Approve calls POST /review with action=approve",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Reject calls POST /review with action=reject",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Live space defaults to Reviews tab",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Disable calls POST /availability with available=false",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Checklist create calls POST /admin/verification-checklist/create",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "No uncaught page errors",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "No unexpected console errors",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "anomalies": []
+    },
+    {
+      "suite": "05-mock-modules-full",
+      "passed": true,
+      "assertionCount": 15,
+      "assertions": [
+        {
+          "name": "Overview loads KPIs and Parked now section in mock mode",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Sidebar navigation opens User Bookings",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Mock New Booking completes via DemoPaymentModal",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Reschedule action is visible in mock mode",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Add Parking Space button visible in mock mode",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Mock mode Parking Space detail renders 5 sample reviews",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Promotional Banners renders seeded banners",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Export CSV generates downloadable report file",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Single payout disbursement succeeds in mock mode",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Audit Trail displays newly logged PAYOUT_DISBURSED event",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Settings Team Roster tab renders without crash",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Settings Company Details tab loads legal entity data",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "Settings Profile & Security tab loads current admin profile",
+          "passed": true,
+          "detail": "Kunal Verma"
+        },
+        {
+          "name": "No uncaught page errors",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "No unexpected console errors (excluding documented duplicate audit key bug)",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "anomalies": [
+        "Mock data date-drift: INITIAL_BOOKINGS are dated 2026-10-30..2026-11-01 so computeBookingStatus() marks all seeded rows completed by Dec 2026 (\"Parked now\" shows 0 active vehicles) while Overview KPIs still hardcode \"Nov 2026\"",
+        "NewBookingModal.tsx (mock mode) lacks role=\"dialog\" and aria-modal=\"true\" on its modal container (unlike RealNewBookingModal.tsx)",
+        "BUG FOUND in NewBookingModal.tsx (mock mode): Existing mock user mobile numbers contain a space (\"+91 98765 43210\") which fails INDIAN_PHONE_REGEX (/^(\\+91[\\-\\s]?)?[6-9]\\d{9}$/), silently blocking submission with no visible error field in Existing User mode",
+        "CRITICAL BUG CONFIRMED: AdminContext initializes teamMembers to [] when localStorage(\"parkmitra_admin_team\") is absent and never calls settingsService.getTeamMembers() on mount, leaving Team Roster blank on fresh sessions!",
+        "BUG FOUND in auditService.ts + AdminContext.tsx: On a fresh session, getStoredLogs() returns INITIAL_AUDIT_LOGS by reference and addAuditLog() calls list.unshift(newLog) in-place before AdminContext prepends [log, ...prev], duplicating the first generated log ID (Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. LOG-1841) in AuditLogsView"
+      ]
+    }
+  ],
+  "summary": {
+    "totalSuites": 5,
+    "passedSuites": 5,
+    "totalAssertions": 82,
+    "passedAssertions": 82,
+    "anomalies": [
+      {
+        "suite": "01-auth-routing-rbac",
+        "message": "App.tsx redirects unauthenticated unknown routes directly to /login, making NotFoundView.tsx !isAuthenticated \"Go to Sign In\" branch unreachable dead code"
+      },
+      {
+        "suite": "01-auth-routing-rbac",
+        "message": "authService.login() wrote parkmitra_mock_session to localStorage even in real API mode"
+      },
+      {
+        "suite": "01-auth-routing-rbac",
+        "message": "TopNav dropdown renders \"Platform Settings\" for non-superadmin roles (routes to UnauthorizedView)"
+      },
+      {
+        "suite": "01-auth-routing-rbac",
+        "message": "UnauthorizedView formats role using legacy \"field_officer\" switch case instead of \"fieldofficer\", displaying raw \"fieldofficer\""
+      },
+      {
+        "suite": "02-user-directory-real",
+        "message": "UsersManager page card heading renders \"Customer & Host Directory\" while document.title and Sidebar nav label say \"User Directory\""
+      },
+      {
+        "suite": "02-user-directory-real",
+        "message": "UsersManager sortable table headers attach onClick to <th> directly instead of a semantic <button>, preventing keyboard focus/Enter sorting (unlike BookingsManager)"
+      },
+      {
+        "suite": "05-mock-modules-full",
+        "message": "Mock data date-drift: INITIAL_BOOKINGS are dated 2026-10-30..2026-11-01 so computeBookingStatus() marks all seeded rows completed by Dec 2026 (\"Parked now\" shows 0 active vehicles) while Overview KPIs still hardcode \"Nov 2026\""
+      },
+      {
+        "suite": "05-mock-modules-full",
+        "message": "NewBookingModal.tsx (mock mode) lacks role=\"dialog\" and aria-modal=\"true\" on its modal container (unlike RealNewBookingModal.tsx)"
+      },
+      {
+        "suite": "05-mock-modules-full",
+        "message": "BUG FOUND in NewBookingModal.tsx (mock mode): Existing mock user mobile numbers contain a space (\"+91 98765 43210\") which fails INDIAN_PHONE_REGEX (/^(\\+91[\\-\\s]?)?[6-9]\\d{9}$/), silently blocking submission with no visible error field in Existing User mode"
+      },
+      {
+        "suite": "05-mock-modules-full",
+        "message": "CRITICAL BUG CONFIRMED: AdminContext initializes teamMembers to [] when localStorage(\"parkmitra_admin_team\") is absent and never calls settingsService.getTeamMembers() on mount, leaving Team Roster blank on fresh sessions!"
+      },
+      {
+        "suite": "05-mock-modules-full",
+        "message": "BUG FOUND in auditService.ts + AdminContext.tsx: On a fresh session, getStoredLogs() returns INITIAL_AUDIT_LOGS by reference and addAuditLog() calls list.unshift(newLog) in-place before AdminContext prepends [log, ...prev], duplicating the first generated log ID (Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. LOG-1841) in AuditLogsView"
+      }
+    ]
+  },
+  "finishedAt": "2026-12-02T08:35:39.146Z"
+}

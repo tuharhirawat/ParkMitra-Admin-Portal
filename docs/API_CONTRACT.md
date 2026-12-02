@@ -816,6 +816,48 @@ Cancels an `upcoming` or `active` booking with an audit reason (no automatic ref
 - **`POST /api/admin/verification-checklist/create`** *(Roles: `superadmin`, `admin`, `operations`)* — Body: `{ "label", "description?", "category", "mandatory" }`. `label` 3–200 chars, `description` max 500 chars.
 - **`PATCH /api/admin/verification-checklist/update/{id}`** *(Roles: `superadmin`, `admin`, `operations`)* — Body: `{ "description?", "mandatory?", "active?" }` (`label` cannot be renamed). Returns updated `AdminChecklistItem`. Errors: `404 ITEM_NOT_FOUND`, `400 INVALID_INPUT`, `403 FORBIDDEN_ROLE`.
 
+### 6.8. Space Reviews (Read-Only)
+**`GET /api/admin/reviews/{id}?page=1`** *(Roles: `superadmin`, `admin`, `operations`, `fieldofficer`)*
+
+- **Query Parameters:**
+  - `page` *(default `1`)*: 1-based page index. *(Server fixes `limit` at `20`; client never passes `limit`.)*
+- **Response (`200 OK`):**
+  ```json
+  {
+    "data": [
+      {
+        "id": "rev_01",
+        "userId": "usr_guid",
+        "reviewerName": "Aarav Sharma",
+        "bookingId": "bkg_guid",
+        "rating": 5,
+        "reviewText": "Smooth entry and clean covered parking.",
+        "createdAt": "2026-12-01T14:20:00Z",
+        "updatedAt": "2026-12-01T16:10:00Z",
+        "isEdited": true
+      }
+    ],
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "totalPages": 1,
+    "summary": {
+      "reviewCount": 1,
+      "averageRating": 5.0,
+      "fiveStar": 1,
+      "fourStar": 0,
+      "threeStar": 0,
+      "twoStar": 0,
+      "oneStar": 0,
+      "latestReviewAt": "2026-12-01T14:20:00Z"
+    }
+  }
+  ```
+- **Errors:**
+  - `401 Unauthorized`: Empty body.
+  - `403 Forbidden`: `FORBIDDEN_ROLE` or `NOT_AN_ADMIN` (*"You don't have permission to view reviews"*).
+  - `404 Not Found`: `SPACE_NOT_FOUND` (*"This parking space no longer exists"*).
+
 ---
 
 ## 7. Error Codes Reference Table

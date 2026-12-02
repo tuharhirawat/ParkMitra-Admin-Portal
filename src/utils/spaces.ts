@@ -422,3 +422,49 @@ export function groupChecklistByCategory<T extends { category: string }>(
 export function sortAdminChecklistItems(items: AdminChecklistItem[]): AdminChecklistItem[] {
   return [...items].sort((a, b) => a.order - b.order);
 }
+
+export type SpaceDetailTab = 'verification' | 'reviews';
+
+/**
+ * Pending spaces default to Verification; approved/disabled/rejected spaces default to Reviews.
+ */
+export function getDefaultSpaceDetailTab(status?: AdminSpaceStatus): SpaceDetailTab {
+  if (status === 'pending' || !status) {
+    return 'verification';
+  }
+  return 'reviews';
+}
+
+export function getReviewerInitial(name?: string | null): string {
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  return trimmed ? trimmed.charAt(0).toUpperCase() : '?';
+}
+
+export function getRatingBarPercentage(count: number, totalCount: number): number {
+  if (!Number.isFinite(count) || !Number.isFinite(totalCount) || totalCount <= 0 || count <= 0) {
+    return 0;
+  }
+  return Math.min(100, Math.max(0, (count / totalCount) * 100));
+}
+
+export function formatReviewCountLabel(count: number): string {
+  const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  return `${safe} ${safe === 1 ? 'review' : 'reviews'}`;
+}
+
+/**
+ * Maps GET /admin/reviews/{id} errors to exact user-facing copy.
+ */
+export function formatSpaceReviewsErrorMessage(err: any): string {
+  const status = err?.response?.status ?? err?.status;
+  const code = extractSpaceErrorCode(err);
+
+  if (code === 'SPACE_NOT_FOUND' || status === 404) {
+    return 'This parking space no longer exists';
+  }
+  if (code === 'FORBIDDEN_ROLE' || code === 'NOT_AN_ADMIN' || status === 403) {
+    return "You don't have permission to view reviews";
+  }
+  return 'Unable to load reviews. Please try again.';
+}
+
