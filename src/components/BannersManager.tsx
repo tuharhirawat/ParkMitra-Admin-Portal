@@ -1093,7 +1093,6 @@ const RealBannersManager: React.FC = () => {
 // ---------------------------------------------------------------------------
 
 const MockBannersManager: React.FC = () => {
-  const { currentAdmin, logAudit } = useAdmin();
   const [banners, setBanners] = useState<BannerItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -1229,13 +1228,7 @@ const MockBannersManager: React.FC = () => {
           endDate: formEndDate,
           isActive: formIsActive,
         };
-        const updated = await bannersService.updateBanner(editingBanner.id, updateData);
-        logAudit(
-          'BANNER_UPDATED',
-          'system',
-          updated.id,
-          `Banner "${updated.title}" updated by ${currentAdmin?.fullName || currentAdmin?.name || 'Admin'}.`
-        );
+        await bannersService.updateBanner(editingBanner.id, updateData);
         showToast('Banner updated successfully.');
       } else {
         const createData: CreateBannerRequest = {
@@ -1247,13 +1240,7 @@ const MockBannersManager: React.FC = () => {
           endDate: formEndDate,
           isActive: formIsActive,
         };
-        const created = await bannersService.createBanner(createData);
-        logAudit(
-          'BANNER_CREATED',
-          'system',
-          created.id,
-          `Banner "${created.title}" created by ${currentAdmin?.fullName || currentAdmin?.name || 'Admin'}.`
-        );
+        await bannersService.createBanner(createData);
         showToast('New banner added successfully.');
       }
       setIsFormOpen(false);
@@ -1276,12 +1263,6 @@ const MockBannersManager: React.FC = () => {
     const orderedIds = newBanners.map((b) => b.id);
     try {
       await bannersService.reorderBanners(orderedIds);
-      logAudit(
-        'BANNER_REORDERED',
-        'system',
-        moved.id,
-        `Banner "${moved.title}" moved ${direction} to position ${targetIndex + 1}.`
-      );
     } catch (err) {
       console.error(err);
       showToast('Failed to save banner order');
@@ -1293,12 +1274,6 @@ const MockBannersManager: React.FC = () => {
     if (!toggleVisibilityTarget) return;
     try {
       const updated = await bannersService.toggleBannerVisibility(toggleVisibilityTarget.id);
-      logAudit(
-        updated.isActive ? 'BANNER_ACTIVATED' : 'BANNER_DEACTIVATED',
-        'system',
-        updated.id,
-        `Banner "${updated.title}" set to ${updated.isActive ? 'Active' : 'Hidden'} by ${currentAdmin?.fullName || currentAdmin?.name || 'Admin'}.`
-      );
       showToast(`Banner "${updated.title}" is now ${updated.isActive ? 'active' : 'hidden'}.`);
       setToggleVisibilityTarget(null);
       loadBanners();
@@ -1312,12 +1287,6 @@ const MockBannersManager: React.FC = () => {
     if (!deleteTarget) return;
     try {
       await bannersService.deleteBanner(deleteTarget.id);
-      logAudit(
-        'BANNER_DELETED',
-        'system',
-        deleteTarget.id,
-        `Banner "${deleteTarget.title}" deleted by ${currentAdmin?.fullName || currentAdmin?.name || 'Admin'}.`
-      );
       showToast('Banner deleted successfully.');
       setDeleteTarget(null);
       loadBanners();

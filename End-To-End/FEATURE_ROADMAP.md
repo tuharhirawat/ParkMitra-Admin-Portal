@@ -25,7 +25,6 @@ Mode selection is governed centrally by `src/config/integration.ts`:
 | **Operations Overview (`/overview`)** | **Mocked** | `AdminContext` + `localStorage` | `INITIAL_*` / `dashboardService` |
 | **Promotional Banners (`/banners`)** | **Mocked** | Local component state + `localStorage` | `bannersService` |
 | **Revenue & Financial Reports (`/revenue-reports`)** | **Mocked** | `AdminContext` + `localStorage` | `revenueService` + `utils/revenue` |
-| **Audit Trail & Compliance (`/audit-logs`)** | **Mocked** | `AdminContext` + `localStorage` | `auditService` |
 | **Platform Settings — Pricing, Company, Team, Profile/Password (`/settings`)** | **Mocked** | `AdminContext` + `localStorage` | `settingsService`, `locationsService` |
 | **Design System Showcase (`/design`)** | **Static / Internal Tool** | Local UI Showcase | `DesignSystemShowcase.tsx` |
 
@@ -85,11 +84,7 @@ Mode selection is governed centrally by `src/config/integration.ts`:
 - **Current State**: `RevenueReports.tsx` uses `AdminContext` + `revenueService.ts` (`localStorage` `parkmitra_admin_payouts` + `parkmitra_admin_bookings`) and `utils/revenue.ts` to compute GBV, commission, GST, export CSV, preview Printable Monthly Tax Statement, and mark single/batch payouts as paid with synthetic `CMS_NEFT_*` / `CMS_BATCH_*` references.
 - **Planned Endpoints**: `GET /api/AdminRevenue/MonthlyStatement`, `GET /admin/revenue/payouts`, `POST /admin/revenue/disburse`, `POST /api/AdminRevenue/DisburseBatch`.
 
-### 8. Audit Trail & Compliance (`/audit-logs`) — **MOCKED**
-- **Current State**: `AuditLogsView.tsx` renders `auditLogs` from `AdminContext` (`localStorage` `parkmitra_admin_audit`, capped at 200 entries). Note that real-mode mutations (`users`, `bookings`, `spaces`) are audited on the backend server rather than calling `AdminContext.addAuditLog()`, so real-mode actions do not appear in this client-side log.
-- **Planned Endpoints**: `GET /admin/audit-logs`, `POST /admin/audit-logs` (`/api/AdminAudit/*`).
-
-### 9. Platform Settings & Team Roster (`/settings`) — **MOCKED**
+### 8. Platform Settings & Team Roster (`/settings`) — **MOCKED**
 - **Current State**: 4 tabs:
   1. *Platform Fee & Tax Commission Rules*: Saves `defaultCommissionPercent` & `gstPercent` to `localStorage` and appends to `commissionHistory`.
   2. *Admin Team & Roles*: Reads `AdminContext.teamMembers` (currently buggy on fresh sessions—never calls `settingsService.getTeamMembers()` on mount). Allows add/role-change/remove in `localStorage` when populated, enforcing `SUPER_ADMIN_PROTECTED`.

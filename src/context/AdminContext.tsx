@@ -3,7 +3,6 @@ import {
   ParkingSpot,
   Booking,
   HostPayout,
-  AuditLog,
   VerificationStatus,
   VerificationChecklist,
   BookingStatus,
@@ -32,7 +31,6 @@ import {
   INITIAL_SPOTS,
   INITIAL_BOOKINGS,
   INITIAL_PAYOUTS,
-  INITIAL_AUDIT_LOGS,
   INITIAL_USERS,
   INITIAL_TEAM,
   INITIAL_COMPANY_DETAILS,
@@ -43,7 +41,6 @@ import {
   bookingsService,
   spotsService,
   revenueService,
-  auditService,
   usersService,
   settingsService,
 } from '../services';
@@ -85,7 +82,6 @@ interface AdminContextType {
   spots: ParkingSpot[];
   bookings: Booking[];
   payouts: HostPayout[];
-  auditLogs: AuditLog[];
   users: User[];
   pricingSettings: PricingSettings;
   companyDetails: CompanyDetails;
@@ -140,8 +136,6 @@ interface AdminContextType {
   updateTeamMember: (id: string, data: UpdateTeamMemberRequest) => Promise<AdminUser>;
 
   // Global actions
-  addAuditLog: (action: string, targetType: AuditLog['targetType'], targetId: string, details: string) => Promise<void>;
-  logAudit: (action: string, targetType: AuditLog['targetType'], targetId: string, details: string) => Promise<void>;
   currentAdmin: AdminUser | null;
 }
 
@@ -317,14 +311,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return INITIAL_PAYOUTS;
   });
 
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
-    try {
-      const saved = localStorage.getItem('parkmitra_admin_audit');
-      if (saved) return JSON.parse(saved);
-    } catch { }
-    return INITIAL_AUDIT_LOGS;
-  });
-
   const [users, setUsers] = useState<User[]>(() => {
     try {
       const saved = localStorage.getItem('parkmitra_admin_users');
@@ -459,8 +445,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return role === 'admin' || role === 'operations';
       case 'revenue-reports':
         return role === 'admin' || role === 'finance';
-      case 'audit-logs':
-        return role === 'admin' || role === 'finance' || role === 'operations';
       case 'settings':
         return false;
       case 'design':
@@ -518,24 +502,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsAuthenticated(false);
   };
 
-  // Audit Log helper
-  const addAuditLog = async (
-    action: string,
-    targetType: AuditLog['targetType'],
-    targetId: string,
-    details: string
-  ): Promise<void> => {
-    const adminName = currentUser ? `${currentUser.fullName}` : 'System Auto';
-    const log = await auditService.addAuditLog({
-      action,
-      targetType,
-      targetId,
-      details,
-      adminName,
-    });
-    setAuditLogs((prev) => [log, ...prev.slice(0, 199)]);
-  };
-
   // Spot Verification Handlers
   const updateSpotChecklist = async (spotId: string, update: Partial<VerificationChecklist>) => {
     const spot = spots.find((s) => s.id === spotId);
@@ -546,7 +512,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (selectedSpotForReview?.id === spotId) {
       setSelectedSpotForReview(updated);
     }
-    await addAuditLog('CHECKLIST_UPDATED', 'spot', spotId, `Updated inspection checklist`);
   };
 
   const updateSpotVerificationRecords = async (
@@ -570,7 +535,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (selectedSpotForReview?.id === spotId) {
       setSelectedSpotForReview(updated);
     }
-    await addAuditLog('DOCUMENT_VERIFIED', 'spot', spotId, `Document ${docId} verified: ${verified}`);
   };
 
   const verifySpot = async (
@@ -590,7 +554,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (selectedSpotForReview?.id === spotId) {
       setSelectedSpotForReview(updated);
     }
-    await addAuditLog('SPOT_VERIFICATION_STATUS', 'spot', spotId, `Status set to ${status}. Notes: ${notes || 'None'}`);
   };
 
   const createSpot = async (req: CreateSpotRequest): Promise<ParkingSpot> => {
@@ -608,7 +571,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!spot) return;
     const updated = await spotsService.toggleSpotLive(spotId, !spot.isLive);
     setSpots((prev) => prev.map((s) => (s.id === spotId ? updated : s)));
-    await addAuditLog('SPOT_LIVE_TOGGLED', 'spot', spotId, `Spot live status changed to: ${updated.isLive}`);
   };
 
   const updateSpotCommission = async (spotId: string, commissionPercent: number) => {
@@ -616,17 +578,12 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!spot) return;
     const updated = await spotsService.updateSpotCommission(spotId, commissionPercent);
     setSpots((prev) => prev.map((s) => (s.id === spotId ? updated : s)));
-    await addAuditLog('COMMISSION_UPDATED', 'spot', spotId, `Commission updated to ${commissionPercent}%`);
   };
 
   // Booking Handlers
-  const checkInBooking = async (bookingId: string) => {
-    await addAuditLog('VEHICLE_CHECKED_IN', 'booking', bookingId, `Check-in recorded`);
-  };
+  const checkInBooking = async (_bookingId: string) => {};
 
-  const checkOutBooking = async (bookingId: string) => {
-    await addAuditLog('VEHICLE_CHECKED_OUT', 'booking', bookingId, `Checked out`);
-  };
+  const checkOutBooking = async (_bookingId: string) => {};
 
   const cancelBooking = async (bookingId: string, reason: string) => {
     const res = await bookingsService.cancelBooking(bookingId, reason);
@@ -642,7 +599,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           : b
       )
     );
-    await addAuditLog('BOOKING_CANCELLED', 'booking', bookingId, `Cancelled. Reason: ${reason}`);
   };
 
   const rescheduleBooking = async (req: ConfirmRescheduleRequest): Promise<Booking> => {
@@ -652,18 +608,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     const updatedBooking = res.booking;
     setBookings((prev) => prev.map((b) => (b.id === req.bookingId ? updatedBooking : b)));
-    await addAuditLog(
-      'BOOKING_RESCHEDULED',
-      'booking',
-      req.bookingId,
-      `Rescheduled reservation to ${updatedBooking.startTime} - ${updatedBooking.endTime}`
-    );
     return updatedBooking;
   };
 
-  const extendBooking = async (bookingId: string, extraHours: number) => {
-    await addAuditLog('BOOKING_EXTENDED', 'booking', bookingId, `Extended by ${extraHours}h`);
-  };
+  const extendBooking = async (_bookingId: string, _extraHours: number) => {};
 
   const createManualBooking = async (
     bookingData: Omit<Booking, 'id' | 'createdAt' | 'platformFee' | 'taxAmount' | 'hostEarnings' | 'totalAmount'>
@@ -689,31 +637,21 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const createBooking = async (req: CreateBookingRequest): Promise<Booking> => {
     const newBooking = await bookingsService.createBooking(req);
     setBookings((prev) => [newBooking, ...prev]);
-    await addAuditLog(
-      'BOOKING_CREATED',
-      'booking',
-      newBooking.id,
-      `New booking created for ${newBooking.vehicleNumber} at ${newBooking.spotTitle} (Slot ${newBooking.slotNumber})`
-    );
     return newBooking;
   };
 
-  const resolveOverstay = async (bookingId: string, _action: 'waive' | 'charge', _feeAmount?: number) => {
-    await addAuditLog('OVERSTAY_RESOLVED', 'booking', bookingId, `Overstay resolved`);
-  };
+  const resolveOverstay = async (_bookingId: string, _action: 'waive' | 'charge', _feeAmount?: number) => {};
 
   // Payout Handlers
   const disbursePayout = async (payoutId: string) => {
     const updated = await revenueService.disbursePayout(payoutId);
     setPayouts((prev) => prev.map((p) => (p.id === payoutId ? updated : p)));
-    await addAuditLog('PAYOUT_DISBURSED', 'payout', payoutId, `Disbursed ₹${updated.netPayoutINR} to ${updated.hostName}`);
   };
 
   const disburseAllPendingPayouts = async (month: string) => {
-    const res = await revenueService.disburseAllPendingPayouts(month);
+    await revenueService.disburseAllPendingPayouts(month);
     const refreshed = await revenueService.getPayouts({ month: 'ALL', limit: 100 });
     setPayouts(refreshed.data);
-    await addAuditLog('BULK_PAYOUT_DISBURSED', 'payout', month, `Settled ${res.count} pending payouts totaling ₹${res.totalAmount}`);
   };
 
   // User Handlers
@@ -827,7 +765,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         spots,
         bookings,
         payouts,
-        auditLogs,
         users,
         pricingSettings,
         companyDetails,
@@ -862,8 +799,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         removeTeamMember,
         inviteTeamMember,
         updateTeamMember,
-        addAuditLog,
-        logAudit: addAuditLog,
         currentAdmin: currentUser,
       }}
     >

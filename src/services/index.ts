@@ -3,7 +3,6 @@ export * from './dashboardService';
 export * from './bookingsService';
 export * from './spotsService';
 export * from './revenueService';
-export * from './auditService';
 export * from './usersService';
 export * from './settingsService';
 export * from './paymentService';

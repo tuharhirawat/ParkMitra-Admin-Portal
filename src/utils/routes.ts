@@ -7,7 +7,6 @@ export const ADMIN_ROUTES: Record<AdminTab, string> = {
   users: '/users',
   banners: '/banners',
   'revenue-reports': '/revenue-reports',
-  'audit-logs': '/audit-logs',
   settings: '/settings',
   design: '/design',
 };
@@ -19,7 +18,6 @@ export const ROUTE_TO_TAB: Record<string, AdminTab> = {
   '/users': 'users',
   '/banners': 'banners',
   '/revenue-reports': 'revenue-reports',
-  '/audit-logs': 'audit-logs',
   '/settings': 'settings',
   '/design': 'design',
 };
@@ -31,7 +29,6 @@ export const VALID_TABS: AdminTab[] = [
   'users',
   'banners',
   'revenue-reports',
-  'audit-logs',
   'settings',
   'design',
 ];
@@ -45,7 +42,6 @@ export const VALID_ROUTES = [
   '/users',
   '/banners',
   '/revenue-reports',
-  '/audit-logs',
   '/settings',
   '/design',
 ] as const;
@@ -62,7 +58,6 @@ export const TAB_TITLES: Record<AdminTab, string> = {
   users: 'User & Driver Directory',
   banners: 'Banners',
   'revenue-reports': 'Revenue & Financial Reports',
-  'audit-logs': 'Audit Logs & Trail',
   settings: 'Platform Settings',
   design: 'Design System Audit',
 };

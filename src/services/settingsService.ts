@@ -11,7 +11,6 @@ import {
   INITIAL_TEAM,
 } from '../data/mockData';
 import { DEFAULT_PRICING_SETTINGS } from '../utils/revenue';
-import { auditService } from './auditService';
 import { usersService } from './usersService';
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms));
@@ -56,18 +55,10 @@ export const settingsService = {
    */
   async updatePricingSettings(
     settings: PricingSettings,
-    adminName: string = 'Admin'
+    _adminName: string = 'Admin'
   ): Promise<PricingSettings> {
     await delay();
     localStorage.setItem(PRICING_KEY, JSON.stringify(settings));
-
-    await auditService.addAuditLog({
-      action: 'PRICING_SETTINGS_UPDATED',
-      targetType: 'system',
-      targetId: 'SYS_PRICING',
-      details: `Updated platform rules: Commission ${settings.defaultCommissionPercent}%, GST ${settings.gstPercent}%`,
-      adminName,
-    });
 
     return settings;
   },
@@ -131,18 +122,10 @@ export const settingsService = {
    */
   async updateCompanyDetails(
     details: CompanyDetails,
-    adminName: string = 'Admin'
+    _adminName: string = 'Admin'
   ): Promise<CompanyDetails> {
     await delay();
     localStorage.setItem(COMPANY_KEY, JSON.stringify(details));
-
-    await auditService.addAuditLog({
-      action: 'COMPANY_DETAILS_UPDATED',
-      targetType: 'system',
-      targetId: 'SYS_COMPANY',
-      details: `Updated company registration: ${details.legalName} (CIN: ${details.cin}, GSTIN: ${details.gstin})`,
-      adminName,
-    });
 
     return details;
   },
@@ -168,7 +151,7 @@ export const settingsService = {
    */
   async addTeamMember(
     data: AddAdminRequest,
-    adminName: string = 'Admin'
+    _adminName: string = 'Admin'
   ): Promise<AdminUser> {
     await delay();
 
@@ -224,14 +207,6 @@ export const settingsService = {
     const updated = [...team, newMember];
     localStorage.setItem(TEAM_KEY, JSON.stringify(updated));
 
-    await auditService.addAuditLog({
-      action: 'ADMIN_ADDED',
-      targetType: 'system',
-      targetId: newMember.userId,
-      details: `Admin added: ${newMember.fullName} (${newMember.email}) as ${newMember.role}`,
-      adminName,
-    });
-
     return newMember;
   },
 
@@ -242,7 +217,7 @@ export const settingsService = {
   async updateTeamMemberRole(
     userId: string,
     data: UpdateAdminRoleRequest,
-    adminName: string = 'Admin'
+    _adminName: string = 'Admin'
   ): Promise<AdminUser> {
     await delay();
     const team = await this.getTeamMembers();
@@ -270,21 +245,12 @@ export const settingsService = {
       throw err;
     }
 
-    const oldRole = current.role;
     const updated: AdminUser = {
       ...current,
       role: data.role,
     };
     team[idx] = updated;
     localStorage.setItem(TEAM_KEY, JSON.stringify(team));
-
-    await auditService.addAuditLog({
-      action: 'ADMIN_ROLE_CHANGED',
-      targetType: 'system',
-      targetId: userId,
-      details: `Role changed for ${updated.fullName || updated.name} from ${oldRole} to ${updated.role}`,
-      adminName,
-    });
 
     return updated;
   },
@@ -295,7 +261,7 @@ export const settingsService = {
    */
   async removeTeamMember(
     userId: string,
-    adminName: string = 'Admin'
+    _adminName: string = 'Admin'
   ): Promise<{ success: boolean; message: string }> {
     await delay();
     const team = await this.getTeamMembers();
@@ -314,14 +280,6 @@ export const settingsService = {
 
     const updated = team.filter((m) => (m.userId || m.id) !== userId);
     localStorage.setItem(TEAM_KEY, JSON.stringify(updated));
-
-    await auditService.addAuditLog({
-      action: 'ADMIN_REMOVED',
-      targetType: 'system',
-      targetId: userId,
-      details: `Admin removed: ${member.fullName || member.name} (${member.email}) by ${adminName}`,
-      adminName,
-    });
 
     return { success: true, message: `Admin access for ${member.fullName || member.name} removed successfully.` };
   },

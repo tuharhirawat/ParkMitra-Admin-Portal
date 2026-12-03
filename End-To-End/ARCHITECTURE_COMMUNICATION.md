@@ -2,7 +2,7 @@
 
 The ParkMitra Admin Portal operates a **dual-track architecture**:
 1. **Integrated Real-API Track (`auth`, `users`, `bookings`, `spaces`)**: Driven by TanStack Query (`QueryClient`), typed services over `axios` (`apiClient`), and URL-synchronized server queries.
-2. **Legacy / Mock Track (`overview`, `banners`, `revenue-reports`, `audit-logs`, `settings`)**: Driven by `AdminContext` React state + `localStorage` persistence + simulated async delays.
+2. **Legacy / Mock Track (`overview`, `banners`, `revenue-reports`, `settings`)**: Driven by `AdminContext` React state + `localStorage` persistence + simulated async delays.
 
 Both tracks coexist cleanly via `src/config/integration.ts`.
 
@@ -118,14 +118,14 @@ Uses an **in-memory pub-sub Promise bridge**:
 1. `MockNewBookingModal` validates the form via Zod (`bookingFormSchema`).
 2. It then calls `paymentService.collectPayment(amount, draft)` **before** persisting the booking, returning a pending `Promise<PaymentResult>` and notifying subscribed listeners.
 3. `<DemoPaymentModal />` (mounted alongside `<NewBookingModal />` in `App.tsx`) subscribes via `paymentService.subscribe()`, opens the verification UI, and resolves the Promise on **Mark as fully paid** (`confirmPayment()`) or **Cancel** (`cancelPayment()`).
-4. Once resolved `{ paid: true }`, `MockNewBookingModal` calls `AdminContext.createBooking()`, which writes to `localStorage`, prepends to `AdminContext.bookings`, and calls `addAuditLog()`.
+4. Once resolved `{ paid: true }`, `MockNewBookingModal` calls `AdminContext.createBooking()`, which writes to `localStorage` and prepends to `AdminContext.bookings`.
 
 ---
 
 ## 5. Legacy / Mock State Hub (`AdminContext.tsx`)
 
 Screens not yet migrated to TanStack Query communicate directly through `useAdmin()`:
-- `AdminProvider` loads `INITIAL_SPOTS`, `INITIAL_BOOKINGS`, `INITIAL_PAYOUTS`, `INITIAL_AUDIT_LOGS`, `INITIAL_USERS`, `INITIAL_COMPANY_DETAILS` from `localStorage` (falling back to `src/data/mockData.ts`).
+- `AdminProvider` loads `INITIAL_SPOTS`, `INITIAL_BOOKINGS`, `INITIAL_PAYOUTS`, `INITIAL_USERS`, `INITIAL_COMPANY_DETAILS` from `localStorage` (falling back to `src/data/mockData.ts`).
 - `DashboardOverview` reads `spots`, `bookings`, `payouts` from `AdminContext`; clicking `"View"` or `"Inspect"` sets `selectedBookingForDetail` / `selectedSpotForReview` on `AdminContext`. (Note: in Real API mode, `BookingsManager` and `ParkingSpacesManager` use TanStack Query IDs rather than reading those mock objects.)
-- `BannersManager` bypasses `AdminContext` state for data storage and talks directly to `bannersService` (which manages `localStorage`), calling `AdminContext.logAudit` after mutations.
-- `RevenueReports` & `SettingsView` invoke `AdminContext` action wrappers (`disbursePayout`, `updatePricingSettings`, `addTeamMember`, etc.), which delegate to `revenueService` / `settingsService` and log to `auditService`.
+- `BannersManager` bypasses `AdminContext` state for data storage and talks directly to `bannersService` (which manages `localStorage`).
+- `RevenueReports` & `SettingsView` invoke `AdminContext` action wrappers (`disbursePayout`, `updatePricingSettings`, `addTeamMember`, etc.), which delegate to `revenueService` / `settingsService`.

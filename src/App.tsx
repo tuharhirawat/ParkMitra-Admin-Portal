@@ -8,7 +8,6 @@ import { BookingsManager } from './components/BookingsManager';
 import { ParkingSpacesManager } from './components/ParkingSpacesManager';
 import { UsersManager } from './components/UsersManager';
 import { RevenueReports } from './components/RevenueReports';
-import { AuditLogsView } from './components/AuditLogsView';
 import { SettingsView } from './components/SettingsView';
 import { BannersManager } from './components/BannersManager';
 import { DesignSystemShowcase } from './components/DesignSystemShowcase';
@@ -42,7 +41,6 @@ const AdminLayout: React.FC = () => {
       users: 'User Directory | ParkMitra Central HQ',
       banners: 'Banners | ParkMitra Central HQ',
       'revenue-reports': 'Revenue & Financial Statements | ParkMitra Central HQ',
-      'audit-logs': 'Audit Trail & Compliance | ParkMitra Central HQ',
       settings: 'Platform Settings | ParkMitra Central HQ',
       design: 'Design System Audit | ParkMitra Central HQ',
     };
@@ -97,7 +95,6 @@ const AdminLayout: React.FC = () => {
               {activeTab === 'users' && <UsersManager />}
               {activeTab === 'banners' && <BannersManager />}
               {activeTab === 'revenue-reports' && <RevenueReports />}
-              {activeTab === 'audit-logs' && <AuditLogsView />}
               {activeTab === 'settings' && <SettingsView />}
 
               {/* Design System: Restricted to Super Admin Only */}

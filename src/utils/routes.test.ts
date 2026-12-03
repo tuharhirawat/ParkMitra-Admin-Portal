@@ -27,7 +27,6 @@ test('isValidRoute correctly identifies all valid admin routes', () => {
   assert.strictEqual(isValidRoute('/users'), true);
   assert.strictEqual(isValidRoute('/banners'), true);
   assert.strictEqual(isValidRoute('/revenue-reports'), true);
-  assert.strictEqual(isValidRoute('/audit-logs'), true);
   assert.strictEqual(isValidRoute('/settings'), true);
   assert.strictEqual(isValidRoute('/design'), true);
   assert.strictEqual(isValidRoute('/'), true);
@@ -41,6 +40,7 @@ test('isValidRoute returns false for invalid and legacy redirected routes', () =
   assert.strictEqual(isValidRoute('/dashboard'), false);
   assert.strictEqual(isValidRoute('/settings/advanced'), false);
   assert.strictEqual(isValidRoute('/bookings/123'), false);
+  assert.strictEqual(isValidRoute('/audit-logs'), false);
   assert.strictEqual(isValidRoute('/foo'), false);
 });
 
@@ -58,6 +58,7 @@ test('getTabFromPath maps pathnames to respective AdminTabs', () => {
   assert.strictEqual(getTabFromPath('/bookings'), 'bookings');
   assert.strictEqual(getTabFromPath('/revenue-reports'), 'revenue-reports');
   assert.strictEqual(getTabFromPath('/unknown-page'), null);
+  assert.strictEqual(getTabFromPath('/audit-logs'), null);
   assert.strictEqual(getTabFromPath('/random/test'), null);
   assert.strictEqual(getTabFromPath('/login'), null);
 });

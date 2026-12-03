@@ -1,5 +1,7 @@
-import { Booking, ParkingSpot } from '../types';
+import { Booking, ParkingSpot, AdminDashboard } from '../types';
 import { INITIAL_BOOKINGS, INITIAL_SPOTS } from '../data/mockData';
+import apiClient from './apiClient';
+import { buildAdminDashboardParams, getCurrentIstYearMonth } from '../utils/dashboard';
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 
@@ -37,10 +39,21 @@ export interface DashboardMetrics {
 
 export const dashboardService = {
   /**
-   * TODO(API): Replace with real call.
-   * Endpoint: GET /admin/dashboard/overview
-   * Request: none (Authorization: Bearer <token>)
-   * Response: { data: DashboardMetrics }
+   * GET /admin/dashboard?month=yyyy-MM (omits month for current IST month)
+   * Real API only — errors propagate to the caller without mock fallback.
+   */
+  async getAdminDashboard(month?: string, signal?: AbortSignal): Promise<AdminDashboard> {
+    const currentIstMonth = getCurrentIstYearMonth().key;
+    const params = buildAdminDashboardParams(month, currentIstMonth);
+    const response = await apiClient.get<AdminDashboard>('/admin/dashboard', {
+      params,
+      signal,
+    });
+    return response.data;
+  },
+
+  /**
+   * Mock-mode overview helper retained for VITE_USE_MOCKS=true compatibility.
    */
   async getDashboardOverview(): Promise<DashboardMetrics> {
     await delay();

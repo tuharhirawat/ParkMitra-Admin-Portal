@@ -7,7 +7,6 @@ import {
   Booking,
   ParkingSpot,
   HostPayout,
-  AuditLog,
   VerificationStatus,
   BookingStatus,
 } from './index';
@@ -957,5 +956,72 @@ export interface AdminBannerUpsertRequest {
 
 export interface UpdateAdminBannerStatusRequest {
   isActive: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Admin Dashboard Overview Types (/admin/dashboard)
+// ---------------------------------------------------------------------------
+
+export interface AdminDashboardTopCity {
+  city: string;
+  bookings: number;
+  gbv: number;
+}
+
+export interface AdminDashboardRevenue {
+  gbv: number;
+  previousMonthGbv: number;
+  gbvGrowthPercent: number | null;
+  platformCommission: number;
+  serviceFee: number;
+  gst: number;
+  hostPayouts: number;
+  bookingsCount: number;
+  topCities: AdminDashboardTopCity[];
+}
+
+export interface AdminDashboardParkedItem {
+  bookingId: string;
+  reference: string;
+  vehicleNumber: string | null;
+  vehicleType: 'car' | 'bike' | string;
+  driverName: string;
+  spaceTitle: string;
+  spaceCity: string;
+  slotLabel: string | null;
+  bookingDate: string; // space local "yyyy-MM-dd"
+  endTime: string; // space local "HH:mm:ss" or "HH:mm"
+}
+
+export interface AdminDashboardOperations {
+  parkedNowCount: number;
+  liveSpaces: number;
+  totalBays: number;
+  parkedNow: AdminDashboardParkedItem[];
+}
+
+export interface AdminDashboardPendingSpace {
+  id: string;
+  reference: string;
+  title: string;
+  city: string;
+  hostName: string;
+  carSlots: number;
+  bikeSlots: number;
+  imageUrl: string | null;
+  createdAt: string; // ISO-8601 UTC
+}
+
+export interface AdminDashboardVerification {
+  pendingCount: number;
+  pendingSpaces: AdminDashboardPendingSpace[];
+}
+
+export interface AdminDashboard {
+  month: string; // "yyyy-MM"
+  generatedAt: string; // ISO-8601 UTC
+  revenue: AdminDashboardRevenue | null;
+  operations: AdminDashboardOperations | null;
+  verification: AdminDashboardVerification | null;
 }
 

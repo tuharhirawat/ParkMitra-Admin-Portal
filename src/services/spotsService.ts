@@ -34,7 +34,6 @@ import {
 } from '../types';
 import { INITIAL_SPOTS, INITIAL_BOOKINGS, INITIAL_USERS, DEFAULT_GLOBAL_CHECKLIST } from '../data/mockData';
 import { INDIAN_STATES_AND_CITIES } from '../data/locations';
-import { auditService } from './auditService';
 import { processAndDownscaleImage } from './bannersService';
 import { generateSpotSlots, validateAmenityFeatures, SpotCapacity } from '../utils/spots';
 import apiClient from './apiClient';
@@ -494,14 +493,6 @@ export const spotsService = {
     spots[idx] = { ...spot, verificationRecords: records };
     saveSpots(spots);
 
-    await auditService.addAuditLog({
-      action: 'SPOT_VERIFICATION_ITEMS_UPDATED',
-      targetType: 'spot',
-      targetId: id,
-      details: `Updated ${payload.items.length} verification item state(s) for ${spot.title}`,
-      adminName,
-    });
-
     return buildMockAdminSpaceDetail(spots[idx], getStoredSpaceMeta());
   },
 
@@ -560,14 +551,6 @@ export const spotsService = {
       spots[idx] = updated;
       saveSpots(spots);
 
-      await auditService.addAuditLog({
-        action: 'SPOT_APPROVED',
-        targetType: 'spot',
-        targetId: id,
-        details: `Approved & published parking space "${spot.title}"`,
-        adminName,
-      });
-
       return buildMockAdminSpaceDetail(updated, getStoredSpaceMeta());
     }
 
@@ -591,14 +574,6 @@ export const spotsService = {
       };
       spots[idx] = updated;
       saveSpots(spots);
-
-      await auditService.addAuditLog({
-        action: 'SPOT_REJECTED',
-        targetType: 'spot',
-        targetId: id,
-        details: `Rejected parking space "${spot.title}". Reason: ${reason}`,
-        adminName,
-      });
 
       return buildMockAdminSpaceDetail(updated, getStoredSpaceMeta());
     }
@@ -673,16 +648,6 @@ export const spotsService = {
     spots[idx] = updated;
     saveSpots(spots);
 
-    await auditService.addAuditLog({
-      action: 'SPOT_LIVE_TOGGLED',
-      targetType: 'spot',
-      targetId: id,
-      details: payload.available
-        ? `Enabled parking space "${spot.title}"`
-        : `Disabled parking space "${spot.title}". Reason: ${payload.reason}`,
-      adminName,
-    });
-
     return buildMockAdminSpaceDetail(updated, metaMap);
   },
 
@@ -716,7 +681,7 @@ export const spotsService = {
    */
   async createAdminChecklistItem(
     payload: CreateAdminChecklistItemRequest,
-    adminName: string = 'Admin'
+    _adminName: string = 'Admin'
   ): Promise<AdminChecklistItem> {
     if (isRealApi('spaces')) {
       const response = await apiClient.post<AdminChecklistItem>(
@@ -746,14 +711,6 @@ export const spotsService = {
     list.push(newItem);
     saveChecklist(list);
 
-    await auditService.addAuditLog({
-      action: 'CHECKLIST_ITEM_ADDED',
-      targetType: 'system',
-      targetId: newItem.id,
-      details: `Added verification checklist item "${newItem.label}" (${newItem.category}, mandatory: ${newItem.mandatory})`,
-      adminName,
-    });
-
     return {
       ...newItem,
       description: newItem.description ?? null,
@@ -766,7 +723,7 @@ export const spotsService = {
   async updateAdminChecklistItem(
     id: string,
     payload: UpdateAdminChecklistItemRequest,
-    adminName: string = 'Admin'
+    _adminName: string = 'Admin'
   ): Promise<AdminChecklistItem> {
     if (isRealApi('spaces')) {
       const response = await apiClient.patch<AdminChecklistItem>(
@@ -793,19 +750,6 @@ export const spotsService = {
     };
     list[idx] = updated;
     saveChecklist(list);
-
-    await auditService.addAuditLog({
-      action:
-        payload.active === false
-          ? 'CHECKLIST_ITEM_DEACTIVATED'
-          : payload.active === true && prev.active === false
-          ? 'CHECKLIST_ITEM_REACTIVATED'
-          : 'CHECKLIST_ITEM_EDITED',
-      targetType: 'system',
-      targetId: id,
-      details: `Checklist item "${updated.label}" updated: active=${updated.active}, mandatory=${updated.mandatory}`,
-      adminName,
-    });
 
     return {
       ...updated,
@@ -969,14 +913,6 @@ export const spotsService = {
     list[idx] = updated;
     saveSpots(list);
 
-    await auditService.addAuditLog({
-      action: status === 'approved' ? 'SPOT_APPROVED' : status === 'rejected' ? 'SPOT_REJECTED' : 'SPOT_VERIFICATION_STATUS',
-      targetType: 'spot',
-      targetId: id,
-      details: `Spot ${spot.title} status updated to ${status}${notes?.verificationNotes ? ` (Notes: ${notes.verificationNotes})` : ''}`,
-      adminName,
-    });
-
     return updated;
   },
 
@@ -1101,7 +1037,7 @@ export const spotsService = {
    */
   async addChecklistItem(
     data: AddChecklistItemRequest,
-    adminName: string = 'Super Admin'
+    _adminName: string = 'Super Admin'
   ): Promise<VerificationChecklistItem> {
     await delay();
     const list = getStoredChecklist();
@@ -1118,14 +1054,6 @@ export const spotsService = {
     list.push(newItem);
     saveChecklist(list);
 
-    await auditService.addAuditLog({
-      action: 'CHECKLIST_ITEM_ADDED',
-      targetType: 'system',
-      targetId: newItem.id,
-      details: `Added verification checklist item "${newItem.label}" (${newItem.category}, mandatory: ${newItem.mandatory})`,
-      adminName,
-    });
-
     return newItem;
   },
 
@@ -1138,7 +1066,7 @@ export const spotsService = {
   async updateChecklistItem(
     id: string,
     updates: UpdateChecklistItemRequest,
-    adminName: string = 'Super Admin'
+    _adminName: string = 'Super Admin'
   ): Promise<VerificationChecklistItem> {
     await delay();
     const list = getStoredChecklist();
@@ -1156,21 +1084,6 @@ export const spotsService = {
     list[idx] = updated;
     saveChecklist(list);
 
-    const action =
-      updates.active === false
-        ? 'CHECKLIST_ITEM_DEACTIVATED'
-        : updates.active === true && prev.active === false
-        ? 'CHECKLIST_ITEM_REACTIVATED'
-        : 'CHECKLIST_ITEM_EDITED';
-
-    await auditService.addAuditLog({
-      action,
-      targetType: 'system',
-      targetId: id,
-      details: `Checklist item "${updated.label}" updated: active=${updated.active}, mandatory=${updated.mandatory}`,
-      adminName,
-    });
-
     return updated;
   },
 
@@ -1182,7 +1095,7 @@ export const spotsService = {
    */
   async reorderChecklist(
     orderedIds: string[],
-    adminName: string = 'Super Admin'
+    _adminName: string = 'Super Admin'
   ): Promise<VerificationChecklistItem[]> {
     await delay();
     const list = getStoredChecklist();
@@ -1205,14 +1118,6 @@ export const spotsService = {
     });
 
     saveChecklist(reordered);
-
-    await auditService.addAuditLog({
-      action: 'CHECKLIST_REORDERED',
-      targetType: 'system',
-      targetId: 'checklist',
-      details: `Reordered verification checklist items (${orderedIds.length} items)`,
-      adminName,
-    });
 
     return reordered;
   },
@@ -1252,14 +1157,6 @@ export const spotsService = {
     };
     spots[idx] = updatedSpot;
     saveSpots(spots);
-
-    await auditService.addAuditLog({
-      action: 'SPOT_VERIFICATION_ITEMS_UPDATED',
-      targetType: 'spot',
-      targetId: spotId,
-      details: `Updated ${items.length} verification item state(s) for ${spot.title}`,
-      adminName,
-    });
 
     return updatedSpot;
   },
@@ -1427,15 +1324,6 @@ export const spotsService = {
 
     const storedSpots = getStoredSpots();
     saveSpots([newSpot, ...storedSpots]);
-
-    // Audit Log
-    await auditService.addAuditLog({
-      action: 'SPOT_CREATED_BY_ADMIN',
-      targetType: 'spot',
-      targetId: newSpot.id,
-      details: `Created parking space "${newSpot.title}" for ${hostUser.name} (${hostUser.email}) with ${req.features.length} amenities`,
-      adminName,
-    });
 
     return newSpot;
   },

@@ -5,7 +5,6 @@ import { bookingsService, computeBookingStatus } from '../services/bookingsServi
 import { STEP_DURATION } from '../constants/bookingConstants';
 import { AdminReschedulePriceSummary } from './AdminReschedulePriceSummary';
 import { ReduceTimeConfirmation } from './ReduceTimeConfirmation';
-import { useAdmin } from '../context/AdminContext';
 
 export interface AdminRescheduleDialogProps {
   isOpen: boolean;
@@ -29,8 +28,6 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
   booking,
   onSuccess,
 }) => {
-  const { currentAdmin, logAudit } = useAdmin();
-
   const currentStatus = computeBookingStatus(booking);
   const isActiveBooking = currentStatus === 'active';
 
@@ -141,12 +138,6 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
       });
 
       if (res.booking) {
-        logAudit(
-          'BOOKING_RESCHEDULED',
-          'booking',
-          booking.id,
-          `Rescheduled by ${currentAdmin?.fullName || currentAdmin?.name || 'Admin'}. New window: ${res.booking.startTime} to ${res.booking.endTime}. Reason: ${reason}`
-        );
         onSuccess(res.booking);
       }
       onClose();

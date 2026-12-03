@@ -4,7 +4,6 @@ import {
   CalendarCheck2,
   ShieldCheck,
   TrendingUp,
-  History,
   Car,
   X,
   ChevronLeft,
@@ -95,12 +94,6 @@ export const Sidebar: React.FC = () => {
         id: 'revenue-reports',
         label: 'Revenue & Payouts',
         icon: TrendingUp,
-        badge: null,
-      },
-      {
-        id: 'audit-logs',
-        label: 'Audit Trail',
-        icon: History,
         badge: null,
       },
       {

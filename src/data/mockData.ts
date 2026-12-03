@@ -2,7 +2,6 @@ import {
   ParkingSpot,
   Booking,
   HostPayout,
-  AuditLog,
   User,
   AdminUser,
   CompanyDetails,
@@ -688,36 +687,6 @@ export const INITIAL_PAYOUTS: HostPayout[] = [
     status: 'paid',
     paidAt: '2026-11-01T04:40:00Z',
     transactionRef: 'CMS_NEFT_9981240194',
-  },
-];
-
-export const INITIAL_AUDIT_LOGS: AuditLog[] = [
-  {
-    id: 'LOG-301',
-    timestamp: '2026-11-01T08:10:00Z',
-    action: 'BOOKING_CHECKED_IN',
-    adminName: 'Gate Auto-Fastag',
-    targetType: 'booking',
-    targetId: 'BK-2026-9801',
-    details: 'Vehicle KA 01 AB 1234 arrived at Koramangala Nexus B1-04.',
-  },
-  {
-    id: 'LOG-300',
-    timestamp: '2026-11-01T06:15:00Z',
-    action: 'SPOT_VERIFICATION_STARTED',
-    adminName: 'Aditi Deshmukh (Lead Ops)',
-    targetType: 'spot',
-    targetId: 'SPT-BLR-03',
-    details: 'Initiated review of Ferns Paradise RWA documents.',
-  },
-  {
-    id: 'LOG-299',
-    timestamp: '2026-11-01T04:30:00Z',
-    action: 'PAYOUT_BATCH_DISBURSED',
-    adminName: 'Finance Automated Service',
-    targetType: 'payout',
-    targetId: 'PO-2026-10-01',
-    details: 'Settled ₹4,453 to Sunil Rao via HDFC CMS NEFT.',
   },
 ];
 

@@ -1,5 +1,5 @@
 // Add a module here when its real endpoints are connected.
-export const INTEGRATED_MODULES = ['auth', 'users', 'bookings', 'spaces', 'banners'] as const;
+export const INTEGRATED_MODULES = ['auth', 'users', 'bookings', 'spaces', 'banners', 'dashboard'] as const;
 export type IntegratedModule = (typeof INTEGRATED_MODULES)[number];
 
 /**
@@ -29,7 +29,6 @@ if (typeof import.meta !== 'undefined' && import.meta.env?.DEV) {
     'revenue',
     'banners',
     'settings',
-    'audit',
     'dashboard',
     'locations',
   ] as const;

@@ -91,8 +91,7 @@ Customer roles (`"user"` and `"host"`) never grant admin portal access.
 | **`/admin/banners/*`** (List, Create, Edit, Show/Hide; upload planned) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminSettings/*`** (Rules, Company) | *Planned* | Full | Full | Full | 403 | View | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminTeam/*`** (Team Roster Changes) | *Planned* | Full | 403 | 403 | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
-| **`/AdminDashboard/*`** | *Planned* | Full | Full | Full | Full | Full | Full | Full | 403 `NOT_AN_ADMIN` |
-| **`/AdminAudit/*`** | *Planned* | Full | View | View | 403 | View | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/dashboard`** (Operations Overview KPIs & Queues) | **Implemented** | Full | Full | Ops + Verification | Verification only | Revenue only | Null sections | Null sections | 403 `NOT_AN_ADMIN` |
 | **`/AdminLocations/*`** | *Planned* | Full | Full | Full | Full | Full | Full | Full | 403 `NOT_AN_ADMIN` |
 
 ---
@@ -965,7 +964,90 @@ Cancels an `upcoming` or `active` booking with an audit reason (no automatic ref
 
 ---
 
-## 8. Error Codes Reference Table
+## 8. Operations Overview Endpoint (`/admin/dashboard`)
+
+> **Implemented Endpoint**  
+> Enforces `[AdminAuthorize]`. Returns role-scoped overview metrics for the selected IST (`Asia/Kolkata`) calendar month.
+> - **Sections-by-role rule**:
+>   - `revenue`: populated for `superadmin`, `admin`, and `finance`; `null` for other roles.
+>   - `operations`: populated for `superadmin`, `admin`, and `operations`; `null` for other roles.
+>   - `verification`: populated for `superadmin`, `admin`, `operations`, and `fieldofficer`; `null` for other roles.
+>   - When all three sections are `null` (e.g., `moderator`, `support`), the overview displays `"There is nothing to show on the overview for your role yet."`.
+> - **Revenue definitions**:
+>   - `gbv`: Total paid by customers in the selected IST month (all verified customer payments in that IST calendar month, including fees and taxes). Bookings cancelled later are not deducted until refunds are processed.
+>   - `platformCommission`: Host commission stored on each paid payment in that IST month.
+>   - `previousMonthGbv` and `gbvGrowthPercent`: Month-over-month comparison against the previous IST month (`gbvGrowthPercent` is `null` when previous month has no baseline data).
+> - **Wall-clock & IST formatting**: `operations.parkedNow[].bookingDate` and `endTime` are parking-space wall-clock strings displayed verbatim (`HH:mm`). `generatedAt` and `verification.pendingSpaces[].createdAt` are UTC ISO-8601 timestamps formatted in IST (`Asia/Kolkata`).
+
+### 8.1. Get Dashboard Overview
+**`GET /api/admin/dashboard`**
+
+- **Query Parameters:**
+  - `month` *(optional)*: `"yyyy-MM"` in IST (`Asia/Kolkata`). Omit for the current IST month. Client restricts selection to the current IST month and previous 11 months.
+- **Response (`200 OK`):**
+  ```json
+  {
+    "month": "2026-12",
+    "generatedAt": "2026-12-02T14:30:00Z",
+    "revenue": {
+      "gbv": 148500,
+      "previousMonthGbv": 119000,
+      "gbvGrowthPercent": 24.8,
+      "platformCommission": 22275,
+      "hostPayouts": 120000,
+      "serviceFee": 4000,
+      "gst": 2225,
+      "bookingsCount": 312,
+      "topCities": [
+        { "city": "Bengaluru", "bookings": 142, "gbv": 68500 },
+        { "city": "Mumbai", "bookings": 89, "gbv": 44200 }
+      ]
+    },
+    "operations": {
+      "parkedNowCount": 14,
+      "liveSpaces": 38,
+      "totalBays": 620,
+      "parkedNow": [
+        {
+          "bookingId": "bkg_101",
+          "reference": "PM-2026-101",
+          "vehicleNumber": "KA 01 MG 4521",
+          "vehicleType": "car",
+          "driverName": "Rohan Sharma",
+          "spaceTitle": "Indiranagar Metro Basement",
+          "spaceCity": "Bengaluru",
+          "slotLabel": "C-04",
+          "bookingDate": "2026-12-02",
+          "endTime": "22:00:00"
+        }
+      ]
+    },
+    "verification": {
+      "pendingCount": 4,
+      "pendingSpaces": [
+        {
+          "id": "spc_205",
+          "reference": "SPC-205",
+          "title": "Koramangala 4th Block EV Lot",
+          "city": "Bengaluru",
+          "hostName": "Anita Rao",
+          "carSlots": 12,
+          "bikeSlots": 6,
+          "imageUrl": "https://cdn.parkmitra.co.in/spaces/spc_205.jpg",
+          "createdAt": "2026-12-01T09:15:00Z"
+        }
+      ]
+    }
+  }
+  ```
+- **Errors:**
+  - `401 Unauthorized`: Empty body.
+  - `400 Bad Request`: `INVALID_INPUT` (invalid `month` format or value).
+  - `403 Forbidden`: `FORBIDDEN_ROLE` or `NOT_AN_ADMIN` (*"You don't have permission to view the overview"*).
+
+---
+
+## 9. Error Codes Reference Table
 
 | Error Code | HTTP Status | Meaning / Trigger Condition |
 | :--- | :---: | :--- |
@@ -1001,12 +1083,12 @@ Cancels an `upcoming` or `active` booking with an audit reason (no automatic ref
 
 ---
 
-## 9. Planned Modules (Draft Shapes, Not Implemented)
+## 10. Planned Modules (Draft Shapes, Not Implemented)
 
 > **Implementation Note**:  
-> All endpoints below are currently mocked in the frontend via simulated latency services (except Auth, User Directory, User Bookings read/create/cancel, Parking Spaces list/detail/verification/review/availability/checklist, and Promotional Banners list/create/edit/show-hide). When real backend endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
+> All endpoints below are currently mocked in the frontend via simulated latency services (except Auth, Dashboard Overview, User Directory, User Bookings read/create/cancel, Parking Spaces list/detail/verification/review/availability/checklist, and Promotional Banners list/create/edit/show-hide). When real backend endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
 
-### 9.1. Bookings Reschedule Actions (`/api/AdminBookings`, Planned)
+### 10.1. Bookings Reschedule Actions (`/api/AdminBookings`, Planned)
 *Planned Roles: `superadmin`, `admin`, `operations`*  
 *Note: Read, create, Razorpay payment, and cancel endpoints under `/admin/bookings` are implemented in Section 5. Reschedule remains planned.*
 
@@ -1015,13 +1097,13 @@ Calculates delta for customer rescheduling. If delta $> 0$, returns `409 PAYMENT
 
 ---
 
-### 9.2. Admin-Created Parking Spaces (`/api/admin/parking-spaces`, Planned)
+### 10.2. Admin-Created Parking Spaces (`/api/admin/parking-spaces`, Planned)
 *Planned Roles: `superadmin`, `operations`*  
 *Note: List, detail, verification, review, availability, and checklist endpoints are implemented in Section 6. Creating a new space on behalf of a host remains planned.*
 
 ---
 
-### 9.3. Revenue & Settlement (`/api/AdminRevenue`)
+### 10.3. Revenue & Settlement (`/api/AdminRevenue`)
 *Planned Roles: `superadmin`, `finance`*
 
 #### `GET /api/AdminRevenue/MonthlyStatement?period=2026-11`
@@ -1032,13 +1114,13 @@ Payload: `{ "payoutIds": ["pay_001", "pay_002"] }`.
 
 ---
 
-### 9.4. Banner Image Upload (`/api/admin/banners/upload-image`, Planned)
+### 10.4. Banner Image Upload (`/api/admin/banners/upload-image`, Planned)
 *Planned Roles: `superadmin`, `admin`, `operations`*  
 *Note: Banner list, create, update, and status toggling are implemented in Section 7. Multipart image file upload (`POST /api/admin/banners/upload-image`) is planned and gated behind `BANNER_UPLOAD_ENABLED = false` until storage is wired.*
 
 ---
 
-### 9.5. Settings & Team Governance (`/api/AdminSettings`)
+### 10.5. Settings & Team Governance (`/api/AdminSettings`)
 *Planned Roles: Pricing & Company: `superadmin`, `admin`, `operations`; Team Roster: `superadmin` only*
 
 #### `GET /api/AdminSettings`

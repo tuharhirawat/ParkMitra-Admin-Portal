@@ -42,7 +42,6 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── AddParkingSpotModal.tsx  # Host parking space creation modal
 │   │   ├── AdminRescheduleDialog.tsx # Booking rescheduling dialog
 │   │   ├── AdminReschedulePriceSummary.tsx # Delta price breakdown for reschedule requests
-│   │   ├── AuditLogsView.tsx        # Operational security and action audit trail
 │   │   ├── BannerFormDialog.tsx     # Create/edit/view/duplicate promotional & notice banner dialog
 │   │   ├── BannersManager.tsx       # Promotional banners & notice manager (real API + mock)
 │   │   ├── BannerStatusBadge.tsx    # Accessible status badge for Banners
@@ -83,6 +82,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   ├── hooks/
 │   │   ├── useAdminBanners.ts       # TanStack Query hooks for Banners list/create/update/status
 │   │   ├── useAdminBookings.ts      # TanStack Query hooks for User Bookings list/detail/filters
+│   │   ├── useAdminDashboard.ts     # TanStack Query hook for Overview metrics & live queues
 │   │   ├── useAdminSpaces.ts        # TanStack Query hooks for Parking Spaces & Checklist
 │   │   └── useAdminUsers.ts         # TanStack Query hooks for User Directory
 │   ├── lib/
@@ -92,11 +92,10 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   └── razorpayCheckout.ts      # Lazy Razorpay script loader and checkout wrapper
 │   ├── services/
 │   │   ├── apiClient.ts             # Axios instance with withCredentials: true for cookie auth
-│   │   ├── auditService.ts          # Security and operational action logger
 │   │   ├── authService.ts           # Authentication service switching via isRealApi('auth')
 │   │   ├── bannersService.ts        # Mock promotional banners management
 │   │   ├── bookingsService.ts       # Bookings list/detail (isRealApi('bookings')) + mock write helpers
-│   │   ├── dashboardService.ts      # Mock metrics and capacity calculations
+│   │   ├── dashboardService.ts      # Overview endpoint client (isRealApi('dashboard')) + mock metrics
 │   │   ├── index.ts                 # Service layer barrel exports
 │   │   ├── locationsService.ts      # Indian state and city queries
 │   │   ├── paymentService.ts        # Isolated payment collection abstraction
@@ -112,6 +111,8 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── banners.ts               # Banner query normalization, IST↔UTC conversion, and validation
 │   │   ├── bookings.test.ts         # Unit tests for bookings normalization, sorting, and formatters
 │   │   ├── bookings.ts              # Query normalization, param builder, and wall-clock/IST formatters
+│   │   ├── dashboard.test.ts        # Unit tests for IST month options, growth formatting, and error map
+│   │   ├── dashboard.ts             # Overview IST month helpers, growth/bay formatters, and error mapping
 │   │   ├── errorMessages.ts         # User-friendly error code mapping
 │   │   ├── revenue.ts               # Commission, tax formulas, and CSV generator
 │   │   ├── revenue.test.ts          # Pure logic financial unit tests
@@ -149,12 +150,11 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 | **Revenue & Payouts** | *Mock Mode* | Planned `/api/AdminRevenue` endpoints. |
 | **Promotional Banners** | **Banners: list, create, edit and show/hide integrated; image upload planned** | `GET /admin/banners`, `POST /admin/banners/create`, `PUT /admin/banners/{id}`, `PATCH /admin/banners/{id}/status` (multipart upload planned behind `BANNER_UPLOAD_ENABLED`). |
 | **Platform Settings & Team** | *Mock Mode* | Planned `/api/AdminSettings` endpoints. |
-| **Audit Trail** | *Mock Mode* | Planned `/api/AdminAudit` endpoints. |
-| **Dashboard Overview** | *Mock Mode* | Planned `/api/AdminDashboard` endpoints. |
+| **Dashboard Overview** | **Overview: integrated** | `GET /admin/dashboard` (optional `?month=yyyy-MM` in IST; role-scoped `revenue`, `operations`, `verification`). |
 | **Locations** | *Mock Mode* | Planned `/api/AdminLocations` endpoints. |
 
 ### 3.2. Integration Switch (`src/config/integration.ts`)
-- Central switch exports `INTEGRATED_MODULES = ['auth', 'users', 'bookings', 'spaces', 'banners'] as const` and `isRealApi(module)`.
+- Central switch exports `INTEGRATED_MODULES = ['auth', 'dashboard', 'users', 'bookings', 'spaces', 'banners'] as const` and `isRealApi(module)`.
 - **Rules**:
   - If `VITE_USE_MOCKS === 'true'`, returns `false` for every module.
   - Otherwise returns `true` only for modules listed in `INTEGRATED_MODULES`, and `false` for the rest.
@@ -180,11 +180,12 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 
 ## 4. Core Modules & Feature Walkthrough
 
-### 4.1. Executive Dashboard (Operations Command Center)
-- **Top KPI Cards**: Gross Booking Value (GBV), Net Platform Commission (15% platform fee with 18% GST), active parked vehicles count, and spot verification backlog.
-- **Live Vehicles On-Site**: Read-only display of vehicles currently parked within their reserved window (status evaluated dynamically in space timezone).
-- **Pending Spot Queue Preview**: Quick-access listing of newly submitted properties.
-- **Metro Hub Volumes**: Distribution across Bengaluru, Mumbai, Delhi NCR, Pune, and Hyderabad.
+### 4.1. Executive Dashboard (`DashboardOverview.tsx`, `/overview`)
+- **Backend Integration (`isRealApi('dashboard') === true`)**:
+  - Reads solely from `GET /admin/dashboard?month=yyyy-MM` (omits `month` for the current IST month) via `useAdminDashboard` with 60s `staleTime`, 60s active-tab auto-refresh, `keepPreviousData` transitions, and URL `?month=yyyy-MM` sync across the last 12 IST months.
+  - **Role-Scoped Sections**: Automatically hides `revenue`, `operations`, or `verification` widgets returned as `null` without leaving grid gaps, or renders an empty-role state when all three are `null`.
+  - **Widgets**: Verification action banner, Gross bookings (with info tooltip & MoM growth direction), Platform commission, Parked now count & live list (linking to `/bookings?status=active&search=...`), Verification queue count & preview (linking to `/parking-spaces?status=pending&search=...`), and Top cities this month.
+- **Mock Mode (`VITE_USE_MOCKS=true`)**: Retains existing simulated dashboard metrics without audit data.
 
 ### 4.2. User Bookings Management (`BookingsManager.tsx`)
 - **Backend Integration (List & Detail)**:
@@ -212,12 +213,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 - **CSV Data Exporter**: Exports monthly accounting statement CSV files.
 - **Printable Tax Statement**: Official summary under Section 9(5) of the CGST Act and TDS Section 194-O.
 
-### 4.6. Operational Audit Trail (`AuditLogsView.tsx`)
-- Immutable historical log of administrator operations with IST timestamps.
-- **Emitted Action Types**:
-  `SPOT_APPROVED`, `SPOT_REJECTED`, `SPOT_VERIFICATION_STATUS`, `CHECKLIST_ITEM_ADDED`, `CHECKLIST_REORDERED`, `SPOT_VERIFICATION_ITEMS_UPDATED`, `SPOT_CREATED_BY_ADMIN`, `USER_BLOCKED`, `USER_STATUS_UPDATED`, `PRICING_SETTINGS_UPDATED`, `COMPANY_DETAILS_UPDATED`, `ADMIN_ADDED`, `ADMIN_ROLE_CHANGED`, `ADMIN_REMOVED`, `BOOKING_CHECKED_IN`, `SPOT_VERIFICATION_STARTED`, `PAYOUT_BATCH_DISBURSED`.
-
-### 4.7. User Directory Management (`UsersManager.tsx`)
+### 4.6. User Directory Management (`UsersManager.tsx`)
 - **Direct Backend Integration**: Connects to `/api/admin/users` using `apiClient`.
 - **Customer & Host Entities**: Roles are `User` or `Host` (`profiles.is_host`). Statuses are `Active` or `Blocked`.
 - **Verification & Host Rating**:
@@ -239,14 +235,14 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
   - **Unblock User**: Quick confirmation dialog to restore access.
   - **Governance Rules**: Admins cannot block themselves (`CANNOT_BLOCK_SELF`), Super Admin accounts cannot be blocked (`SUPER_ADMIN_PROTECTED`), and only Super Admins can block/unblock admin accounts (`FORBIDDEN_ROLE`).
 
-### 4.8. Platform Settings & Team Management (`SettingsView.tsx`)
+### 4.7. Platform Settings & Team Management (`SettingsView.tsx`)
 - **Pricing & Rules**: Platform commission percentage input (0%–100%, 2 decimals) and 18% GST rate.
 - **Company & Invoices**: Registered legal name, CIN, GSTIN, address, state/city comboboxes, support contact.
 - **Admin Team Governance**:
   - Permanent Super Admin assigned directly in the database (no portal signup or claim flow).
   - Assign operational roles (`admin`, `operations`, `fieldofficer`, `finance`, `moderator`, `support`) to existing users.
 
-### 4.9. Banners Screen (`BannersManager.tsx`, `/banners`)
+### 4.8. Banners Screen (`BannersManager.tsx`, `/banners`)
 - **Backend Integration (`isRealApi('banners') === true`)**:
   - Connects to `GET /admin/banners`, `POST /admin/banners`, `PUT /admin/banners/{id}`, and `PATCH /admin/banners/{id}/status` for `superadmin`, `admin`, and `operations`.
   - Lifecycle tabs (`All`, `Live`, `Scheduled`, `Hidden`, `Expired`) with server counts, 400ms debounced search, URL query sync, multi-column sorting (`createdAt`, `title`, `type`, `order`, `startDate`, `endDate`, `status`), fixed 20-row paging, and Refresh action.
@@ -254,7 +250,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
   - Banners are never deleted in real mode (`Hide`/`Show` toggle with confirmation; `Expired` banners are immutable and support read-only `View` and `Duplicate`).
 - **Mock Mode (`VITE_USE_MOCKS=true`)**: Retains the existing seeded localStorage carousel manager, reordering controls, `"Demo data"` badge, and delete flow.
 
-### 4.10. Access Model & Route Protection
+### 4.9. Access Model & Route Protection
 - **No Signup**: Registration is omitted from the portal. Authentication uses existing ParkMitra user credentials.
 - **Admin Session Cookie**: Uses HttpOnly `admin_access_token` cookie. Expired sessions return 401 and redirect to `/login`.
 - **RBAC Enforcement**: Users authenticated with `role: null` view the Unauthorized Access page with a Logout option.
@@ -293,6 +289,7 @@ Covers:
 6. Bookings normalization, sorting, constants, DB time formatting, and error mapping (`src/utils/bookings.test.ts`).
 7. Razorpay checkout exact-once callback dispatcher (`src/lib/razorpayCheckout.test.ts`).
 8. Banners query normalization, IST↔UTC schedule helpers, validation, and error mapping (`src/utils/banners.test.ts`).
+9. Dashboard IST month helpers, growth/bay formatters, city bar calculation, and error mapping (`src/utils/dashboard.test.ts`).
 
 ### 6.2. Compilation & Linting
 ```bash
@@ -324,7 +321,6 @@ Serves the application locally on `http://localhost:3000`.
 - `/users` — Customer & Host Directory
 - `/banners` — Promotional Hero Banners
 - `/revenue-reports` — Revenue & Financial Statements
-- `/audit-logs` — Audit Trail & Security Logs
 - `/settings` — Platform Settings & Team Management
 - `/design` — Design System Audit (Super Admin only)
 

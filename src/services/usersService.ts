@@ -20,7 +20,6 @@ import {
   DirectorySpotVerificationStatus,
 } from '../types';
 import { INITIAL_USERS, INITIAL_BOOKINGS, INITIAL_SPOTS, MOCK_USER_VEHICLES } from '../data/mockData';
-import { auditService } from './auditService';
 import apiClient from './apiClient';
 import { computeBookingStatus } from './bookingsService';
 import { buildAdminUsersParams } from '../utils/users';
@@ -227,17 +226,6 @@ export const usersService = {
     };
     list[idx] = updated;
     saveUsers(list);
-
-    // Audit log
-    await auditService.addAuditLog({
-      action: status === 'blocked' ? 'USER_BLOCKED' : 'USER_STATUS_UPDATED',
-      targetType: 'system',
-      targetId: user.id,
-      details: `${user.name} (${user.email}) status changed to ${status}${
-        reason ? `: "${reason}"` : ''
-      }`,
-      adminName,
-    });
 
     return updated;
   },

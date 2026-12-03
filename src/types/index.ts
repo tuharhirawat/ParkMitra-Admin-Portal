@@ -11,7 +11,6 @@ export type AdminTab =
   | 'users'
   | 'banners'
   | 'revenue-reports' 
-  | 'audit-logs'
   | 'settings'
   | 'design';
 
@@ -253,14 +252,4 @@ export interface MonthlyRevenueStats {
     daily: number;
     monthly_pass: number;
   };
-}
-
-export interface AuditLog {
-  id: string;
-  timestamp: string;
-  action: string;
-  adminName: string;
-  targetType: 'spot' | 'booking' | 'payout' | 'system';
-  targetId: string;
-  details: string;
 }

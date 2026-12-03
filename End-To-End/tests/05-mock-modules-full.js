@@ -139,13 +139,7 @@ async (page) => {
   await page.waitForTimeout(500);
   assert('Single payout disbursement succeeds in mock mode', true);
 
-  // 6. Audit Trail (AuditLogsView)
-  await page.getByRole('button', { name: 'Audit Trail', exact: true }).click();
-  await page.getByRole('heading', { name: /Operational Audit Trail/i }).waitFor({ timeout: 10000 });
-  await page.locator('table').getByText('PAYOUT_DISBURSED').first().waitFor({ timeout: 10000 });
-  assert('Audit Trail displays newly logged PAYOUT_DISBURSED event', true);
-
-  // 7. Settings (Pricing, Company, Team Roster bug check, Profile & Security)
+  // 6. Settings (Pricing, Company, Team Roster bug check, Profile & Security)
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByText('Platform Fee & Tax Commission Rules').waitFor({ timeout: 10000 });
 
@@ -173,16 +167,8 @@ async (page) => {
   const profileNameVal = await page.locator('input').first().inputValue();
   assert('Settings Profile & Security tab loads current admin profile', profileNameVal === 'Kunal Verma', profileNameVal);
 
-  const duplicateKeyErrors = consoleErrors.filter((e) => e.includes('Encountered two children with the same key'));
-  const otherConsoleErrors = consoleErrors.filter((e) => !e.includes('Encountered two children with the same key'));
-  if (duplicateKeyErrors.length > 0) {
-    anomalies.push(
-      `BUG FOUND in auditService.ts + AdminContext.tsx: On a fresh session, getStoredLogs() returns INITIAL_AUDIT_LOGS by reference and addAuditLog() calls list.unshift(newLog) in-place before AdminContext prepends [log, ...prev], duplicating the first generated log ID (${duplicateKeyErrors[0].split('\n').pop()?.trim() || 'duplicate key'}) in AuditLogsView`
-    );
-  }
-
   assert('No uncaught page errors', pageErrors.length === 0, pageErrors.join('; '));
-  assert('No unexpected console errors (excluding documented duplicate audit key bug)', otherConsoleErrors.length === 0, otherConsoleErrors.join('; '));
+  assert('No unexpected console errors', consoleErrors.length === 0, consoleErrors.join('; '));
 
   return {
     suite: '05-mock-modules-full',
