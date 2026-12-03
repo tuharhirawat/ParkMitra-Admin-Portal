@@ -7,3 +7,4 @@ export * from './auditService';
 export * from './usersService';
 export * from './settingsService';
 export * from './paymentService';
+export * from './bannersService';

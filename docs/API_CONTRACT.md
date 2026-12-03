@@ -88,7 +88,7 @@ Customer roles (`"user"` and `"host"`) never grant admin portal access.
 | **`/admin/parking-spaces/{id}/verification` & `/review`** | **Implemented** | Full | Full | 403 (View only) | Full | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/admin/verification-checklist`** (List, Create, Update) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminRevenue/*`** (Payouts & Ledger) | *Planned* | Full | 403 | 403 | 403 | Full | 403 | 403 | 403 `NOT_AN_ADMIN` |
-| **`/AdminBanners/*`** | *Planned* | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/banners/*`** (List, Create, Edit, Show/Hide; upload planned) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminSettings/*`** (Rules, Company) | *Planned* | Full | Full | Full | 403 | View | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminTeam/*`** (Team Roster Changes) | *Planned* | Full | 403 | 403 | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminDashboard/*`** | *Planned* | Full | Full | Full | Full | Full | Full | Full | 403 `NOT_AN_ADMIN` |
@@ -860,7 +860,112 @@ Cancels an `upcoming` or `active` booking with an audit reason (no automatic ref
 
 ---
 
-## 7. Error Codes Reference Table
+## 7. Promotional Banners Endpoints (`/admin/banners`)
+
+> **Implemented Endpoints**  
+> Enforces `[AdminAuthorize]`. Allowed roles: `superadmin`, `admin`, `operations` (all other roles receive `403 FORBIDDEN_ROLE`). Fixed server-side page size of 20 rows (`limit: 20`). Client never passes `limit`.
+> - **Banners are never deleted**: Past or unwanted banners are hidden via `PATCH /status` or expire automatically when `endDate` passes.
+> - **Timezone rule**: `startDate`, `endDate`, `createdAt`, and `updatedAt` are stored/returned as UTC ISO-8601 timestamps; the portal collects and displays schedule windows in IST (`Asia/Kolkata`, `UTC+05:30`).
+> - **Expired immutability**: Expired banners (`status: "expired"`) cannot be edited or toggled via `PUT` or `PATCH /status` (returns `409 BANNER_EXPIRED`). Admins inspect them read-only or duplicate them into a new banner.
+> - **Customer caching note**: Customer-facing home carousel caches active banners for up to ~3 minutes.
+
+### 7.1. List Banners
+**`GET /api/admin/banners`**
+
+- **Query Parameters:**
+  - `search` *(optional)*: Matches banner `title` or `linkUrl`.
+  - `status` *(optional)*: `all` | `live` | `scheduled` | `hidden` | `expired` (omit for `all`).
+  - `sortBy` *(default `createdAt`)*: `createdAt` | `title` | `type` | `order` | `startDate` | `endDate` | `status`
+  - `sortOrder` *(default `desc`)*: `asc` | `desc`
+  - `page` *(default `1`)*: 1-based page index.
+- **Response (`200 OK`):**
+  ```json
+  {
+    "data": [
+      {
+        "id": "bnr_01",
+        "title": "Monsoon EV Supercharge Pass - Flat 20% Off",
+        "bannerType": "offer",
+        "altText": "20 percent off monthly EV charging subscriptions",
+        "imageUrl": "https://cdn.parkmitra.co.in/banners/monsoon-ev.jpg",
+        "linkUrl": "/search?tag=ev",
+        "displayOrder": 1,
+        "isActive": true,
+        "status": "live",
+        "startDate": "2026-11-01T00:00:00Z",
+        "endDate": "2026-12-31T18:29:00Z",
+        "createdBy": "usr_admin_01",
+        "createdByName": "Kunal Verma",
+        "createdAt": "2026-10-31T10:15:00Z",
+        "updatedBy": null,
+        "updatedByName": null,
+        "updatedAt": null
+      }
+    ],
+    "counts": {
+      "all": 8,
+      "live": 3,
+      "scheduled": 2,
+      "hidden": 2,
+      "expired": 1
+    },
+    "page": 1,
+    "limit": 20,
+    "total": 8,
+    "totalPages": 1
+  }
+  ```
+  *Note: `counts` reflects global banner counts per lifecycle state across the table, unaffected by the `status` filter.*
+
+### 7.2. Create Banner
+**`POST /api/admin/banners/create`**
+
+- **Request Body:**
+  ```json
+  {
+    "title": "Monsoon EV Supercharge Pass - Flat 20% Off",
+    "bannerType": "offer",
+    "altText": "20 percent off monthly EV charging subscriptions",
+    "imageUrl": "https://cdn.parkmitra.co.in/banners/monsoon-ev.jpg",
+    "linkUrl": "/search?tag=ev",
+    "displayOrder": 1,
+    "isActive": true,
+    "startDate": "2026-12-01T03:30:00Z",
+    "endDate": "2026-12-31T18:29:00Z"
+  }
+  ```
+  - `bannerType`: `"offer"` | `"announcement"` | `"maintenance"`.
+  - For `"offer"` and `"announcement"`: `imageUrl` (https URL) and `altText` (3–200 chars) are required.
+  - For `"maintenance"`: `imageUrl` and `altText` are `null`.
+  - `linkUrl`: optional internal path starting with `/` (not `//`) or `https://` URL.
+  - `startDate`: optional UTC ISO-8601 timestamp (omit to default to immediate start on creation); `endDate` is mandatory and must be in the future and after `startDate`.
+- **Response (`200 OK` / `201 Created`):** Full `AdminBanner` object.
+- **Errors:** `400 INVALID_INPUT`, `403 FORBIDDEN_ROLE`.
+
+### 7.3. Update Banner
+**`PUT /api/admin/banners/{id}`**
+
+- **Request Body:** Same payload schema as `POST /api/admin/banners`.
+- **Response (`200 OK`):** Updated `AdminBanner` object.
+- **Errors:** `404 BANNER_NOT_FOUND`, `409 BANNER_EXPIRED`, `400 INVALID_INPUT`, `403 FORBIDDEN_ROLE`.
+
+### 7.4. Show / Hide Banner
+**`PATCH /api/admin/banners/{id}/status`**
+
+- **Request Body:**
+  ```json
+  {
+    "isActive": false
+  }
+  ```
+- **Response (`200 OK`):** Updated `AdminBanner` object.
+- **Errors:** `404 BANNER_NOT_FOUND`, `409 BANNER_EXPIRED`, `400 INVALID_INPUT`, `403 FORBIDDEN_ROLE`.
+
+*(Note: `POST /api/admin/banners/upload-image` for multipart image uploads is planned and currently gated behind `BANNER_UPLOAD_ENABLED = false` on the frontend.)*
+
+---
+
+## 8. Error Codes Reference Table
 
 | Error Code | HTTP Status | Meaning / Trigger Condition |
 | :--- | :---: | :--- |
@@ -890,16 +995,18 @@ Cancels an `upcoming` or `active` booking with an audit reason (no automatic ref
 | `BOOKING_FAILED` | `400`/`500` | Booking creation failed due to validation or processing error. |
 | `BOOKING_NOT_FOUND` | `404` | Specified booking ID does not exist in the database. |
 | `BOOKING_NOT_CANCELLABLE` | `409` | Booking has already ended or is already cancelled. |
+| `BANNER_NOT_FOUND` | `404` | Specified promotional banner ID no longer exists. |
+| `BANNER_EXPIRED` | `409` | Attempted to edit or toggle visibility of an expired banner. |
 | `INVALID_INPUT` | `400` | Malformed request body, invalid dates, or invalid reason length. |
 
 ---
 
-## 8. Planned Modules (Draft Shapes, Not Implemented)
+## 9. Planned Modules (Draft Shapes, Not Implemented)
 
 > **Implementation Note**:  
-> All endpoints below are currently mocked in the frontend via simulated latency services (except Auth, User Directory, User Bookings read/create/cancel, and Parking Spaces list/detail/verification/review/availability/checklist). When real backend endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
+> All endpoints below are currently mocked in the frontend via simulated latency services (except Auth, User Directory, User Bookings read/create/cancel, Parking Spaces list/detail/verification/review/availability/checklist, and Promotional Banners list/create/edit/show-hide). When real backend endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
 
-### 8.1. Bookings Reschedule Actions (`/api/AdminBookings`, Planned)
+### 9.1. Bookings Reschedule Actions (`/api/AdminBookings`, Planned)
 *Planned Roles: `superadmin`, `admin`, `operations`*  
 *Note: Read, create, Razorpay payment, and cancel endpoints under `/admin/bookings` are implemented in Section 5. Reschedule remains planned.*
 
@@ -908,13 +1015,13 @@ Calculates delta for customer rescheduling. If delta $> 0$, returns `409 PAYMENT
 
 ---
 
-### 8.2. Admin-Created Parking Spaces (`/api/admin/parking-spaces`, Planned)
+### 9.2. Admin-Created Parking Spaces (`/api/admin/parking-spaces`, Planned)
 *Planned Roles: `superadmin`, `operations`*  
 *Note: List, detail, verification, review, availability, and checklist endpoints are implemented in Section 6. Creating a new space on behalf of a host remains planned.*
 
 ---
 
-### 6.3. Revenue & Settlement (`/api/AdminRevenue`)
+### 9.3. Revenue & Settlement (`/api/AdminRevenue`)
 *Planned Roles: `superadmin`, `finance`*
 
 #### `GET /api/AdminRevenue/MonthlyStatement?period=2026-11`
@@ -925,18 +1032,13 @@ Payload: `{ "payoutIds": ["pay_001", "pay_002"] }`.
 
 ---
 
-### 6.4. Promotional Banners (`/api/AdminBanners`)
-*Planned Roles: `superadmin`, `admin`, `operations`*
-
-#### `GET /api/AdminBanners`
-Returns active marketing banners for the driver app carousel.
-
-#### `POST /api/AdminBanners`
-Creates a promotional hero banner with schedule window.
+### 9.4. Banner Image Upload (`/api/admin/banners/upload-image`, Planned)
+*Planned Roles: `superadmin`, `admin`, `operations`*  
+*Note: Banner list, create, update, and status toggling are implemented in Section 7. Multipart image file upload (`POST /api/admin/banners/upload-image`) is planned and gated behind `BANNER_UPLOAD_ENABLED = false` until storage is wired.*
 
 ---
 
-### 6.5. Settings & Team Governance (`/api/AdminSettings`)
+### 9.5. Settings & Team Governance (`/api/AdminSettings`)
 *Planned Roles: Pricing & Company: `superadmin`, `admin`, `operations`; Team Roster: `superadmin` only*
 
 #### `GET /api/AdminSettings`

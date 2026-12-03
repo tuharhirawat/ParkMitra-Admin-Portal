@@ -40,7 +40,7 @@ const AdminLayout: React.FC = () => {
       bookings: 'User Bookings | ParkMitra Central HQ',
       'parking-spaces': 'Parking Spaces | ParkMitra Central HQ',
       users: 'User Directory | ParkMitra Central HQ',
-      banners: 'Promotional Banners | ParkMitra Central HQ',
+      banners: 'Banners | ParkMitra Central HQ',
       'revenue-reports': 'Revenue & Financial Statements | ParkMitra Central HQ',
       'audit-logs': 'Audit Trail & Compliance | ParkMitra Central HQ',
       settings: 'Platform Settings | ParkMitra Central HQ',

@@ -60,7 +60,7 @@ export const TAB_TITLES: Record<AdminTab, string> = {
   bookings: 'User Bookings',
   'parking-spaces': 'Parking Spaces',
   users: 'User & Driver Directory',
-  banners: 'Promotional Banners',
+  banners: 'Banners',
   'revenue-reports': 'Revenue & Financial Reports',
   'audit-logs': 'Audit Logs & Trail',
   settings: 'Platform Settings',

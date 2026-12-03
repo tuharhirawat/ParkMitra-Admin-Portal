@@ -1,5 +1,17 @@
-import { BannerItem, BannerStatus, CreateBannerRequest, UpdateBannerRequest } from '../types';
+import {
+  BannerItem,
+  BannerStatus,
+  CreateBannerRequest,
+  UpdateBannerRequest,
+  AdminBanner,
+  AdminBannersQuery,
+  AdminBannersListResponse,
+  AdminBannerUpsertRequest,
+} from '../types';
 import { getAppToday } from '../lib/bookingHelpers';
+import apiClient from './apiClient';
+import { isRealApi } from '../config/integration';
+import { buildAdminBannersParams } from '../utils/banners';
 
 const BANNERS_STORAGE_KEY = 'parkmitra_admin_banners';
 
@@ -137,7 +149,7 @@ function saveStoredBanners(banners: BannerItem[]): void {
  * Endpoints:
  * - GET /admin/banners
  * - POST /admin/banners/upload (multipart -> { url })
- * - POST /admin/banners { title, imageUrl, altText, linkUrl?, startsAt?, endsAt?, active }
+ * - POST /admin/banners/create { title, imageUrl, altText, linkUrl?, startsAt?, endsAt?, active }
  * - PATCH /admin/banners/:id
  * - PATCH /admin/banners/reorder { orderedIds }
  * - DELETE /admin/banners/:id
@@ -277,4 +289,74 @@ export const bannersService = {
     saveStoredBanners(filtered);
     return true;
   },
+
+  // -------------------------------------------------------------------------
+  // Real Backend API Endpoints (/admin/banners)
+  // -------------------------------------------------------------------------
+
+  async getAdminBanners(
+    query: AdminBannersQuery = {},
+    signal?: AbortSignal
+  ): Promise<AdminBannersListResponse> {
+    if (!isRealApi('banners')) {
+      throw new Error('getAdminBanners is only used when real banners API is enabled');
+    }
+    const response = await apiClient.get<AdminBannersListResponse>('/admin/banners', {
+      params: buildAdminBannersParams(query),
+      signal,
+    });
+    return response.data;
+  },
+
+  async createAdminBanner(payload: AdminBannerUpsertRequest): Promise<AdminBanner> {
+    if (!isRealApi('banners')) {
+      throw new Error('createAdminBanner is only used when real banners API is enabled');
+    }
+    const response = await apiClient.post<AdminBanner>('/admin/banners/create', payload);
+    return response.data;
+  },
+
+  async updateAdminBanner(
+    id: string,
+    payload: AdminBannerUpsertRequest
+  ): Promise<AdminBanner> {
+    if (!isRealApi('banners')) {
+      throw new Error('updateAdminBanner is only used when real banners API is enabled');
+    }
+    const response = await apiClient.put<AdminBanner>(
+      `/admin/banners/${encodeURIComponent(id)}`,
+      payload
+    );
+    return response.data;
+  },
+
+  async updateAdminBannerStatus(id: string, isActive: boolean): Promise<AdminBanner> {
+    if (!isRealApi('banners')) {
+      throw new Error('updateAdminBannerStatus is only used when real banners API is enabled');
+    }
+    const response = await apiClient.patch<AdminBanner>(
+      `/admin/banners/${encodeURIComponent(id)}/status`,
+      { isActive }
+    );
+    return response.data;
+  },
+
+  async uploadAdminBannerImage(file: File): Promise<{ url: string }> {
+    if (!isRealApi('banners')) {
+      throw new Error('uploadAdminBannerImage is only used when real banners API is enabled');
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post<{ url: string }>(
+      '/admin/banners/upload-image',
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data;
+  },
 };
+

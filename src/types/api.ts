@@ -869,3 +869,93 @@ export interface AdminSpaceReviewsPage {
   summary: AdminSpaceReviewSummary;
 }
 
+// ---------------------------------------------------------------------------
+// Admin Banners Types (/admin/banners)
+// ---------------------------------------------------------------------------
+
+export type AdminBannerType = 'offer' | 'announcement' | 'maintenance';
+
+export type AdminBannerStatus = 'live' | 'scheduled' | 'hidden' | 'expired';
+
+export type AdminBannerSortBy =
+  | 'createdAt'
+  | 'title'
+  | 'type'
+  | 'order'
+  | 'startDate'
+  | 'endDate'
+  | 'status';
+
+export interface AdminBannerCounts {
+  all: number;
+  live: number;
+  scheduled: number;
+  hidden: number;
+  expired: number;
+}
+
+export interface AdminBanner {
+  id: string;
+  title: string;
+  bannerType: AdminBannerType | string;
+  altText: string | null;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  status: AdminBannerStatus;
+  startDate: string; // ISO-8601 UTC
+  endDate: string; // ISO-8601 UTC
+  createdBy: string;
+  createdByName: string | null;
+  createdAt: string; // ISO-8601 UTC
+  updatedBy: string | null;
+  updatedByName: string | null;
+  updatedAt: string | null; // ISO-8601 UTC
+}
+
+export interface AdminBannersQuery {
+  search?: string;
+  status?: AdminBannerStatus | 'all';
+  sortBy?: AdminBannerSortBy;
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+}
+
+export interface AdminBannersListResponse {
+  data: AdminBanner[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: AdminBannerCounts;
+}
+
+export interface AdminBannerForm {
+  bannerType: AdminBannerType;
+  title: string;
+  imageUrl: string;
+  altText: string;
+  linkUrl: string;
+  displayOrder: number;
+  startDate: string; // IST datetime-local string "yyyy-MM-ddTHH:mm" (optional; blank => now)
+  endDate: string; // IST datetime-local string "yyyy-MM-ddTHH:mm" (required)
+  isActive: boolean;
+}
+
+export interface AdminBannerUpsertRequest {
+  title: string;
+  bannerType: AdminBannerType;
+  altText: string | null;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  startDate?: string; // ISO-8601 UTC; omit when blank to default to now
+  endDate: string; // ISO-8601 UTC
+}
+
+export interface UpdateAdminBannerStatusRequest {
+  isActive: boolean;
+}
+

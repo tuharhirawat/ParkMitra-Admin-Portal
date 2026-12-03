@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INTEGRATED_MODULES, isRealApi } from './integration';
 
-test('INTEGRATED_MODULES contains auth, users, bookings, and spaces', () => {
-  assert.deepEqual(INTEGRATED_MODULES, ['auth', 'users', 'bookings', 'spaces']);
+test('INTEGRATED_MODULES contains auth, users, bookings, spaces, and banners', () => {
+  assert.deepEqual(INTEGRATED_MODULES, ['auth', 'users', 'bookings', 'spaces', 'banners']);
 });
 
 test('isRealApi returns true for integrated modules when VITE_USE_MOCKS is not true', () => {
@@ -11,10 +11,11 @@ test('isRealApi returns true for integrated modules when VITE_USE_MOCKS is not t
   assert.equal(isRealApi('users'), true);
   assert.equal(isRealApi('bookings'), true);
   assert.equal(isRealApi('spaces'), true);
+  assert.equal(isRealApi('banners'), true);
 });
 
 test('isRealApi returns false for non-integrated modules', () => {
   assert.equal(isRealApi('revenue'), false);
-  assert.equal(isRealApi('banners'), false);
+  assert.equal(isRealApi('settings'), false);
   assert.equal(isRealApi('unknown'), false);
 });
