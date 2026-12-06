@@ -153,11 +153,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
-        className="w-full max-w-md bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-xl max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:max-h-[90vh] shadow-2xl p-6 overflow-y-auto animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-md glass-popover text-[var(--text)] border rounded-2xl max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:max-h-[90vh] p-6 overflow-y-auto animate-in fade-in zoom-in-95 duration-150"
       >
         <div className="flex items-start gap-3">
           <div
-            className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
               variant === 'danger'
                 ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
                 : 'bg-[var(--accent-subtle)] text-[var(--accent)] border border-[var(--border)]'
@@ -170,10 +170,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <h2 id={titleId} className="text-base font-semibold leading-tight">
+            <h2 id={titleId} className="type-card-title leading-tight">
               {title}
             </h2>
-            <p id={descId} className="mt-1 text-sm text-[var(--text-muted)] leading-relaxed">
+            <p id={descId} className="mt-1 type-body text-[var(--text-muted)] leading-relaxed">
               {message}
             </p>
           </div>
@@ -181,7 +181,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
         {/* Optional summary rows */}
         {summaryRows && summaryRows.length > 0 && (
-          <div className="mt-4 p-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg space-y-2 text-xs">
+          <div className="mt-4 p-3 liquid-glass-subtle border rounded-xl space-y-2 text-xs">
             {summaryRows.map((row, idx) => (
               <div key={idx} className="flex justify-between items-center gap-2">
                 <span className="text-[var(--text-muted)] font-medium">{row.label}</span>
@@ -209,7 +209,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               onChange={(e) => setTypedConfirm(e.target.value)}
               disabled={isBusy}
               placeholder={expectedMatch}
-              className="w-full px-3 py-2 text-sm bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--focus-ring)] rounded-lg focus:outline-none transition-colors font-mono min-h-[44px]"
+              className="w-full px-3 py-2 text-sm liquid-glass-subtle border focus:border-[var(--focus-ring)] rounded-xl focus:outline-none transition-colors font-mono min-h-[44px]"
             />
           </div>
         )}
@@ -221,7 +221,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             onClick={onClose}
             disabled={isBusy}
-            className="px-4 py-2 min-h-[44px] text-sm font-medium text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 min-h-[44px] text-sm font-medium text-[var(--text)] liquid-glass-subtle hover:bg-[var(--surface)] border rounded-full transition-colors cursor-pointer disabled:opacity-50"
           >
             {cancelText}
           </button>
@@ -229,7 +229,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             onClick={handleConfirm}
             disabled={isConfirmDisabled}
-            className={`px-4 py-2 min-h-[44px] text-sm font-medium rounded-lg transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`px-5 py-2 min-h-[44px] text-sm font-medium rounded-full transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               variant === 'danger'
                 ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs'
                 : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold shadow-xs'

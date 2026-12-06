@@ -217,6 +217,14 @@ export function computeCityBarPercent(gbv: number, maxGbv: number): number {
 }
 
 /**
+ * Computes clamped bay occupancy percentage (0–100) for circular utilization ring.
+ */
+export function computeOccupancyPercent(occupiedCount: number, totalBays: number): number {
+  if (totalBays <= 0 || occupiedCount <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((occupiedCount / totalBays) * 100)));
+}
+
+/**
  * Maps GET /admin/dashboard API errors into user-facing copy.
  */
 export function formatDashboardErrorMessage(err: any): {

@@ -51,6 +51,13 @@ interface MobileFilterDraft {
   maxBookings: string;
 }
 
+function getUserMonogram(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export const UsersManager: React.FC = () => {
   const { currentUser } = useAdmin();
 
@@ -611,20 +618,22 @@ export const UsersManager: React.FC = () => {
     switch (status) {
       case 'active':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
-            Active
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)] whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)] shrink-0" aria-hidden="true" />
+            <span>Active</span>
           </span>
         );
       case 'blocked':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)]">
-            Blocked
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0" aria-hidden="true" />
+            <span>Blocked</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
-            {status}
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)] whitespace-nowrap">
+            <span>{status}</span>
           </span>
         );
     }
@@ -633,7 +642,7 @@ export const UsersManager: React.FC = () => {
   const renderRoleBadge = (role: DirectoryUserRole) => {
     return (
       <span
-        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold capitalize border ${
+        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${
           role === 'host'
             ? 'bg-[var(--accent-subtle)] text-[var(--accent-text)] border-[var(--accent)]/30'
             : 'bg-[var(--surface-2)] text-[var(--text-muted)] border-[var(--border)]'
@@ -660,7 +669,7 @@ export const UsersManager: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] shadow-lg flex items-center justify-between gap-2 animate-in fade-in slide-in-from-top-2"
+          className="p-3.5 rounded-2xl glass-popover border text-xs font-semibold text-[var(--text)] flex items-center justify-between gap-2 animate-in fade-in slide-in-from-top-2"
         >
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0" />
@@ -678,38 +687,40 @@ export const UsersManager: React.FC = () => {
       )}
 
       {/* 1. Page Header: Title & Count Badges wrap onto a second row instead of overflowing */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs flex flex-wrap items-start sm:items-center justify-between gap-3.5 transition-colors w-full min-w-0">
+      <div className="p-4 sm:p-5 rounded-2xl liquid-glass border flex flex-wrap items-start sm:items-center justify-between gap-3.5 transition-colors w-full min-w-0">
         <div className="min-w-0 flex-1 w-full sm:w-auto">
-          <h2 className="text-sm sm:text-base font-bold text-[var(--text)] flex items-center gap-2 flex-wrap">
+          <h1 className="type-page-title text-[var(--text)] flex items-center gap-2.5 flex-wrap">
             <Users className="w-5 h-5 text-[var(--text-subtle)] shrink-0" />
             <span className="break-words">Customer & Host Directory</span>
             {!isRealApi('users') && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium uppercase tracking-wider bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium uppercase tracking-wider liquid-glass-subtle text-[var(--text-muted)] border">
                 Demo data
               </span>
             )}
-          </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5 break-words">
+          </h1>
+          <p className="type-page-subtitle text-[var(--text-muted)] mt-1 break-words">
             Directory of registered drivers, parking spot hosts, and verified property managers.
           </p>
         </div>
 
         {/* Directory Metrics: Wrap onto a second line cleanly */}
         <div className="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto shrink-0">
-          <div className="px-3 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-medium whitespace-nowrap">
+          <div className="px-3 py-1.5 rounded-full liquid-glass-subtle border text-[var(--text)] font-medium whitespace-nowrap">
             <span className="font-bold tabular-nums">{summary.total}</span> Total
           </div>
-          <div className="px-3 py-1.5 rounded-lg bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-[var(--status-success)] font-medium whitespace-nowrap">
+          <div className="px-3 py-1.5 rounded-full bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-[var(--status-success)] font-medium whitespace-nowrap inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)] shrink-0" aria-hidden="true" />
             <span className="font-bold tabular-nums">{summary.active}</span> Active
           </div>
-          <div className="px-3 py-1.5 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger)] font-medium whitespace-nowrap">
+          <div className="px-3 py-1.5 rounded-full bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger)] font-medium whitespace-nowrap inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-danger)] shrink-0" aria-hidden="true" />
             <span className="font-bold tabular-nums">{summary.blocked}</span> Blocked
           </div>
         </div>
       </div>
 
       {/* 2. Filter Controls Container */}
-      <div className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs space-y-3.5 transition-colors w-full min-w-0">
+      <div className="p-4 sm:p-5 rounded-2xl liquid-glass border space-y-3.5 transition-colors w-full min-w-0">
         {/* Search Bar: Always full width */}
         <div className="relative w-full min-w-0">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none" />
@@ -719,7 +730,7 @@ export const UsersManager: React.FC = () => {
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search by name, email, mobile, or GUID..."
             aria-label="Search users"
-            className="w-full h-[44px] min-h-[44px] pl-10 pr-10 bg-[var(--surface-2)] border border-[var(--border)] rounded-xl text-base sm:text-xs text-[var(--text)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)] transition-colors"
+            className="w-full h-[44px] min-h-[44px] pl-10 pr-10 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)] transition-colors"
           />
           {searchInput && (
             <button
@@ -740,7 +751,7 @@ export const UsersManager: React.FC = () => {
               ref={filtersButtonRef}
               type="button"
               onClick={openMobileSheet}
-              className="w-full min-[480px]:flex-1 h-[44px] min-h-[44px] px-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] flex items-center justify-center gap-2 hover:bg-[var(--surface)] transition-colors cursor-pointer"
+              className="w-full min-[480px]:flex-1 h-[44px] min-h-[44px] px-3.5 rounded-full liquid-glass-subtle border text-xs font-semibold text-[var(--text)] flex items-center justify-center gap-2 hover:bg-[var(--surface)] transition-colors cursor-pointer"
               aria-label="Open filter options"
             >
               <SlidersHorizontal className="w-4 h-4 text-[var(--accent-text)]" />
@@ -757,7 +768,7 @@ export const UsersManager: React.FC = () => {
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortField)}
                 aria-label="Sort users by"
-                className="flex-1 min-[480px]:flex-none min-[480px]:w-44 h-[44px] min-h-[44px] px-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)] focus:outline-none cursor-pointer"
+                className="flex-1 min-[480px]:flex-none min-[480px]:w-44 h-[44px] min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none cursor-pointer"
               >
                 <option value="joinedDate">Date Joined</option>
                 <option value="name">Name</option>
@@ -768,7 +779,7 @@ export const UsersManager: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'))}
-                className="h-[44px] w-[44px] min-h-[44px] min-w-[44px] rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] flex items-center justify-center hover:bg-[var(--surface)] transition-colors cursor-pointer shrink-0"
+                className="h-[44px] w-[44px] min-h-[44px] min-w-[44px] rounded-xl liquid-glass-subtle border text-[var(--text)] flex items-center justify-center hover:bg-[var(--surface)] transition-colors cursor-pointer shrink-0"
                 aria-label={`Toggle sort order (currently ${sortOrder === 'asc' ? 'ascending' : 'descending'})`}
               >
                 {sortOrder === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
@@ -793,10 +804,10 @@ export const UsersManager: React.FC = () => {
                         key={r}
                         type="button"
                         onClick={() => toggleRole(r)}
-                        className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium border capitalize transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                        className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-medium border capitalize transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           isSel
                             ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)] font-semibold'
-                            : 'bg-[var(--surface-2)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text)]'
+                            : 'liquid-glass-subtle text-[var(--text-muted)] hover:text-[var(--text)]'
                         }`}
                       >
                         {isSel && <Check className="w-3.5 h-3.5 shrink-0" />}
@@ -818,10 +829,10 @@ export const UsersManager: React.FC = () => {
                         key={st}
                         type="button"
                         onClick={() => toggleStatus(st)}
-                        className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium border capitalize transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                        className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-medium border capitalize transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           isSel
                             ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)] font-semibold'
-                            : 'bg-[var(--surface-2)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text)]'
+                            : 'liquid-glass-subtle text-[var(--text-muted)] hover:text-[var(--text)]'
                         }`}
                       >
                         {isSel && <Check className="w-3.5 h-3.5 shrink-0" />}
@@ -844,7 +855,7 @@ export const UsersManager: React.FC = () => {
                   value={phoneVerifiedFilter}
                   onChange={(e) => setPhoneVerifiedFilter(e.target.value as any)}
                   aria-label="Filter by phone verification"
-                  className="w-full min-w-0 h-[44px] min-h-[44px] px-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                  className="w-full min-w-0 h-[44px] min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
                 >
                   <option value="any">Phone: Any</option>
                   <option value="yes">Phone: Verified</option>
@@ -861,7 +872,7 @@ export const UsersManager: React.FC = () => {
                   value={hasSpotsFilter}
                   onChange={(e) => setHasSpotsFilter(e.target.value as any)}
                   aria-label="Filter by spots owned"
-                  className="w-full min-w-0 h-[44px] min-h-[44px] px-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                  className="w-full min-w-0 h-[44px] min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
                 >
                   <option value="any">Any</option>
                   <option value="yes">Yes</option>
@@ -880,14 +891,14 @@ export const UsersManager: React.FC = () => {
                     value={joinedFrom}
                     onChange={(e) => setJoinedFrom(e.target.value)}
                     aria-label="Joined from date"
-                    className="w-full min-w-0 h-[44px] min-h-[44px] px-2.5 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                    className="w-full min-w-0 h-[44px] min-h-[44px] px-2.5 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
                   />
                   <input
                     type="date"
                     value={joinedTo}
                     onChange={(e) => setJoinedTo(e.target.value)}
                     aria-label="Joined to date"
-                    className="w-full min-w-0 h-[44px] min-h-[44px] px-2.5 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                    className="w-full min-w-0 h-[44px] min-h-[44px] px-2.5 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
                   />
                 </div>
                 {dateValidationError && (
@@ -910,7 +921,7 @@ export const UsersManager: React.FC = () => {
                     value={minBookings}
                     onChange={(e) => setMinBookings(e.target.value)}
                     aria-label="Minimum bookings"
-                    className="w-full min-w-0 h-[44px] min-h-[44px] px-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                    className="w-full min-w-0 h-[44px] min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
                   />
                   <input
                     type="number"
@@ -919,7 +930,7 @@ export const UsersManager: React.FC = () => {
                     value={maxBookings}
                     onChange={(e) => setMaxBookings(e.target.value)}
                     aria-label="Maximum bookings"
-                    className="w-full min-w-0 h-[44px] min-h-[44px] px-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                    className="w-full min-w-0 h-[44px] min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
                   />
                 </div>
                 {bookingsValidationError && (
@@ -1097,9 +1108,9 @@ export const UsersManager: React.FC = () => {
 
       {/* Error state */}
       {listErrorMessage && !listResponse && (
-        <div className="p-8 text-center text-xs text-[var(--text-muted)] bg-[var(--surface)] rounded-xl border border-[var(--border)] space-y-3">
+        <div className="p-8 text-center text-xs text-[var(--text-muted)] liquid-glass rounded-2xl border space-y-3">
           <AlertCircle className="w-8 h-8 text-[var(--status-danger)] mx-auto" />
-          <p className="font-semibold text-sm text-[var(--text)]">{listErrorMessage}</p>
+          <p className="type-card-title text-[var(--text)]">{listErrorMessage}</p>
           {(listQueryError as any)?.response?.status !== 403 && (
             <p className="text-xs text-[var(--text-muted)]">
               Please check your connection or try again.
@@ -1108,7 +1119,7 @@ export const UsersManager: React.FC = () => {
           <button
             type="button"
             onClick={() => refetchList()}
-            className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--on-accent)] text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+            className="min-h-[44px] px-5 py-2 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
           >
             Retry
           </button>
@@ -1128,7 +1139,7 @@ export const UsersManager: React.FC = () => {
                 Array.from({ length: 3 }).map((_, i) => (
                   <div
                     key={i}
-                    className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs space-y-3 animate-pulse"
+                    className="p-4 rounded-2xl liquid-glass border space-y-3 animate-pulse"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -1147,16 +1158,16 @@ export const UsersManager: React.FC = () => {
                   </div>
                 ))
               ) : usersList.length === 0 ? (
-                <div className="p-8 text-center text-xs text-[var(--text-muted)] bg-[var(--surface)] rounded-xl border border-[var(--border)] space-y-3">
+                <div className="p-8 text-center text-xs text-[var(--text-muted)] liquid-glass rounded-2xl border space-y-3">
                   <Users className="w-8 h-8 text-[var(--text-subtle)] mx-auto opacity-50" />
-                  <p className="font-semibold text-sm text-[var(--text)]">No matching users found</p>
+                  <p className="type-card-title text-[var(--text)]">No matching users found</p>
                   <p className="text-xs text-[var(--text-muted)]">
                     No users match the selected filters or search query.
                   </p>
                   <button
                     type="button"
                     onClick={handleClearAll}
-                    className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] font-semibold hover:bg-[var(--surface)] transition-colors cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 rounded-full liquid-glass-subtle border text-xs text-[var(--text)] font-semibold hover:bg-[var(--surface)] transition-colors cursor-pointer"
                   >
                     Clear all filters
                   </button>
@@ -1164,21 +1175,28 @@ export const UsersManager: React.FC = () => {
               ) : (
                 usersList.map((user) => {
                   const isSelf = currentUser?.userId === user.id;
+                  const monogram = getUserMonogram(user.name);
                   return (
                     <div
                       key={user.id}
                       onClick={() => openUserDrawer(user.id)}
-                      className="user-card-container p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs space-y-3 hover:border-[var(--border-strong)] transition-colors cursor-pointer w-full min-w-0"
+                      className="user-card-container p-4 rounded-2xl liquid-glass border space-y-3 hover:border-[var(--border-strong)] transition-colors cursor-pointer w-full min-w-0"
                     >
                       {/* Header: Name/Email truncate; status & role badges top right on >=360px, drop below name under 360px */}
                       <div className="card-header-flex flex flex-col justify-between gap-2 min-w-0">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="w-10 h-10 rounded-full bg-[var(--surface-2)] text-[var(--text)] flex items-center justify-center font-bold text-sm shrink-0 uppercase border border-[var(--border)]">
-                            {user.name.charAt(0)}
+                          <div
+                            className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0 uppercase border ${
+                              user.role === 'host'
+                                ? 'bg-[var(--accent-subtle)] text-[var(--accent-text)] border-[var(--accent)]/25'
+                                : 'bg-[var(--surface-2)] text-[var(--text)] border-[var(--border-strong)]'
+                            }`}
+                          >
+                            {monogram}
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="text-sm font-bold text-[var(--text)] truncate">
+                              <h4 className="type-card-title text-[var(--text)] truncate">
                                 {user.name}
                               </h4>
                               {user.rating !== null && (
@@ -1287,16 +1305,16 @@ export const UsersManager: React.FC = () => {
           ) : (
             /* High-Density Desktop Table (>= 768px content width) */
             /* Table scrolls horizontally inside its own container with sticky header and sticky first column */
-            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs transition-colors w-full min-w-0">
+            <div className="liquid-glass border rounded-2xl overflow-hidden transition-colors w-full min-w-0">
               <div className="overflow-x-auto w-full max-w-full">
                 <table
                   className={`w-full text-left border-collapse text-xs min-w-[760px] ${isListFetching ? 'opacity-60 transition-opacity' : ''}`}
                   aria-busy={isListFetching}
                 >
                   <thead>
-                    <tr className="bg-[var(--surface-2)] border-b border-[var(--border)] text-xs font-semibold text-[var(--text-subtle)] uppercase tracking-wider sticky top-0 z-20">
+                    <tr className="bg-[var(--glass-bg-subtle)] border-b border-[var(--border)] text-xs font-semibold text-[var(--text-subtle)] uppercase tracking-wider sticky top-0 z-20">
                       <th
-                        className="py-3.5 px-4 cursor-pointer hover:text-[var(--text)] transition-colors select-none sticky left-0 z-30 bg-[var(--surface-2)] shadow-[1px_0_0_0_var(--border)]"
+                        className="py-3.5 px-4 cursor-pointer hover:text-[var(--text)] transition-colors select-none sticky left-0 z-30 bg-[var(--surface-solid)] shadow-[1px_0_0_0_var(--border)]"
                         onClick={() => handleSortChange('name')}
                         aria-sort={getSortAria('name')}
                       >
@@ -1361,7 +1379,7 @@ export const UsersManager: React.FC = () => {
                     {isInitialSkeleton ? (
                       Array.from({ length: 5 }).map((_, i) => (
                         <tr key={i} className="animate-pulse">
-                          <td className="py-4 px-4 sticky left-0 z-10 bg-[var(--surface)] shadow-[1px_0_0_0_var(--border)]">
+                          <td className="py-4 px-4 sticky left-0 z-10 bg-[var(--surface-solid)] shadow-[1px_0_0_0_var(--border)]">
                             <div className="flex items-center gap-3">
                               <div className="w-8 h-8 rounded-full bg-[var(--surface-2)] shrink-0" />
                               <div className="space-y-1.5 flex-1 min-w-0">
@@ -1401,21 +1419,28 @@ export const UsersManager: React.FC = () => {
                     ) : (
                       usersList.map((user) => {
                         const isSelf = currentUser?.userId === user.id;
+                        const monogram = getUserMonogram(user.name);
                         return (
                           <tr
                             key={user.id}
                             onClick={() => openUserDrawer(user.id)}
-                            className="hover:bg-[var(--surface-2)] transition-colors cursor-pointer group"
+                            className="hover:bg-[var(--glass-bg-subtle)] transition-colors cursor-pointer group"
                           >
                             {/* Sticky First Column */}
-                            <td className="py-3 px-4 sticky left-0 z-10 bg-[var(--surface)] group-hover:bg-[var(--surface-2)] shadow-[1px_0_0_0_var(--border)] transition-colors">
+                            <td className="py-3 px-4 sticky left-0 z-10 bg-[var(--surface-solid)] shadow-[1px_0_0_0_var(--border)] transition-colors">
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-full bg-[var(--surface-2)] text-[var(--text)] flex items-center justify-center font-bold text-xs shrink-0 uppercase border border-[var(--border)] group-hover:border-[var(--border-strong)] transition-colors">
-                                  {user.name.charAt(0)}
+                                <div
+                                  className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 uppercase border transition-colors ${
+                                    user.role === 'host'
+                                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-text)] border-[var(--accent)]/25'
+                                      : 'bg-[var(--surface-2)] text-[var(--text)] border-[var(--border-strong)]'
+                                  }`}
+                                >
+                                  {monogram}
                                 </div>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="font-bold text-sm text-[var(--text)] group-hover:text-[var(--accent-text)] transition-colors">
+                                    <span className="type-body font-bold text-[var(--text)] group-hover:text-[var(--accent-text)] transition-colors">
                                       {user.name}
                                     </span>
                                     {user.rating !== null && (
@@ -1425,7 +1450,7 @@ export const UsersManager: React.FC = () => {
                                       </span>
                                     )}
                                     {isSelf && (
-                                      <span className="text-[11px] text-[var(--accent-text)] font-mono font-semibold">
+                                      <span className="text-[11px] text-[var(--accent-text)] font-semibold">
                                         (You)
                                       </span>
                                     )}
@@ -1460,7 +1485,7 @@ export const UsersManager: React.FC = () => {
                               </div>
                             </td>
 
-                            <td className="py-3 px-4 whitespace-nowrap font-mono text-[var(--text)] text-xs">
+                            <td className="py-3 px-4 whitespace-nowrap tabular-nums text-[var(--text)] text-xs">
                               {user.totalSpotsOwned > 0 ? (
                                 <span className="font-semibold">{user.totalSpotsOwned} bays</span>
                               ) : (
@@ -1468,11 +1493,11 @@ export const UsersManager: React.FC = () => {
                               )}
                             </td>
 
-                            <td className="py-3 px-4 whitespace-nowrap font-mono text-[var(--text)] text-xs font-semibold">
+                            <td className="py-3 px-4 whitespace-nowrap tabular-nums text-[var(--text)] text-xs font-semibold">
                               {user.totalBookings}
                             </td>
 
-                            <td className="py-3 px-4 whitespace-nowrap font-mono text-[var(--text-muted)] text-xs">
+                            <td className="py-3 px-4 whitespace-nowrap tabular-nums text-[var(--text-muted)] text-xs">
                               {user.joinedDate}
                             </td>
 
@@ -1534,12 +1559,12 @@ export const UsersManager: React.FC = () => {
 
           {/* 4. Pagination: Under 480px show Prev, Page X of Y, Next in one row. Show numbered buttons from 480px up */}
           {!isInitialSkeleton && totalCount > 0 && (
-            <div className="p-3.5 border-t border-[var(--border)] bg-[var(--surface-2)] rounded-xl flex items-center justify-between gap-2 text-xs w-full min-w-0">
+            <div className="p-3.5 border rounded-2xl liquid-glass flex items-center justify-between gap-2 text-xs w-full min-w-0">
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="min-h-[44px] px-3.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] font-semibold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--surface-2)] transition-colors cursor-pointer inline-flex items-center justify-center touch-manipulation shrink-0"
+                className="min-h-[44px] px-4 rounded-full liquid-glass-subtle border text-[var(--text)] font-semibold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--surface)] transition-colors cursor-pointer inline-flex items-center justify-center touch-manipulation shrink-0"
                 aria-label="Go to previous page"
               >
                 Previous
@@ -1559,10 +1584,10 @@ export const UsersManager: React.FC = () => {
                         key={pg}
                         type="button"
                         onClick={() => setCurrentPage(pg)}
-                        className={`min-h-[44px] min-w-[44px] rounded-lg text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center justify-center tabular-nums touch-manipulation ${
+                        className={`min-h-[44px] min-w-[44px] rounded-full text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center justify-center tabular-nums touch-manipulation ${
                           pg === currentPage
                             ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)] font-bold'
-                            : 'bg-[var(--surface)] text-[var(--text)] border-[var(--border)] hover:bg-[var(--surface-2)]'
+                            : 'liquid-glass-subtle text-[var(--text)] hover:bg-[var(--surface)]'
                         }`}
                         aria-label={`Page ${pg}`}
                         aria-current={pg === currentPage ? 'page' : undefined}
@@ -1577,7 +1602,7 @@ export const UsersManager: React.FC = () => {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage >= totalPages}
-                  className="min-h-[44px] px-3.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] font-semibold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--surface-2)] transition-colors cursor-pointer inline-flex items-center justify-center touch-manipulation shrink-0"
+                  className="min-h-[44px] px-4 rounded-full liquid-glass-subtle border text-[var(--text)] font-semibold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--surface)] transition-colors cursor-pointer inline-flex items-center justify-center touch-manipulation shrink-0"
                   aria-label="Go to next page"
                 >
                   Next
@@ -1601,10 +1626,10 @@ export const UsersManager: React.FC = () => {
             aria-modal="true"
             aria-labelledby="filter-dialog-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[calc(100vw-1rem)] sm:w-[min(calc(100vw-2rem),520px)] sm:max-w-[520px] bg-[var(--surface)] border-t sm:border border-[var(--border)] rounded-t-2xl sm:rounded-2xl max-h-[90dvh] sm:max-h-[85dvh] flex flex-col shadow-2xl overflow-hidden focus:outline-none animate-in fade-in slide-in-from-bottom-4 duration-200"
+            className="w-full max-w-[calc(100vw-1rem)] sm:w-[min(calc(100vw-2rem),520px)] sm:max-w-[520px] glass-popover border-t sm:border rounded-t-2xl sm:rounded-2xl max-h-[90dvh] sm:max-h-[85dvh] flex flex-col overflow-hidden focus:outline-none animate-in fade-in slide-in-from-bottom-4 duration-200"
           >
             {/* Sticky Header: 44px close touch target */}
-            <div className="h-14 px-4 sm:px-5 border-b border-[var(--border)] bg-[var(--surface)] flex items-center justify-between shrink-0 sticky top-0 z-10">
+            <div className="h-14 px-4 sm:px-5 border-b border-[var(--border)] flex items-center justify-between shrink-0 sticky top-0 z-10">
               <h3 id="filter-dialog-title" className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>Filter User Directory</span>

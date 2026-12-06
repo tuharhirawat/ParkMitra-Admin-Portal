@@ -11,6 +11,7 @@ import {
   formatDashboardGrowth,
   formatSpaceBaysSummary,
   computeCityBarPercent,
+  computeOccupancyPercent,
   formatDashboardErrorMessage,
 } from './dashboard';
 
@@ -99,6 +100,13 @@ test('computeCityBarPercent calculates width relative to largest city GBV', () =
   assert.equal(computeCityBarPercent(10000, 10000), 100);
   assert.equal(computeCityBarPercent(0, 10000), 0);
   assert.equal(computeCityBarPercent(500, 0), 0);
+});
+
+test('computeOccupancyPercent clamps bay utilization percentage cleanly', () => {
+  assert.equal(computeOccupancyPercent(0, 100), 0);
+  assert.equal(computeOccupancyPercent(10, 0), 0);
+  assert.equal(computeOccupancyPercent(18, 24), 75);
+  assert.equal(computeOccupancyPercent(30, 24), 100);
 });
 
 test('formatDashboardErrorMessage maps 403 / FORBIDDEN_ROLE / NOT_AN_ADMIN cleanly', () => {

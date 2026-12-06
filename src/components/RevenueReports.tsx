@@ -63,25 +63,24 @@ export const RevenueReports: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Header & Month Filter Controls */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors">
-        <div>
-          <h2 className="text-sm sm:text-base font-bold text-[var(--text)] flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-[var(--text-subtle)]" />
-            <span>Monthly Revenue & Host Settlement Reports</span>
-          </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="type-page-title text-[var(--text)]">
+            Revenue &amp; Payouts
+          </h1>
+          <p className="type-page-subtitle text-[var(--text-muted)] mt-1">
             Gross Booking Value (GBV), ParkMitra commission splits, GST compliance, and automated host payouts.
           </p>
         </div>
 
         {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {/* Month Selector */}
           <select
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
             aria-label="Select Billing Month"
-            className="h-11 px-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-xs font-semibold text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+            className="min-h-[44px] px-4 liquid-glass-subtle border rounded-full type-body font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
           >
             <option value="2026-11">November 2026 (Current)</option>
             <option value="2026-10">October 2026</option>
@@ -92,7 +91,7 @@ export const RevenueReports: React.FC = () => {
           {/* Export CSV button */}
           <button
             onClick={handleExportCSV}
-            className="h-11 flex items-center gap-1.5 px-3.5 text-xs font-medium text-[var(--text)] bg-[var(--surface-2)] border border-[var(--border)] rounded-lg hover:bg-[var(--surface)] transition-colors cursor-pointer touch-manipulation"
+            className="min-h-[44px] flex items-center gap-1.5 px-4 type-body font-medium text-[var(--text)] liquid-glass-subtle border rounded-full hover:border-[var(--border-strong)] transition-colors cursor-pointer touch-manipulation"
           >
             <FileSpreadsheet className="w-4 h-4 text-[var(--text-subtle)]" />
             <span>Export CSV</span>
@@ -101,7 +100,7 @@ export const RevenueReports: React.FC = () => {
           {/* Tax & Platform Statement button (ONE primary button) */}
           <button
             onClick={() => setShowTaxStatementModal(true)}
-            className="h-11 flex items-center gap-1.5 px-3.5 text-xs font-semibold text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-colors shadow-xs cursor-pointer touch-manipulation"
+            className="min-h-[44px] flex items-center gap-1.5 px-4 type-body font-semibold text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-full transition-colors shadow-xs cursor-pointer touch-manipulation"
           >
             <Receipt className="w-4 h-4" />
             <span>Generate Statement</span>
@@ -110,38 +109,38 @@ export const RevenueReports: React.FC = () => {
       </div>
 
       {/* 4 Financial KPI Tiles: Fluid responsive columns */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         {/* Metric 1: GBV */}
-        <div className="p-5 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs transition-colors">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="p-5 sm:p-6 rounded-2xl bg-[var(--surface-contrast)] text-[var(--on-surface-contrast)] liquid-glass-contrast transition-colors">
+          <div className="flex items-center justify-between type-meta" style={{ color: 'var(--hero-muted)' }}>
             <span className="font-medium">Gross Booking Value (GBV)</span>
-            <TrendingUp className="w-4 h-4 text-[var(--text-subtle)]" />
+            <TrendingUp className="w-4 h-4" style={{ color: 'var(--hero-muted)' }} />
           </div>
           <div className="mt-3">
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] tabular-nums">
+            <span className="type-kpi-hero text-[var(--on-surface-contrast)]">
               {formatINR(stats.grossBookingValueINR)}
             </span>
           </div>
-          <div className="mt-2 text-xs text-[var(--text-muted)] flex items-center justify-between">
+          <div className="mt-3 pt-3 border-t type-meta flex items-center justify-between" style={{ borderColor: 'var(--hero-track)', color: 'var(--hero-muted)' }}>
             <span>Total Bookings:</span>
-            <span className="font-semibold text-[var(--text)] tabular-nums">
+            <span className="font-semibold text-[var(--on-surface-contrast)] tabular-nums">
               {stats.totalBookingsCount} orders
             </span>
           </div>
         </div>
 
         {/* Metric 2: Platform Revenue */}
-        <div className="p-5 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs transition-colors">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="p-5 sm:p-6 rounded-2xl liquid-glass border transition-colors">
+          <div className="flex items-center justify-between type-meta text-[var(--text-muted)]">
             <span className="font-medium">ParkMitra Commission</span>
             <Percent className="w-4 h-4 text-[var(--text-subtle)]" />
           </div>
           <div className="mt-3">
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] tabular-nums">
+            <span className="type-kpi text-[var(--text)]">
               {formatINR(stats.platformCommissionINR)}
             </span>
           </div>
-          <div className="mt-2 text-xs text-[var(--text-muted)] flex items-center justify-between font-sans">
+          <div className="mt-3 pt-3 border-t border-[var(--border)] type-meta text-[var(--text-muted)] flex items-center justify-between font-sans">
             <span>GST (18% on fee):</span>
             <span className="font-semibold text-[var(--text)] tabular-nums">
               {formatINR(stats.gstCollectedINR)}
@@ -150,17 +149,17 @@ export const RevenueReports: React.FC = () => {
         </div>
 
         {/* Metric 3: Host Payouts Total */}
-        <div className="p-5 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs transition-colors">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="p-5 sm:p-6 rounded-2xl liquid-glass border transition-colors">
+          <div className="flex items-center justify-between type-meta text-[var(--text-muted)]">
             <span className="font-medium">Host Net Disbursements</span>
             <CreditCard className="w-4 h-4 text-[var(--text-subtle)]" />
           </div>
           <div className="mt-3">
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] tabular-nums">
+            <span className="type-kpi text-[var(--text)]">
               {formatINR(stats.hostPayoutsTotalINR)}
             </span>
           </div>
-          <div className="mt-2 text-xs text-[var(--text-muted)] flex items-center justify-between font-sans">
+          <div className="mt-3 pt-3 border-t border-[var(--border)] type-meta text-[var(--text-muted)] flex items-center justify-between font-sans">
             <span>Avg / Booking:</span>
             <span className="font-semibold text-[var(--text)] tabular-nums">
               {formatINR(stats.averageBookingValueINR)}
@@ -169,18 +168,18 @@ export const RevenueReports: React.FC = () => {
         </div>
 
         {/* Metric 4: Settlement Status */}
-        <div className="p-5 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xs transition-colors">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="p-5 sm:p-6 rounded-2xl liquid-glass border transition-colors">
+          <div className="flex items-center justify-between type-meta text-[var(--text-muted)]">
             <span className="font-medium">Settlement Status</span>
             <Clock className="w-4 h-4 text-[var(--text-subtle)]" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] tabular-nums">
+            <span className="type-kpi text-[var(--text)]">
               {formatINR(stats.pendingPayoutsINR)}
             </span>
-            <span className="text-xs text-[var(--text-muted)] font-sans">pending</span>
+            <span className="type-meta text-[var(--text-muted)] font-sans">pending</span>
           </div>
-          <div className="mt-2 text-xs text-[var(--text-muted)] flex items-center justify-between font-sans">
+          <div className="mt-3 pt-3 border-t border-[var(--border)] type-meta text-[var(--text-muted)] flex items-center justify-between font-sans">
             <span>Settled Payouts:</span>
             <span className="font-semibold text-[var(--text)] tabular-nums">
               {formatINR(stats.paidPayoutsINR)}
@@ -190,13 +189,13 @@ export const RevenueReports: React.FC = () => {
       </div>
 
       {/* Host Payouts & Settlements Container */}
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs transition-colors">
+      <div className="liquid-glass border rounded-2xl overflow-hidden transition-colors">
         <div className="px-5 py-4 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-[var(--text)]">
+            <h2 className="type-card-title text-[var(--text)]">
               Host Settlement Ledger ({selectedMonth})
-            </h3>
-            <p className="text-xs text-[var(--text-muted)]">
+            </h2>
+            <p className="type-meta text-[var(--text-muted)]">
               Disbursements to registered space owners via Bank NEFT / Instant UPI
             </p>
           </div>
@@ -204,7 +203,7 @@ export const RevenueReports: React.FC = () => {
           {pendingPayoutsList.length > 0 && (
             <button
               onClick={() => setShowDisburseAllModal(true)}
-              className="h-10 px-4 text-xs font-semibold text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-colors cursor-pointer touch-manipulation shadow-xs"
+              className="min-h-[40px] px-4 type-meta font-semibold text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-full transition-colors cursor-pointer touch-manipulation shadow-xs"
             >
               Disburse All Pending ({pendingPayoutsList.length})
             </button>
@@ -277,9 +276,9 @@ export const RevenueReports: React.FC = () => {
 
         {/* 2. Desktop High-Density Table (>= 768px) */}
         <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse type-body">
             <thead>
-              <tr className="bg-[var(--surface-2)] border-b border-[var(--border)] text-[11px] font-semibold text-[var(--text-subtle)] uppercase tracking-wider sticky top-0">
+              <tr className="bg-[var(--glass-bg-subtle)] border-b border-[var(--border)] type-meta font-semibold text-[var(--text-subtle)] uppercase tracking-wider sticky top-0">
                 <th className="py-3.5 px-4">Payout ID</th>
                 <th className="py-3.5 px-4">Host Details</th>
                 <th className="py-3.5 px-4">Bank / UPI Route</th>
@@ -293,7 +292,7 @@ export const RevenueReports: React.FC = () => {
             <tbody className="divide-y divide-[var(--border)]">
               {currentPayouts.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-[var(--text-muted)] text-xs">
+                  <td colSpan={8} className="py-10 text-center text-[var(--text-muted)] type-body">
                     No payout records for {selectedMonth}.
                   </td>
                 </tr>
@@ -301,11 +300,11 @@ export const RevenueReports: React.FC = () => {
                 currentPayouts.map((p) => (
                   <tr
                     key={p.id}
-                    className="hover:bg-[var(--surface-2)] transition-colors"
+                    className="hover:bg-[var(--glass-bg-subtle)] transition-colors"
                   >
                     <td className="py-3.5 px-4 font-mono font-medium text-[var(--text)]">
                       {p.id}
-                      <div className="text-[10px] text-[var(--text-subtle)] font-sans">
+                      <div className="text-[11px] text-[var(--text-subtle)] font-sans">
                         Month: {p.month}
                       </div>
                     </td>
@@ -314,7 +313,7 @@ export const RevenueReports: React.FC = () => {
                       <div className="font-semibold text-[var(--text)]">
                         {p.hostName}
                       </div>
-                      <div className="text-[11px] text-[var(--text-muted)]">
+                      <div className="type-meta text-[var(--text-muted)]">
                         {p.hostPhone}
                       </div>
                     </td>
@@ -323,7 +322,7 @@ export const RevenueReports: React.FC = () => {
                       <div className="font-mono text-[var(--text)] font-medium">
                         {p.bankAccountMasked}
                       </div>
-                      <div className="text-[10px] text-[var(--text-subtle)] font-mono">
+                      <div className="text-[11px] text-[var(--text-subtle)] font-mono">
                         {p.ifscCode} · {p.upiId}
                       </div>
                     </td>
@@ -342,18 +341,18 @@ export const RevenueReports: React.FC = () => {
 
                     <td className="py-3.5 px-4">
                       {p.status === 'paid' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
                           <CheckCircle className="w-3 h-3 text-[var(--status-success)]" />
                           Settled
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
                           <Clock className="w-3 h-3 text-[var(--status-warning)]" />
                           Pending
                         </span>
                       )}
                       {p.transactionRef && (
-                        <div className="text-[10px] text-[var(--text-subtle)] font-mono mt-0.5">
+                        <div className="text-[11px] text-[var(--text-subtle)] font-mono mt-0.5">
                           {p.transactionRef}
                         </div>
                       )}
@@ -363,12 +362,12 @@ export const RevenueReports: React.FC = () => {
                       {p.status === 'pending' ? (
                         <button
                           onClick={() => setPayoutToDisburse(p)}
-                          className="min-h-[32px] px-2.5 py-1 text-xs font-semibold text-[var(--status-success)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] rounded hover:opacity-90 transition-opacity cursor-pointer"
+                          className="min-h-[36px] px-3 py-1 type-meta font-semibold text-[var(--status-success)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] rounded-full hover:opacity-90 transition-opacity cursor-pointer"
                         >
                           Disburse
                         </button>
                       ) : (
-                        <span className="text-[11px] text-[var(--text-subtle)]">Disbursed</span>
+                        <span className="type-meta text-[var(--text-subtle)]">Disbursed</span>
                       )}
                     </td>
                   </tr>
@@ -382,12 +381,12 @@ export const RevenueReports: React.FC = () => {
       {/* Official Monthly Tax Statement Modal (Printable) */}
       {showTaxStatementModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
-          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-t-2xl sm:rounded-xl shadow-2xl max-w-2xl w-full max-h-[95dvh] sm:max-h-[92vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:fade-in-50 duration-200">
+          <div className="glass-popover border rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[95dvh] sm:max-h-[92vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:fade-in-50 duration-200">
             <div className="px-5 sm:px-6 py-4 border-b border-[var(--border)] flex items-center justify-between print:hidden shrink-0">
               <div className="flex items-center gap-2">
                 <Receipt className="w-4 h-4 text-[var(--accent-text)]" />
-                <h3 className="text-sm font-bold text-[var(--text)]">
-                  ParkMitra Monthly Tax & Revenue Statement
+                <h3 className="type-card-title text-[var(--text)]">
+                  ParkMitra Monthly Tax &amp; Revenue Statement
                 </h3>
               </div>
               <div className="flex items-center gap-2">

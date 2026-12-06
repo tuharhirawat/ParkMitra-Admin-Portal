@@ -48,7 +48,7 @@ const AdminLayout: React.FC = () => {
   }, [activeTab]);
 
   return (
-    <div className="flex min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-[var(--bg)] text-[var(--text)] font-sans antialiased transition-colors">
+    <div className="flex min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-transparent text-[var(--text)] font-sans antialiased transition-colors">
       {/* Skip to Content Link for Keyboard / Screen Reader Accessibility */}
       <a
         href="#main"

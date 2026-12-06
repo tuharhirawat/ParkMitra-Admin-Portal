@@ -124,24 +124,24 @@ export const Sidebar: React.FC = () => {
   const visibleManagementItems = isSuperAdmin ? managementNavItems : [];
 
   const renderNavContent = (isMobile: boolean = false) => (
-    <div className="flex flex-col h-full bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] select-none">
+    <div className="flex flex-col h-full bg-[#0B0D0F]/92 backdrop-blur-2xl text-[var(--sidebar-text)] select-none">
       {/* 1. Brand Header (Pinned / Non-scrolling) */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-[var(--sidebar-border)] shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-[var(--surface-2)] border border-[var(--sidebar-border-strong)] flex items-center justify-center text-[var(--text)] font-bold shrink-0">
-            <Car className="w-5 h-5 text-[var(--text)]" />
+          <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] flex items-center justify-center text-white font-bold shrink-0">
+            <Car className="w-5 h-5 text-white" />
           </div>
           {(!isSidebarCollapsed || isMobile) && (
             <div className="truncate">
               <div className="flex items-center gap-1.5">
-                <span className="font-bold text-[#F1F4F5] text-base tracking-tight truncate">
+                <span className="font-bold text-[#F5F7F8] text-base tracking-[-0.02em] truncate">
                   ParkMitra
                 </span>
-                <span className="text-[10px] font-mono uppercase tracking-wide bg-[var(--sidebar-surface-2)] text-[var(--sidebar-text-muted)] border border-[var(--sidebar-border-strong)] px-1.5 py-0.5 rounded font-medium">
+                <span className="text-[10px] font-mono uppercase tracking-wide bg-white/8 text-[var(--sidebar-text-muted)] border border-white/12 px-1.5 py-0.5 rounded-md font-medium">
                   ADMIN
                 </span>
               </div>
-              <p className="text-[10px] text-[var(--sidebar-text-subtle)] leading-none mt-0.5 truncate">
+              <p className="text-[11px] text-[var(--sidebar-text-subtle)] leading-none mt-0.5 truncate">
                 Central Operations HQ
               </p>
             </div>
@@ -151,7 +151,7 @@ export const Sidebar: React.FC = () => {
         {isMobile && (
           <button
             onClick={() => setIsMobileSidebarOpen(false)}
-            className="w-10 h-10 flex items-center justify-center text-[var(--sidebar-text-muted)] hover:text-white rounded-lg cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center text-[var(--sidebar-text-muted)] hover:text-white rounded-xl hover:bg-white/10 cursor-pointer"
             aria-label="Close navigation menu"
           >
             <X className="w-5 h-5" />
@@ -161,7 +161,7 @@ export const Sidebar: React.FC = () => {
         {!isMobile && (
           <button
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="hidden md:flex w-7 h-7 items-center justify-center rounded text-[var(--sidebar-text-subtle)] hover:text-white hover:bg-[var(--sidebar-surface-2)] transition-colors cursor-pointer"
+            className="hidden md:flex w-7 h-7 items-center justify-center rounded-lg text-[var(--sidebar-text-subtle)] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse to icon rail'}
             title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse to icon rail'}
           >
@@ -175,11 +175,11 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* 3. Navigation Items (Only this section scrolls internally) */}
-      <nav aria-label="Main" className="flex-1 px-2.5 py-3 space-y-4 overflow-y-auto min-h-0">
+      <nav aria-label="Main" className="flex-1 px-2.5 py-3.5 space-y-4 overflow-y-auto min-h-0">
         {/* Operations Group */}
         <div className="space-y-1">
           {(!isSidebarCollapsed || isMobile) && (
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--sidebar-text-subtle)] px-2.5 py-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-text-subtle)] px-3 py-1">
               Operations
             </div>
           )}
@@ -199,17 +199,17 @@ export const Sidebar: React.FC = () => {
                 aria-current={isActive ? 'page' : undefined}
                 className={`w-full flex items-center ${
                   showFull ? 'justify-between px-3' : 'justify-center px-0'
-                  } min-h-[44px] rounded-lg text-xs font-medium transition-colors cursor-pointer group relative touch-manipulation ${
+                  } min-h-[44px] rounded-xl text-[13px] font-medium transition-all cursor-pointer group relative touch-manipulation ${
                     isActive
-                    ? 'bg-[var(--sidebar-surface-2)] text-[#F1F4F5] border-l-2 border-[var(--accent)] font-semibold'
-                    : 'text-[var(--sidebar-text-muted)] hover:bg-[var(--sidebar-surface-2)] hover:text-white'
+                    ? 'bg-white/12 text-[#F5F7F8] border border-white/16 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] font-semibold'
+                    : 'border border-transparent text-[var(--sidebar-text-muted)] hover:bg-white/[0.06] hover:text-white'
                   }`}
                 title={!showFull ? item.label : undefined}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-[var(--accent-text)]' : 'text-[var(--sidebar-text-subtle)] group-hover:text-white'
+                      isActive ? 'text-white' : 'text-[var(--sidebar-text-subtle)] group-hover:text-white'
                       }`}
                   />
                   {showFull && <span className="truncate whitespace-nowrap">{item.label}</span>}
@@ -218,10 +218,10 @@ export const Sidebar: React.FC = () => {
                 {showFull && item.badge && (
                   <div className="flex items-center gap-1 shrink-0">
                     <span
-                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
                         isActive
-                        ? 'bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] border border-[var(--sidebar-border-strong)]'
-                        : 'bg-[var(--sidebar-surface-2)] text-[var(--sidebar-text-muted)] border border-[var(--sidebar-border)]'
+                        ? 'bg-white/12 text-white border border-white/16'
+                        : 'bg-white/[0.06] text-[var(--sidebar-text-muted)] border border-white/10'
                         }`}
                     >
                       {item.badge}
@@ -231,7 +231,7 @@ export const Sidebar: React.FC = () => {
 
                 {/* Tooltip for collapsed icon rail */}
                 {!showFull && (
-                  <div className="absolute left-full ml-2 px-2.5 py-1 bg-[var(--sidebar-surface-2)] text-white text-[11px] rounded shadow-md border border-[var(--sidebar-border)] whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                  <div className="absolute left-full ml-2 px-2.5 py-1 bg-[#14171A]/95 backdrop-blur-md text-white text-[11px] rounded-lg shadow-lg border border-white/12 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
                     {item.label}
                     {item.badge && ` (${item.badge})`}
                   </div>
@@ -243,9 +243,9 @@ export const Sidebar: React.FC = () => {
 
         {/* Management Group (Super Admin Only) */}
         {visibleManagementItems.length > 0 && (
-          <div className="space-y-1 pt-2 border-t border-[var(--sidebar-border)]">
+          <div className="space-y-1 pt-2.5 border-t border-[var(--sidebar-border)]">
             {(!isSidebarCollapsed || isMobile) && (
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--sidebar-text-subtle)] px-2.5 py-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-text-subtle)] px-3 py-1">
                 Management
               </div>
             )}
@@ -265,30 +265,30 @@ export const Sidebar: React.FC = () => {
                   aria-current={isActive ? 'page' : undefined}
                   className={`w-full flex items-center ${
                     showFull ? 'justify-between px-3' : 'justify-center px-0'
-                    } min-h-[44px] rounded-lg text-xs font-medium transition-colors cursor-pointer group relative touch-manipulation ${
+                    } min-h-[44px] rounded-xl text-[13px] font-medium transition-all cursor-pointer group relative touch-manipulation ${
                       isActive
-                      ? 'bg-[var(--sidebar-surface-2)] text-[#F1F4F5] border-l-2 border-[var(--accent)] font-semibold'
-                      : 'text-[var(--sidebar-text-muted)] hover:bg-[var(--sidebar-surface-2)] hover:text-white'
+                      ? 'bg-white/12 text-[#F5F7F8] border border-white/16 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] font-semibold'
+                      : 'border border-transparent text-[var(--sidebar-text-muted)] hover:bg-white/[0.06] hover:text-white'
                     }`}
                   title={!showFull ? item.label : undefined}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        isActive ? 'text-[var(--accent-text)]' : 'text-[var(--sidebar-text-subtle)] group-hover:text-white'
+                        isActive ? 'text-white' : 'text-[var(--sidebar-text-subtle)] group-hover:text-white'
                         }`}
                     />
                     {showFull && <span className="truncate whitespace-nowrap">{item.label}</span>}
                   </div>
 
                   {showFull && item.badge && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--sidebar-surface-2)] text-[var(--sidebar-text-muted)] border border-[var(--sidebar-border)]">
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/[0.06] text-[var(--sidebar-text-muted)] border border-white/10">
                       {item.badge}
                     </span>
                   )}
 
                   {!showFull && (
-                    <div className="absolute left-full ml-2 px-2.5 py-1 bg-[var(--sidebar-surface-2)] text-white text-[11px] rounded shadow-md border border-[var(--sidebar-border)] whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                    <div className="absolute left-full ml-2 px-2.5 py-1 bg-[#14171A]/95 backdrop-blur-md text-white text-[11px] rounded-lg shadow-lg border border-white/12 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
                       {item.label}
                     </div>
                   )}
@@ -305,7 +305,7 @@ export const Sidebar: React.FC = () => {
     <>
       {/* 1. Desktop & Tablet Fixed Sidebar (>= 768px, pinned to viewport) */}
       <aside
-        className={`hidden md:flex flex-col fixed top-0 left-0 bottom-0 h-[100dvh] z-30 transition-all duration-200 border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] ${
+        className={`hidden md:flex flex-col fixed top-0 left-0 bottom-0 h-[100dvh] z-30 transition-all duration-200 border-r border-[var(--sidebar-border)] ${
           isSidebarCollapsed ? 'w-16' : 'w-64 lg:w-[280px]'
           }`}
       >

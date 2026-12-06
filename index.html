@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-palette="teal">
+<html lang="en" data-palette="mono">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -9,10 +9,10 @@
     <meta property="og:description" content="All-in-one administration site for ParkMitra to manage user bookings, verify parking spots, and generate monthly revenue reports." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0E1114" />
+    <meta name="theme-color" content="#0B0D0E" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
       (function() {
         try {
@@ -23,14 +23,14 @@
           } else {
             document.documentElement.classList.remove('dark');
           }
-          var savedPalette = localStorage.getItem('parkmitra_palette') || 'teal';
-          if (savedPalette !== 'teal' && savedPalette !== 'amber') {
-            savedPalette = 'teal';
+          var savedPalette = localStorage.getItem('parkmitra_palette') || 'mono';
+          if (savedPalette !== 'mono' && savedPalette !== 'teal' && savedPalette !== 'amber') {
+            savedPalette = 'mono';
           }
           document.documentElement.setAttribute('data-palette', savedPalette);
           var metaTheme = document.querySelector('meta[name="theme-color"]');
           if (metaTheme) {
-            metaTheme.setAttribute('content', isDark ? '#0E1114' : '#F4F5F5');
+            metaTheme.setAttribute('content', isDark ? '#0B0D0E' : '#F3F3F0');
           }
         } catch(e) {}
       })();

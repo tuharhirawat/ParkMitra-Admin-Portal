@@ -29,6 +29,7 @@ export const DesignSystemShowcase: React.FC = () => {
     { label: '--bg', desc: 'Canvas background', varName: 'var(--bg)' },
     { label: '--surface', desc: 'Card & table surface', varName: 'var(--surface)' },
     { label: '--surface-2', desc: 'Elevated & hover rows', varName: 'var(--surface-2)' },
+    { label: '--surface-contrast', desc: 'High-contrast anchor fill', varName: 'var(--surface-contrast)' },
     { label: '--border', desc: '1px hairline border', varName: 'var(--border)' },
     { label: '--border-strong', desc: 'Emphasis border', varName: 'var(--border-strong)' },
     { label: '--text', desc: 'Primary typography', varName: 'var(--text)' },
@@ -39,6 +40,7 @@ export const DesignSystemShowcase: React.FC = () => {
     { label: '--accent-hover', desc: 'Accent hover state', varName: 'var(--accent-hover)' },
     { label: '--accent-text', desc: 'Accent text/link/highlight', varName: 'var(--accent-text)' },
     { label: '--accent-subtle', desc: 'Accent background tint', varName: 'var(--accent-subtle)' },
+    { label: '--glass-bg', desc: 'Frosted glass surface', varName: 'var(--glass-bg)' },
     { label: '--focus-ring', desc: 'Keyboard focus ring', varName: 'var(--focus-ring)' },
   ];
 
@@ -48,6 +50,7 @@ export const DesignSystemShowcase: React.FC = () => {
     { label: '--sidebar-border', desc: 'Sidebar divider line', varName: 'var(--sidebar-border)' },
     { label: '--sidebar-text-muted', desc: 'Sidebar inactive text', varName: 'var(--sidebar-text-muted)' },
     { label: '--sidebar-text-subtle', desc: 'Sidebar icons & subtle meta', varName: 'var(--sidebar-text-subtle)' },
+    { label: '--sidebar-accent', desc: 'Active sidebar accent', varName: 'var(--sidebar-accent)' },
   ];
 
   const statusTokens = [
@@ -69,7 +72,7 @@ export const DesignSystemShowcase: React.FC = () => {
             <h1 className="text-base sm:text-lg font-bold text-[var(--text)]">Design System Review</h1>
           </div>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Visual hierarchy audit: calmed accents (&lt;5% pixel budget), neutral icons, WCAG AA compliance across Teal (default) & Amber palettes.
+            Visual hierarchy audit: calm contrast, glassmorphism surfaces, WCAG AA compliance across Mono (default), Teal & Amber palettes.
           </p>
         </div>
 
@@ -78,6 +81,16 @@ export const DesignSystemShowcase: React.FC = () => {
           {/* Palette Switcher */}
           <div className="flex items-center gap-1 p-1 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-xs">
             <button
+              onClick={() => setPalette('mono')}
+              className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer ${
+                palette === 'mono'
+                  ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs border border-[var(--border-strong)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+              }`}
+            >
+              Mono (Default)
+            </button>
+            <button
               onClick={() => setPalette('teal')}
               className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer ${
                 palette === 'teal'
@@ -85,7 +98,7 @@ export const DesignSystemShowcase: React.FC = () => {
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
-              Teal (Default)
+              Teal
             </button>
             <button
               onClick={() => setPalette('amber')}
@@ -221,10 +234,10 @@ export const DesignSystemShowcase: React.FC = () => {
         </h2>
         <div className="p-5 bg-[var(--sidebar-bg)] border border-[var(--sidebar-border)] rounded-xl max-w-sm space-y-2">
           {/* Active Nav Item */}
-          <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs transition-colors bg-[var(--sidebar-surface-2)] text-[#F1F4F5] border-l-2 border-[var(--accent)] font-semibold shadow-xs">
-            <LayoutDashboard className="w-4 h-4 text-[#F1F4F5]" />
+          <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs transition-colors bg-[var(--sidebar-surface-2)] text-[#F2F4F5] border-l-2 border-[var(--sidebar-accent)] font-semibold shadow-xs">
+            <LayoutDashboard className="w-4 h-4 text-[var(--sidebar-accent)]" />
             <span className="flex-1">Dashboard (Active State)</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--sidebar-accent)]" />
           </div>
 
           {/* Inactive Nav Item */}

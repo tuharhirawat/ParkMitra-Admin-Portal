@@ -19,12 +19,16 @@ import {
   ChevronDown,
   History,
   CheckCircle2,
+  Sun,
+  Moon,
+  Laptop,
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { AdminRole, AssignableAdminRole, User } from '../types';
 import { locationsService } from '../services/locationsService';
 import { IndianState, IndianCity } from '../data/locations';
 import { ConfirmDialog } from './ConfirmDialog';
+import { PALETTE_OPTIONS, THEME_OPTIONS } from '../utils/theme';
 
 // Zod Validation Schemas
 const pricingSchema = z.object({
@@ -94,6 +98,10 @@ export const SettingsView: React.FC = () => {
     removeTeamMember,
     currentUser,
     users,
+    theme,
+    setTheme,
+    palette,
+    setPalette,
   } = useAdmin();
 
   const [activeTab, setActiveTab] = useState<'pricing' | 'company' | 'team' | 'profile'>('pricing');
@@ -253,7 +261,7 @@ export const SettingsView: React.FC = () => {
   const {
     register: registerProfile,
     handleSubmit: handleProfileSubmit,
-    formState: { isDirty: isProfileDirty, isSubmitting: isProfileSubmitting },
+    formState: { isDirty: isProfileDirty, isSubmitting: isProfileSubmitting, errors: profileErrors },
     reset: resetProfile,
   } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -363,7 +371,7 @@ export const SettingsView: React.FC = () => {
         );
       case 'finance':
         return (
-          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent)] border border-[var(--border)]">
+          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-text)] border border-[var(--border)]">
             Finance
           </span>
         );
@@ -396,71 +404,79 @@ export const SettingsView: React.FC = () => {
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] px-4 py-3 rounded-lg shadow-xl animate-in slide-in-from-top-2 duration-200 text-sm">
-          <CheckCircle2 className="w-4 h-4 text-[var(--accent)] shrink-0" />
+        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 glass-popover text-[var(--text)] border px-4 py-3 rounded-2xl animate-in slide-in-from-top-2 duration-200 text-sm">
+          <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
+      {/* Page Header */}
+      <div>
+        <h1 className="type-page-title text-[var(--text)]">Settings</h1>
+        <p className="type-page-subtitle text-[var(--text-muted)] mt-1">
+          Configure platform commission, entity invoice details, team governance, and visual preferences.
+        </p>
+      </div>
+
       {/* Settings Navigation Tabs */}
-      <div className="flex items-center gap-1.5 p-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-x-auto text-xs font-medium no-scrollbar">
+      <div className="inline-flex max-w-full items-center gap-1 p-1.5 liquid-glass-track border rounded-full overflow-x-auto type-body font-medium no-scrollbar">
         <button
           onClick={() => setActiveTab('pricing')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'pricing'
-              ? 'bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border-strong)] shadow-xs font-semibold'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]'
+              ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/45 border border-transparent'
           }`}
         >
           <Sliders className="w-3.5 h-3.5" />
           <span>Pricing & Commission</span>
           {isPricingDirty && (
-            <span className="w-2 h-2 rounded-full bg-amber-400" title="Unsaved changes" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)]" title="Unsaved changes" />
           )}
         </button>
 
         <button
           onClick={() => setActiveTab('company')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'company'
-              ? 'bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border-strong)] shadow-xs font-semibold'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]'
+              ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/45 border border-transparent'
           }`}
         >
           <Building className="w-3.5 h-3.5" />
           <span>Company & Invoices</span>
           {isCompanyDirty && (
-            <span className="w-2 h-2 rounded-full bg-amber-400" title="Unsaved changes" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)]" title="Unsaved changes" />
           )}
         </button>
 
         <button
           onClick={() => setActiveTab('team')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'team'
-              ? 'bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border-strong)] shadow-xs font-semibold'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]'
+              ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/45 border border-transparent'
           }`}
         >
           <UsersIcon className="w-3.5 h-3.5" />
           <span>Admin Team & Roles</span>
-          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--surface-2)] text-[var(--text-muted)]">
-            {teamMembers.length}
+          <span className="font-mono tabular-nums text-[11px] text-[var(--text-subtle)]">
+            ({teamMembers.length})
           </span>
         </button>
 
         <button
           onClick={() => setActiveTab('profile')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'profile'
-              ? 'bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border-strong)] shadow-xs font-semibold'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]'
+              ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
+              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/45 border border-transparent'
           }`}
         >
           <UserIcon className="w-3.5 h-3.5" />
           <span>My Profile & Security</span>
           {isProfileDirty && (
-            <span className="w-2 h-2 rounded-full bg-amber-400" title="Unsaved changes" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)]" title="Unsaved changes" />
           )}
         </button>
       </div>
@@ -468,16 +484,16 @@ export const SettingsView: React.FC = () => {
       {/* Tab 1: Pricing Rules Form */}
       {activeTab === 'pricing' && (
         <form onSubmit={handlePricingSubmit(onPricingValid)} className="space-y-6">
-          <div className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-6 shadow-xs">
+          <div className="p-6 rounded-2xl liquid-glass border space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
               <div>
-                <h2 className="text-sm font-bold text-[var(--text)]">Platform Fee & Tax Commission Rules</h2>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                <h2 className="type-section-title text-[var(--text)]">Platform Fee & Tax Commission Rules</h2>
+                <p className="type-body text-[var(--text-muted)] mt-0.5">
                   Governs all fee calculations across bookings, receipts, and host payouts.
                 </p>
               </div>
               {isPricingDirty && (
-                <span className="px-2 py-1 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[11px] font-semibold">
+                <span className="px-2.5 py-1 rounded-full bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)] text-[11px] font-semibold">
                   Unsaved Changes
                 </span>
               )}
@@ -497,12 +513,12 @@ export const SettingsView: React.FC = () => {
                     min="0"
                     max="100"
                     {...registerPricing('defaultCommissionPercent', { valueAsNumber: true })}
-                    className="w-36 h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                    className="w-36 h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
                   />
                   <span className="text-[var(--text-subtle)] font-mono text-sm">%</span>
                 </div>
                 {pricingErrors.defaultCommissionPercent && (
-                  <p className="text-xs text-rose-500">{pricingErrors.defaultCommissionPercent.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{pricingErrors.defaultCommissionPercent.message}</p>
                 )}
                 <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
                   Applies to new bookings only. Existing bookings keep the commission they were created with.
@@ -521,12 +537,12 @@ export const SettingsView: React.FC = () => {
                     min="0"
                     max="28"
                     {...registerPricing('gstPercent', { valueAsNumber: true })}
-                    className="w-36 h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                    className="w-36 h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
                   />
                   <span className="text-[var(--text-subtle)] font-mono text-sm">% Standard GST</span>
                 </div>
                 {pricingErrors.gstPercent && (
-                  <p className="text-xs text-rose-500">{pricingErrors.gstPercent.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{pricingErrors.gstPercent.message}</p>
                 )}
                 <p className="text-[11px] text-[var(--text-muted)]">
                   Statutory GST levied strictly on ParkMitra platform service commission fee.
@@ -540,7 +556,7 @@ export const SettingsView: React.FC = () => {
                 <History className="w-3.5 h-3.5 text-[var(--text-subtle)]" />
                 <span>Commission Change History</span>
               </div>
-              <div className="rounded-lg border border-[var(--border)] overflow-hidden bg-[var(--surface-2)]">
+              <div className="rounded-xl border border-[var(--glass-border)] overflow-hidden glass-subtle">
                 {commissionHistory.length === 0 ? (
                   <div className="p-4 text-xs text-[var(--text-muted)] text-center">
                     No commission changes recorded yet.
@@ -550,7 +566,7 @@ export const SettingsView: React.FC = () => {
                     {commissionHistory.map((rec) => (
                       <div
                         key={rec.id}
-                        className="p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        className="p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2">
@@ -559,7 +575,7 @@ export const SettingsView: React.FC = () => {
                             </span>
                             {rec.reason && (
                               <span className="text-[11px] text-[var(--text-muted)]">
-                                • {rec.reason}
+                                · {rec.reason}
                               </span>
                             )}
                           </div>
@@ -597,16 +613,16 @@ export const SettingsView: React.FC = () => {
       {/* Tab 2: Company Details Form (Searchable State and City Comboboxes) */}
       {activeTab === 'company' && (
         <form onSubmit={handleCompanySubmit(onCompanySubmit)} className="space-y-6">
-          <div className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-6 shadow-xs">
+          <div className="p-6 rounded-2xl liquid-glass border space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
               <div>
-                <h2 className="text-sm font-bold text-[var(--text)]">Official Business Entity Details</h2>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                <h2 className="type-section-title text-[var(--text)]">Official Business Entity Details</h2>
+                <p className="type-body text-[var(--text-muted)] mt-0.5">
                   Rendered on printed tax invoices, monthly revenue statements, and platform receipts.
                 </p>
               </div>
               {isCompanyDirty && (
-                <span className="px-2 py-1 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[11px] font-semibold">
+                <span className="px-2.5 py-1 rounded-full bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)] text-[11px] font-semibold">
                   Unsaved Changes
                 </span>
               )}
@@ -618,10 +634,10 @@ export const SettingsView: React.FC = () => {
                 <input
                   type="text"
                   {...registerCompany('legalName')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
                 />
                 {companyErrors.legalName && (
-                  <p className="text-xs text-rose-500">{companyErrors.legalName.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.legalName.message}</p>
                 )}
               </div>
 
@@ -630,10 +646,10 @@ export const SettingsView: React.FC = () => {
                 <input
                   type="text"
                   {...registerCompany('cin')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] uppercase"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] uppercase transition-colors"
                 />
                 {companyErrors.cin && (
-                  <p className="text-xs text-rose-500">{companyErrors.cin.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.cin.message}</p>
                 )}
               </div>
 
@@ -642,10 +658,10 @@ export const SettingsView: React.FC = () => {
                 <input
                   type="text"
                   {...registerCompany('gstin')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] uppercase"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] uppercase transition-colors"
                 />
                 {companyErrors.gstin && (
-                  <p className="text-xs text-rose-500">{companyErrors.gstin.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.gstin.message}</p>
                 )}
               </div>
 
@@ -654,10 +670,10 @@ export const SettingsView: React.FC = () => {
                 <input
                   type="text"
                   {...registerCompany('address')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
                 />
                 {companyErrors.address && (
-                  <p className="text-xs text-rose-500">{companyErrors.address.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.address.message}</p>
                 )}
               </div>
 
@@ -667,7 +683,7 @@ export const SettingsView: React.FC = () => {
                 <div className="relative">
                   <div
                     onClick={() => setIsStateDropdownOpen((prev) => !prev)}
-                    className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] flex items-center justify-between cursor-pointer focus-within:border-[var(--focus-ring)]"
+                    className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] text-xs text-[var(--text)] flex items-center justify-between cursor-pointer focus-within:border-[var(--focus-ring)] transition-colors"
                   >
                     <span className={selectedStateValue ? 'text-[var(--text)] font-medium' : 'text-[var(--text-subtle)]'}>
                       {selectedStateValue || 'Select Indian State / UT'}
@@ -676,8 +692,8 @@ export const SettingsView: React.FC = () => {
                   </div>
 
                   {isStateDropdownOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-[var(--surface)] border border-[var(--border)] rounded-lg shadow-xl overflow-hidden max-h-56 flex flex-col">
-                      <div className="p-2 border-b border-[var(--border)] bg-[var(--surface-2)]">
+                    <div className="absolute left-0 right-0 top-full mt-1.5 z-30 glass-popover border rounded-2xl overflow-hidden max-h-56 flex flex-col">
+                      <div className="p-2 border-b border-[var(--border)] bg-[var(--glass-bg-subtle)]">
                         <div className="relative">
                           <Search className="w-3.5 h-3.5 text-[var(--text-subtle)] absolute left-2.5 top-1/2 -translate-y-1/2" />
                           <input
@@ -685,7 +701,7 @@ export const SettingsView: React.FC = () => {
                             value={stateSearch}
                             onChange={(e) => setStateSearch(e.target.value)}
                             placeholder="Search state or code..."
-                            className="w-full pl-8 pr-2 py-1.5 text-xs bg-[var(--bg)] border border-[var(--border)] rounded text-[var(--text)] focus:outline-none"
+                            className="w-full pl-8 pr-2 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-lg text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
                             autoFocus
                           />
                         </div>
@@ -700,7 +716,7 @@ export const SettingsView: React.FC = () => {
                               setStateSearch('');
                               setIsStateDropdownOpen(false);
                             }}
-                            className={`p-2.5 text-xs hover:bg-[var(--surface-2)] cursor-pointer flex items-center justify-between ${
+                            className={`p-2.5 text-xs hover:bg-[var(--glass-bg-subtle)] cursor-pointer flex items-center justify-between ${
                               selectedStateValue === s.name ? 'bg-[var(--accent-subtle)] font-semibold' : ''
                             }`}
                           >
@@ -713,7 +729,7 @@ export const SettingsView: React.FC = () => {
                   )}
                 </div>
                 {companyErrors.state && (
-                  <p className="text-xs text-rose-500">{companyErrors.state.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.state.message}</p>
                 )}
               </div>
 
@@ -727,10 +743,10 @@ export const SettingsView: React.FC = () => {
                         setIsCityDropdownOpen((prev) => !prev);
                       }
                     }}
-                    className={`w-full h-10 px-3 rounded-lg border border-[var(--border)] text-xs flex items-center justify-between ${
+                    className={`w-full h-10 px-3.5 rounded-xl border border-[var(--border)] text-xs flex items-center justify-between transition-colors ${
                       !selectedStateValue
-                        ? 'opacity-50 cursor-not-allowed bg-[var(--surface-2)] text-[var(--text-subtle)]'
-                        : 'bg-[var(--surface-2)] text-[var(--text)] cursor-pointer'
+                        ? 'opacity-50 cursor-not-allowed bg-[var(--glass-bg-subtle)] text-[var(--text-subtle)]'
+                        : 'bg-[var(--glass-bg-subtle)] text-[var(--text)] cursor-pointer'
                     }`}
                   >
                     <span className={selectedCityValue ? 'text-[var(--text)] font-medium' : 'text-[var(--text-subtle)]'}>
@@ -742,8 +758,8 @@ export const SettingsView: React.FC = () => {
                   </div>
 
                   {isCityDropdownOpen && selectedStateValue && (
-                    <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-[var(--surface)] border border-[var(--border)] rounded-lg shadow-xl overflow-hidden max-h-56 flex flex-col">
-                      <div className="p-2 border-b border-[var(--border)] bg-[var(--surface-2)]">
+                    <div className="absolute left-0 right-0 top-full mt-1.5 z-30 glass-popover border rounded-2xl overflow-hidden max-h-56 flex flex-col">
+                      <div className="p-2 border-b border-[var(--border)] bg-[var(--glass-bg-subtle)]">
                         <div className="relative">
                           <Search className="w-3.5 h-3.5 text-[var(--text-subtle)] absolute left-2.5 top-1/2 -translate-y-1/2" />
                           <input
@@ -751,7 +767,7 @@ export const SettingsView: React.FC = () => {
                             value={citySearch}
                             onChange={(e) => setCitySearch(e.target.value)}
                             placeholder={`Search city in ${selectedStateValue}...`}
-                            className="w-full pl-8 pr-2 py-1.5 text-xs bg-[var(--bg)] border border-[var(--border)] rounded text-[var(--text)] focus:outline-none"
+                            className="w-full pl-8 pr-2 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-lg text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
                             autoFocus
                           />
                         </div>
@@ -770,12 +786,12 @@ export const SettingsView: React.FC = () => {
                                 setCitySearch('');
                                 setIsCityDropdownOpen(false);
                               }}
-                              className={`p-2.5 text-xs hover:bg-[var(--surface-2)] cursor-pointer flex items-center justify-between ${
+                              className={`p-2.5 text-xs hover:bg-[var(--glass-bg-subtle)] cursor-pointer flex items-center justify-between ${
                                 selectedCityValue === c.name ? 'bg-[var(--accent-subtle)] font-semibold' : ''
                               }`}
                             >
                               <span>{c.name}</span>
-                              {selectedCityValue === c.name && <Check className="w-3.5 h-3.5 text-[var(--accent)]" />}
+                              {selectedCityValue === c.name && <Check className="w-3.5 h-3.5 text-[var(--accent-text)]" />}
                             </div>
                           ))
                         )}
@@ -784,7 +800,7 @@ export const SettingsView: React.FC = () => {
                   )}
                 </div>
                 {companyErrors.city && (
-                  <p className="text-xs text-rose-500">{companyErrors.city.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.city.message}</p>
                 )}
               </div>
 
@@ -796,10 +812,10 @@ export const SettingsView: React.FC = () => {
                   maxLength={6}
                   {...registerCompany('pincode')}
                   placeholder="e.g. 560034"
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
                 />
                 {companyErrors.pincode && (
-                  <p className="text-xs text-rose-500">{companyErrors.pincode.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.pincode.message}</p>
                 )}
               </div>
 
@@ -809,10 +825,10 @@ export const SettingsView: React.FC = () => {
                 <input
                   type="email"
                   {...registerCompany('supportEmail')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
                 />
                 {companyErrors.supportEmail && (
-                  <p className="text-xs text-rose-500">{companyErrors.supportEmail.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.supportEmail.message}</p>
                 )}
               </div>
 
@@ -822,10 +838,10 @@ export const SettingsView: React.FC = () => {
                 <input
                   type="text"
                   {...registerCompany('supportPhone')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
                 />
                 {companyErrors.supportPhone && (
-                  <p className="text-xs text-rose-500">{companyErrors.supportPhone.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.supportPhone.message}</p>
                 )}
               </div>
 
@@ -835,10 +851,10 @@ export const SettingsView: React.FC = () => {
                 <input
                   type="url"
                   {...registerCompany('website')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] font-mono text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
                 />
                 {companyErrors.website && (
-                  <p className="text-xs text-rose-500">{companyErrors.website.message}</p>
+                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.website.message}</p>
                 )}
               </div>
             </div>
@@ -860,10 +876,10 @@ export const SettingsView: React.FC = () => {
       {/* Tab 3: Admin Team & Roles */}
       {activeTab === 'team' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-bold text-[var(--text)]">Administrative Team Roster</h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              <h2 className="type-section-title text-[var(--text)]">Administrative Team Roster</h2>
+              <p className="type-body text-[var(--text-muted)] mt-0.5">
                 Assign administrative roles to existing ParkMitra users. Super Admin role is permanent and locked.
               </p>
             </div>
@@ -874,31 +890,36 @@ export const SettingsView: React.FC = () => {
                 setSelectedUser(null);
                 setAddAdminError(null);
               }}
-              className="px-3.5 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              className="self-start sm:self-auto px-4 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] type-body font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>+ Add Admin</span>
+              <UserPlus className="w-4 h-4" />
+              <span>Add Admin</span>
             </button>
           </div>
 
           {/* Team Members List */}
-          <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden shadow-xs">
-            {teamMembers.map((member) => {
-              const memberId = member.userId || member.id || '';
-              const memberName = member.fullName || member.name || 'Admin';
-              const isSuperAdmin = member.role === 'superadmin' || (member.role as any) === 'super_admin';
+          <div className="rounded-2xl liquid-glass border divide-y divide-[var(--border)] overflow-hidden">
+            {teamMembers.length === 0 ? (
+              <div className="px-5 py-8 text-center text-xs text-[var(--text-muted)]">
+                No administrative team members found. Use <span className="font-semibold text-[var(--text)]">Add Admin</span> to grant access to an existing user.
+              </div>
+            ) : (
+              teamMembers.map((member) => {
+                const memberId = member.userId || member.id || '';
+                const memberName = member.fullName || member.name || 'Admin';
+                const isSuperAdmin = member.role === 'superadmin' || (member.role as any) === 'super_admin';
 
-              return (
-                <div
-                  key={memberId}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-2)] transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[var(--surface-2)] border border-[var(--border-strong)] text-[var(--text)] font-bold flex items-center justify-center text-sm">
+                return (
+                  <div
+                    key={memberId}
+                    className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--glass-bg-subtle)] transition-colors"
+                  >
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-full bg-[var(--surface-2)] border border-[var(--border-strong)] text-[var(--text)] font-bold flex items-center justify-center text-sm shrink-0">
                       {memberName.charAt(0)}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-sm text-[var(--text)]">{memberName}</span>
                         {getRoleBadge(member.role)}
                       </div>
@@ -911,7 +932,7 @@ export const SettingsView: React.FC = () => {
                     {/* Super Admin Row is Protected & Permanent */}
                     {isSuperAdmin ? (
                       <div
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border-strong)] text-[11px] font-semibold text-[var(--text)] select-none"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-subtle border border-[var(--border-strong)] text-[11px] font-semibold text-[var(--text)] select-none"
                         title="Permanent root authority · Cannot be changed, deactivated, or transferred"
                       >
                         <Lock className="w-3.5 h-3.5 text-[var(--accent-text)]" />
@@ -923,7 +944,7 @@ export const SettingsView: React.FC = () => {
                         <select
                           value={member.role || ''}
                           onChange={(e) => handleRoleChange(memberId, e.target.value as AssignableAdminRole)}
-                          className="text-xs bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] rounded-lg px-2.5 py-1.5 cursor-pointer font-medium focus:outline-none"
+                          className="h-9 text-xs bg-[var(--glass-bg-subtle)] border border-[var(--border)] text-[var(--text)] rounded-xl px-3 cursor-pointer font-medium focus:outline-none focus:border-[var(--focus-ring)]"
                         >
                           <option value="admin">Admin</option>
                           <option value="operations">Operations Lead</option>
@@ -936,7 +957,7 @@ export const SettingsView: React.FC = () => {
                         {/* Remove Admin Access button */}
                         <button
                           onClick={() => setMemberToRemove({ id: memberId, name: memberName })}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-500 hover:border-rose-500/30 hover:bg-rose-500/10 transition-colors cursor-pointer flex items-center gap-1"
+                          className="h-9 px-3 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:border-[var(--status-danger-border)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer flex items-center gap-1.5"
                           title={`Revoke admin privileges for ${memberName}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -945,34 +966,35 @@ export const SettingsView: React.FC = () => {
                       </>
                     )}
                   </div>
-                </div>
-              );
-            })}
+                  </div>
+                );
+              })
+            )}
           </div>
 
           {/* Role Permissions Matrix Explanation */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-xs space-y-2">
+          <div className="p-5 rounded-2xl glass-surface border border-[var(--glass-border)] text-xs space-y-3">
             <div className="font-semibold text-[var(--text)] flex items-center gap-1.5">
               <Info className="w-3.5 h-3.5 text-[var(--text-subtle)]" />
               Role-Based Access Control (RBAC) Governance
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 text-[11px] text-[var(--text-muted)]">
-              <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-[11px] text-[var(--text-muted)]">
+              <div className="p-3 rounded-xl glass-subtle border border-[var(--glass-border)]">
                 <div className="font-bold text-[var(--text)] mb-1 flex items-center gap-1">
                   <Lock className="w-3 h-3 text-[var(--accent-text)]" />
                   <span>Super Admin (Permanent)</span>
                 </div>
                 <p>Root authority. Exclusive access to Design System, full system controls, and staff assignments.</p>
               </div>
-              <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)]">
+              <div className="p-3 rounded-xl glass-subtle border border-[var(--glass-border)]">
                 <div className="font-bold text-[var(--text)] mb-1">Operations</div>
                 <p>Live vehicle bookings, cancellations, rescheduling, user accounts, and banner management.</p>
               </div>
-              <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)]">
+              <div className="p-3 rounded-xl glass-subtle border border-[var(--glass-border)]">
                 <div className="font-bold text-[var(--text)] mb-1">Field Officer</div>
                 <p>Physical site inspections, photographic audit, document KYC, and spot approvals.</p>
               </div>
-              <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)]">
+              <div className="p-3 rounded-xl glass-subtle border border-[var(--glass-border)]">
                 <div className="font-bold text-[var(--text)] mb-1">Finance</div>
                 <p>Gross bookings, tax invoices, host NEFT payouts, GST ledger, and CSV exports.</p>
               </div>
@@ -981,116 +1003,236 @@ export const SettingsView: React.FC = () => {
         </div>
       )}
 
-      {/* Tab 4: My Profile & Password */}
+      {/* Tab 4: My Profile, Security & Appearance */}
       {activeTab === 'profile' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Profile Details */}
-          <form
-            onSubmit={handleProfileSubmit(onProfileSubmit)}
-            className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-4 shadow-xs"
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Profile Details */}
+            <form
+              onSubmit={handleProfileSubmit(onProfileSubmit)}
+              className="p-6 rounded-2xl liquid-glass border space-y-5"
+            >
+              <div className="pb-3 border-b border-[var(--border)]">
+                <h2 className="type-card-title text-[var(--text)]">Personal Profile</h2>
+                <p className="type-meta text-[var(--text-muted)] mt-0.5">Your staff identification and contact info</p>
+              </div>
+
+              <div className="space-y-3.5 type-meta">
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-[var(--text)] block">Full Name</label>
+                  <input
+                    type="text"
+                    {...registerProfile('name')}
+                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  />
+                  {profileErrors.name && (
+                    <p className="text-xs text-[var(--status-danger)]">{profileErrors.name.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-[var(--text)] block">Work Email</label>
+                  <input
+                    type="email"
+                    {...registerProfile('email')}
+                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  />
+                  {profileErrors.email && (
+                    <p className="text-xs text-[var(--status-danger)]">{profileErrors.email.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-[var(--text)] block">Direct Mobile Phone</label>
+                  <input
+                    type="text"
+                    {...registerProfile('phone')}
+                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] font-mono type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={isProfileSubmitting || !isProfileDirty}
+                  className="px-4 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] type-meta font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-40"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Profile</span>
+                </button>
+              </div>
+            </form>
+
+            {/* Change Password */}
+            <form
+              onSubmit={handlePasswordSubmit(onPasswordSubmit)}
+              className="p-6 rounded-2xl liquid-glass border space-y-5"
+            >
+              <div className="pb-3 border-b border-[var(--border)]">
+                <h2 className="type-card-title text-[var(--text)]">Security & Password</h2>
+                <p className="type-meta text-[var(--text-muted)] mt-0.5">Update your administrator sign-in password</p>
+              </div>
+
+              <div className="space-y-3.5 type-meta">
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-[var(--text)] block">Current Password</label>
+                  <input
+                    type="password"
+                    {...registerPassword('currentPassword')}
+                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  />
+                  {passwordErrors.currentPassword && (
+                    <p className="text-xs text-[var(--status-danger)]">{passwordErrors.currentPassword.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-[var(--text)] block">New Password</label>
+                  <input
+                    type="password"
+                    {...registerPassword('newPassword')}
+                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  />
+                  {passwordErrors.newPassword && (
+                    <p className="text-xs text-[var(--status-danger)]">{passwordErrors.newPassword.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-[var(--text)] block">Confirm New Password</label>
+                  <input
+                    type="password"
+                    {...registerPassword('confirmPassword')}
+                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  />
+                  {passwordErrors.confirmPassword && (
+                    <p className="text-xs text-[var(--status-danger)]">{passwordErrors.confirmPassword.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  className="px-4 py-2.5 rounded-full liquid-glass-subtle hover:border-[var(--border-strong)] border text-[var(--text)] type-meta font-semibold transition-colors cursor-pointer"
+                >
+                  Update Password
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Appearance Settings Card (Theme Mode & 4-Quadrant Colour Palette Switcher) */}
+          <section
+            aria-labelledby="appearance-heading"
+            className="p-6 rounded-2xl liquid-glass border space-y-5"
           >
-            <div className="pb-3 border-b border-[var(--border)]">
-              <h2 className="text-sm font-bold text-[var(--text)]">Personal Profile</h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">Your staff identification and contact info</p>
+            <div>
+              <h2 id="appearance-heading" className="type-section-title text-[var(--text)]">
+                Appearance
+              </h2>
+              <p className="type-body text-[var(--text-muted)] mt-0.5">
+                Applies straight away, on this device.
+              </p>
             </div>
 
-            <div className="space-y-3 text-xs">
-              <div className="space-y-1">
-                <label className="font-semibold text-[var(--text)]">Full Name</label>
-                <input
-                  type="text"
-                  {...registerProfile('name')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
-                />
+            {/* Theme Mode Row */}
+            <div className="pt-4 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="type-body font-semibold text-[var(--text)]">Theme</div>
+                <p className="type-meta text-[var(--text-muted)] mt-0.5">
+                  Dark reduces eye strain in low-light rooms.
+                </p>
               </div>
 
-              <div className="space-y-1">
-                <label className="font-semibold text-[var(--text)]">Work Email</label>
-                <input
-                  type="email"
-                  {...registerProfile('email')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-[var(--text)]">Direct Mobile Phone</label>
-                <input
-                  type="text"
-                  {...registerProfile('phone')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
-                />
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                type="submit"
-                disabled={isProfileSubmitting || !isProfileDirty}
-                className="px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-40"
+              <div
+                role="group"
+                aria-label="Theme mode"
+                className="inline-flex items-center gap-1 p-1 rounded-full liquid-glass-track border self-start sm:self-auto shrink-0"
               >
-                <Save className="w-3.5 h-3.5" />
-                <span>Save Profile</span>
-              </button>
-            </div>
-          </form>
-
-          {/* Change Password */}
-          <form
-            onSubmit={handlePasswordSubmit(onPasswordSubmit)}
-            className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-4 shadow-xs"
-          >
-            <div className="pb-3 border-b border-[var(--border)]">
-              <h2 className="text-sm font-bold text-[var(--text)]">Security & Password</h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">Update your administrator sign-in password</p>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="space-y-1">
-                <label className="font-semibold text-[var(--text)]">Current Password</label>
-                <input
-                  type="password"
-                  {...registerPassword('currentPassword')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-[var(--text)]">New Password</label>
-                <input
-                  type="password"
-                  {...registerPassword('newPassword')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-[var(--text)]">Confirm New Password</label>
-                <input
-                  type="password"
-                  {...registerPassword('confirmPassword')}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
-                />
+                {THEME_OPTIONS.map((opt) => {
+                  const isActive = theme === opt.value;
+                  const Icon = opt.value === 'light' ? Sun : opt.value === 'dark' ? Moon : Laptop;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setTheme(opt.value)}
+                      className={`min-h-[36px] px-4 py-1.5 rounded-full type-meta flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                        isActive
+                          ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="pt-2 flex justify-end">
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] text-[var(--text)] text-xs font-semibold transition-colors cursor-pointer"
+            {/* Colour Palette Row */}
+            <div className="pt-4 border-t border-[var(--border)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="max-w-md">
+                <div className="type-body font-semibold text-[var(--text)]">Colour</div>
+                <p className="type-meta text-[var(--text-muted)] mt-0.5">
+                  Obsidian ink and warm stone by default. Status colours keep their meaning in every palette.
+                </p>
+              </div>
+
+              <div
+                role="group"
+                aria-label="Colour palette"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto shrink-0"
               >
-                Update Password
-              </button>
+                {PALETTE_OPTIONS.map((opt) => {
+                  const isSelected = palette === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setPalette(opt.id)}
+                      className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer whitespace-nowrap ${
+                        isSelected
+                          ? 'liquid-glass border-[var(--accent)] text-[var(--text)]'
+                          : 'liquid-glass-subtle hover:border-[var(--border-strong)] text-[var(--text)]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="w-7 h-7 rounded-lg overflow-hidden grid grid-cols-2 grid-rows-2 border border-[var(--border-strong)] shrink-0"
+                        >
+                          <span style={{ backgroundColor: opt.swatches[0] }} />
+                          <span style={{ backgroundColor: opt.swatches[1] }} />
+                          <span style={{ backgroundColor: opt.swatches[2] }} />
+                          <span style={{ backgroundColor: opt.swatches[3] }} />
+                        </span>
+                        <span className="text-xs font-semibold">{opt.label}</span>
+                      </div>
+                      {isSelected && (
+                        <span className="w-4 h-4 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shrink-0">
+                          <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </form>
+          </section>
         </div>
       )}
 
       {/* Add Admin Modal */}
       {addAdminModalOpen && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-xs" onClick={() => setAddAdminModalOpen(false)} />
-          <div className="relative w-full max-w-lg bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 shadow-2xl space-y-4">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setAddAdminModalOpen(false)} />
+          <div className="relative w-full max-w-lg glass-popover border rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
               <div className="flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-[var(--text-subtle)]" />
@@ -1098,6 +1240,7 @@ export const SettingsView: React.FC = () => {
               </div>
               <button
                 onClick={() => setAddAdminModalOpen(false)}
+                aria-label="Close Add Administrator dialog"
                 className="text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -1105,7 +1248,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             {addAdminError && (
-              <div className="p-3 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/20 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{addAdminError}</span>
               </div>
@@ -1127,7 +1270,7 @@ export const SettingsView: React.FC = () => {
                       if (selectedUser) setSelectedUser(null);
                     }}
                     placeholder="Type at least 3 characters to search users..."
-                    className="w-full h-10 pl-9 pr-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)]"
+                    className="w-full h-10 pl-9 pr-3 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-xs text-[var(--text)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
                   />
                 </div>
 
@@ -1139,7 +1282,7 @@ export const SettingsView: React.FC = () => {
 
                 {/* Search Results Dropdown List */}
                 {userSearch.trim().length >= 3 && (
-                  <div className="max-h-48 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface-2)] divide-y divide-[var(--border)]">
+                  <div className="max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--glass-bg-subtle)] divide-y divide-[var(--border)]">
                     {searchResults.length === 0 ? (
                       <div className="p-3 text-center text-[var(--text-muted)]">
                         No registered ParkMitra users found matching "{userSearch}"
@@ -1161,7 +1304,7 @@ export const SettingsView: React.FC = () => {
                               isAlreadyAdmin
                                 ? 'opacity-50 cursor-not-allowed bg-[var(--surface)]'
                                 : isSelected
-                                ? 'bg-[var(--surface)] border-l-2 border-[var(--accent)] cursor-pointer'
+                                ? 'bg-[var(--accent-subtle)] border border-[var(--border-strong)] cursor-pointer'
                                 : 'hover:bg-[var(--surface)] cursor-pointer'
                             }`}
                           >
@@ -1188,8 +1331,8 @@ export const SettingsView: React.FC = () => {
 
               {/* Selected User Confirmation */}
               {selectedUser && (
-                <div className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-1">
-                  <div className="text-[10px] uppercase font-semibold text-[var(--text-subtle)]">
+                <div className="p-3 rounded-xl glass-subtle border border-[var(--border-strong)] space-y-1">
+                  <div className="text-[11px] font-semibold text-[var(--text-subtle)]">
                     Selected ParkMitra User
                   </div>
                   <div className="font-semibold text-[var(--text)] text-sm">{selectedUser.name}</div>
@@ -1205,7 +1348,7 @@ export const SettingsView: React.FC = () => {
                 <select
                   value={selectedRole}
                   onChange={(e) => setSelectedRole(e.target.value as AssignableAdminRole)}
-                  className="w-full h-10 px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] cursor-pointer"
+                  className="w-full h-10 px-3 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] cursor-pointer"
                 >
                   <option value="admin">Admin</option>
                   <option value="operations">Operations (Bookings, Reschedules, Banners)</option>
@@ -1223,14 +1366,14 @@ export const SettingsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAddAdminModalOpen(false)}
-                  className="px-4 py-2 rounded-lg bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)] font-semibold text-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl glass-subtle border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] font-semibold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!selectedUser || isSubmittingAdmin}
-                  className="px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-40"
+                  className="px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-40"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>{isSubmittingAdmin ? 'Adding...' : 'Add to Admin Team'}</span>

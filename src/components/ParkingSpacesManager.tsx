@@ -86,11 +86,11 @@ const SpaceCardCover: React.FC<{
         </div>
       )}
 
-      <div className="absolute top-2.5 right-2.5 rounded bg-[var(--surface)]/95 backdrop-blur-xs shadow-xs">
+      <div className="absolute top-2.5 right-2.5 rounded-full glass-popover border">
         <SpaceStatusBadge status={status} />
       </div>
 
-      <div className="absolute bottom-2.5 left-2.5 bg-black/75 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded flex items-center gap-1 font-mono">
+      <div className="absolute bottom-2.5 left-2.5 bg-black/75 backdrop-blur-sm text-white text-[10px] px-2.5 py-0.5 rounded-full flex items-center gap-1 font-mono">
         <Camera className="w-3 h-3" aria-hidden="true" />
         <span>
           {photoCount} {photoCount === 1 ? 'photo' : 'photos'}
@@ -109,7 +109,7 @@ const SpaceCardsSkeleton: React.FC = () => (
     {Array.from({ length: 6 }).map((_, idx) => (
       <div
         key={idx}
-        className="bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs flex flex-col"
+        className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-hidden card-elevated flex flex-col"
       >
         <Skeleton className="h-44 w-full rounded-none" />
         <div className="p-4 space-y-3">
@@ -121,12 +121,12 @@ const SpaceCardsSkeleton: React.FC = () => (
             <Skeleton className="h-4 w-3/4" />
             <Skeleton className="h-3 w-full" />
           </div>
-          <Skeleton className="h-12 w-full rounded-lg" />
+          <Skeleton className="h-12 w-full rounded-xl" />
           <div className="flex justify-between pt-1">
             <Skeleton className="h-3.5 w-28" />
             <Skeleton className="h-3.5 w-20" />
           </div>
-          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-xl" />
         </div>
       </div>
     ))}
@@ -448,28 +448,30 @@ export const ParkingSpacesManager: React.FC = () => {
       )}
 
       {/* Page Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)]">
+            <h1 className="type-page-title text-[var(--text)]">
               Parking Spaces
             </h1>
             {!realMode && (
-              <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium liquid-glass-subtle text-[var(--text-muted)] border">
                 Demo data
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
+          <p className="type-page-subtitle text-[var(--text-muted)] mt-1">
             Review new listings, verify and publish them, and disable spaces when needed.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="px-3 py-1.5 rounded-lg bg-[var(--status-info-bg)] border border-[var(--status-info-border)] text-[var(--status-info)] text-xs font-medium">
+          <div className="px-3 py-1.5 rounded-full bg-[var(--status-info-bg)] border border-[var(--status-info-border)] text-[var(--status-info)] type-meta font-medium inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-info)] shrink-0" aria-hidden="true" />
             <span className="font-bold tabular-nums">{counts.pending}</span> Pending Review
           </div>
-          <div className="px-3 py-1.5 rounded-lg bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-[var(--status-success)] text-xs font-medium">
+          <div className="px-3 py-1.5 rounded-full bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-[var(--status-success)] type-meta font-medium inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)] shrink-0" aria-hidden="true" />
             <span className="font-bold tabular-nums">{counts.live}</span> Live
           </div>
 
@@ -477,7 +479,7 @@ export const ParkingSpacesManager: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsChecklistOpen(true)}
-              className="min-h-[44px] px-3.5 py-2 rounded-lg bg-[var(--surface)] hover:bg-[var(--surface-2)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text)] inline-flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation shadow-xs"
+              className="min-h-[44px] px-4 py-2 rounded-full liquid-glass-subtle hover:border-[var(--border-strong)] border type-body font-semibold text-[var(--text)] inline-flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
             >
               <Settings className="w-4 h-4 text-[var(--accent-text)]" aria-hidden="true" />
               <span>Manage checklist</span>
@@ -488,7 +490,7 @@ export const ParkingSpacesManager: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsAddSpaceOpen(true)}
-              className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation shadow-xs"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] type-body font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation shadow-xs"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Add parking space</span>
@@ -501,7 +503,7 @@ export const ParkingSpacesManager: React.FC = () => {
       <div
         role="tablist"
         aria-label="Parking space statuses"
-        className="flex items-center gap-1.5 p-1 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg overflow-x-auto no-scrollbar snap-x"
+        className="flex items-center gap-1.5 p-1.5 liquid-glass-track border rounded-full overflow-x-auto no-scrollbar snap-x"
       >
         {statusTabs.map((tab) => {
           const isActive = statusFilter === tab.id;
@@ -515,15 +517,15 @@ export const ParkingSpacesManager: React.FC = () => {
                 setStatusFilter(tab.id);
                 setCurrentPage(1);
               }}
-              className={`min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 snap-start cursor-pointer touch-manipulation ${
+              className={`min-h-[40px] px-4 py-1.5 type-body font-medium rounded-full transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 snap-start cursor-pointer touch-manipulation ${
                 isActive
-                  ? 'bg-[var(--surface)] text-[var(--text)] font-semibold shadow-xs border border-[var(--border-strong)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                  ? 'bg-[var(--surface)] text-[var(--text)] font-semibold border border-[var(--glass-border)] shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
               }`}
             >
               <span>{tab.label}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded font-mono tabular-nums ${
+                className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${
                   isActive
                     ? 'bg-[var(--surface-2)] text-[var(--text)]'
                     : 'text-[var(--text-subtle)]'
@@ -540,7 +542,7 @@ export const ParkingSpacesManager: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center gap-2.5">
         <div className="relative flex-1 min-w-0">
           <Search
-            className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none"
+            className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -549,14 +551,14 @@ export const ParkingSpacesManager: React.FC = () => {
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search by name, address, city, host or SP-reference"
             aria-label="Search parking spaces"
-            className="w-full min-h-[44px] pl-9 pr-16 bg-[var(--surface)] border border-[var(--border)] focus:border-[var(--accent)] rounded-lg text-base sm:text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none transition-colors"
+            className="w-full min-h-[44px] pl-10 pr-16 liquid-glass-subtle border focus:bg-[var(--surface)] focus:border-[var(--accent)] rounded-xl text-base sm:text-[13px] text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none transition-colors"
           />
           {searchInput && (
             <button
               type="button"
               onClick={() => setSearchInput('')}
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface-2)] rounded cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text)] liquid-glass-subtle rounded-lg cursor-pointer"
             >
               Clear
             </button>
@@ -569,7 +571,7 @@ export const ParkingSpacesManager: React.FC = () => {
             value={cityFilter}
             onChange={(e) => setCityFilter(e.target.value)}
             aria-label="Filter by city"
-            className="min-h-[44px] px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-base sm:text-xs font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+            className="min-h-[44px] px-3.5 liquid-glass-subtle border rounded-xl text-base sm:text-[13px] font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
           >
             <option value="all">All cities</option>
             {cities.map((c) => (
@@ -585,7 +587,7 @@ export const ParkingSpacesManager: React.FC = () => {
               value={sortBy}
               onChange={(e) => handleSortFieldChange(e.target.value as AdminSpaceSortBy)}
               aria-label="Sort parking spaces by"
-              className="min-h-[44px] px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-base sm:text-xs font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+              className="min-h-[44px] px-3.5 liquid-glass-subtle border rounded-xl text-base sm:text-[13px] font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -599,7 +601,7 @@ export const ParkingSpacesManager: React.FC = () => {
               onClick={handleToggleSortOrder}
               aria-label={`Sort order: ${sortOrder === 'asc' ? 'Ascending' : 'Descending'}. Toggle sort order`}
               title={sortOrder === 'asc' ? 'Ascending' : 'Descending'}
-              className="min-h-[44px] min-w-[44px] px-2.5 bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--surface-2)] rounded-lg text-[var(--text)] inline-flex items-center justify-center transition-colors cursor-pointer touch-manipulation"
+              className="min-h-[44px] min-w-[44px] px-2.5 liquid-glass-subtle border hover:border-[var(--border-strong)] rounded-xl text-[var(--text)] inline-flex items-center justify-center transition-colors cursor-pointer touch-manipulation"
             >
               {sortOrder === 'asc' ? (
                 <ArrowUp className="w-4 h-4" aria-hidden="true" />
@@ -616,7 +618,7 @@ export const ParkingSpacesManager: React.FC = () => {
             disabled={isListFetching}
             aria-label="Refresh parking spaces"
             title="Refresh"
-            className="min-h-[44px] min-w-[44px] px-3 bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--surface-2)] rounded-lg text-xs font-medium text-[var(--text)] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer touch-manipulation disabled:opacity-50"
+            className="min-h-[44px] min-w-[44px] px-3.5 liquid-glass-subtle border hover:border-[var(--border-strong)] rounded-xl type-meta font-medium text-[var(--text)] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer touch-manipulation disabled:opacity-50"
           >
             <RotateCcw
               className={`w-4 h-4 ${isListFetching ? 'animate-spin' : ''}`}
@@ -629,7 +631,7 @@ export const ParkingSpacesManager: React.FC = () => {
             <button
               type="button"
               onClick={handleClearFilters}
-              className="min-h-[44px] px-3 bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg text-xs font-medium text-[var(--text)] cursor-pointer touch-manipulation"
+              className="min-h-[44px] px-3.5 liquid-glass-subtle hover:border-[var(--border-strong)] border rounded-xl type-meta font-medium text-[var(--text)] cursor-pointer touch-manipulation"
             >
               Clear filters
             </button>
@@ -694,7 +696,11 @@ export const ParkingSpacesManager: React.FC = () => {
               return (
                 <article
                   key={space.id}
-                  className="bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border-strong)] rounded-xl overflow-hidden shadow-xs flex flex-col transition-colors"
+                  className={`liquid-glass rounded-2xl overflow-hidden flex flex-col transition-colors border ${
+                    space.status === 'pending'
+                      ? 'border-[var(--status-info-border)]'
+                      : 'hover:border-[var(--border-strong)]'
+                  }`}
                 >
                   <SpaceCardCover
                     imageUrl={space.imageUrl}
@@ -705,20 +711,20 @@ export const ParkingSpacesManager: React.FC = () => {
 
                   <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                     <div>
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-subtle)]">
+                      <div className="flex items-center justify-between gap-2 type-meta text-[var(--text-subtle)]">
                         <span className="font-mono font-medium truncate">{displayRef}</span>
                         <span className="shrink-0">{space.city}</span>
                       </div>
 
                       <h2
-                        className="text-sm font-bold text-[var(--text)] mt-1 line-clamp-1"
+                        className="type-card-title text-[var(--text)] mt-1 line-clamp-1"
                         title={space.title}
                       >
                         {space.title}
                       </h2>
 
                       <p
-                        className="text-xs text-[var(--text-muted)] line-clamp-1 mt-0.5"
+                        className="type-meta text-[var(--text-muted)] line-clamp-1 mt-0.5"
                         title={space.address}
                       >
                         {space.address}
@@ -726,7 +732,7 @@ export const ParkingSpacesManager: React.FC = () => {
                     </div>
 
                     {/* Host info strip */}
-                    <div className="p-2.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs">
+                    <div className="p-2.5 rounded-xl liquid-glass-subtle border flex items-center justify-between gap-2 type-meta">
                       <div className="min-w-0">
                         <span className="font-medium text-[var(--text)] block truncate">
                           Host: {space.hostName}
@@ -743,12 +749,12 @@ export const ParkingSpacesManager: React.FC = () => {
                     </div>
 
                     {/* Capacity & Tariffs */}
-                    <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-[var(--border)]">
-                      <span className="font-mono text-[var(--text)] font-medium">
+                    <div className="flex items-center justify-between gap-2 type-meta pt-2 border-t border-[var(--border)]">
+                      <span className="text-[var(--text)] font-medium tabular-nums">
                         {formatSpaceCapacity(space.carSlots, space.bikeSlots)}
                       </span>
-                      <div className="text-right font-mono tabular-nums shrink-0">
-                        <span className="font-bold text-[var(--text)]">
+                      <div className="text-right tabular-nums shrink-0">
+                        <span className="font-bold text-[var(--text)] type-body">
                           {formatINR(space.pricePerHour)}/hr
                         </span>
                         {space.pricePerDay != null && (
@@ -764,10 +770,10 @@ export const ParkingSpacesManager: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSelectedSpaceId(space.id)}
-                        className={`flex-1 min-h-[44px] px-3 py-2 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation ${
+                        className={`flex-1 min-h-[44px] px-4 py-2 type-meta font-semibold rounded-full transition-colors flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation ${
                           canReviewThisCard
-                            ? 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] shadow-xs'
-                            : 'bg-[var(--surface-2)] hover:bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] hover:border-[var(--border-strong)]'
+                            ? 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)]'
+                            : 'liquid-glass-subtle hover:border-[var(--border-strong)] text-[var(--text)] border'
                         }`}
                       >
                         <span>
@@ -782,7 +788,7 @@ export const ParkingSpacesManager: React.FC = () => {
                           onClick={() =>
                             setAvailabilityModal({ space, mode: 'disable' })
                           }
-                          className="min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-lg border border-[var(--status-danger-border)] text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer touch-manipulation shrink-0"
+                          className="min-h-[44px] px-3.5 py-2 type-meta font-semibold rounded-full border border-[var(--status-danger-border)] text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer touch-manipulation shrink-0"
                         >
                           Disable
                         </button>
@@ -794,7 +800,7 @@ export const ParkingSpacesManager: React.FC = () => {
                           onClick={() =>
                             setAvailabilityModal({ space, mode: 'enable' })
                           }
-                          className="min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-lg border border-[var(--status-success-border)] text-[var(--status-success)] hover:bg-[var(--status-success-bg)] transition-colors cursor-pointer touch-manipulation shrink-0"
+                          className="min-h-[44px] px-3.5 py-2 type-meta font-semibold rounded-full border border-[var(--status-success-border)] text-[var(--status-success)] hover:bg-[var(--status-success-bg)] transition-colors cursor-pointer touch-manipulation shrink-0"
                         >
                           Enable
                         </button>
@@ -808,7 +814,7 @@ export const ParkingSpacesManager: React.FC = () => {
 
           {/* Pagination Bar */}
           {total > 0 && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 liquid-glass border rounded-2xl type-meta">
               <p className="text-[var(--text-muted)] tabular-nums">
                 Showing <span className="font-semibold text-[var(--text)]">{startRow}</span>–
                 <span className="font-semibold text-[var(--text)]">{endRow}</span> of{' '}
@@ -821,7 +827,7 @@ export const ParkingSpacesManager: React.FC = () => {
                     type="button"
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="min-h-[44px] px-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] hover:bg-[var(--surface)] text-[var(--text)] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed touch-manipulation"
+                    className="min-h-[44px] px-3.5 rounded-full border liquid-glass-subtle hover:border-[var(--border-strong)] text-[var(--text)] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed touch-manipulation"
                   >
                     <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                     <span>Previous</span>
@@ -843,10 +849,10 @@ export const ParkingSpacesManager: React.FC = () => {
                             type="button"
                             onClick={() => setCurrentPage(item)}
                             aria-current={currentPage === item ? 'page' : undefined}
-                            className={`min-h-[44px] min-w-[44px] px-2.5 rounded-lg text-xs font-mono font-semibold border transition-colors cursor-pointer touch-manipulation ${
+                            className={`min-h-[44px] min-w-[44px] px-2.5 rounded-full type-meta tabular-nums font-semibold border transition-colors cursor-pointer touch-manipulation ${
                               currentPage === item
                                 ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)]'
-                                : 'bg-[var(--surface)] text-[var(--text)] border-[var(--border)] hover:bg-[var(--surface-2)]'
+                                : 'liquid-glass-subtle text-[var(--text)] hover:border-[var(--border-strong)]'
                             }`}
                           >
                             {item}
@@ -860,7 +866,7 @@ export const ParkingSpacesManager: React.FC = () => {
                     type="button"
                     disabled={currentPage >= totalPages}
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    className="min-h-[44px] px-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] hover:bg-[var(--surface)] text-[var(--text)] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed touch-manipulation"
+                    className="min-h-[44px] px-3.5 rounded-full border liquid-glass-subtle hover:border-[var(--border-strong)] text-[var(--text)] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed touch-manipulation"
                   >
                     <span>Next</span>
                     <ChevronRight className="w-4 h-4" aria-hidden="true" />

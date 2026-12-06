@@ -222,10 +222,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [palette, setPaletteState] = useState<PaletteType>(() => {
     try {
       const saved = localStorage.getItem('parkmitra_palette');
-      if (saved === 'teal' || saved === 'amber') return saved;
-      return 'teal';
+      if (saved === 'mono' || saved === 'teal' || saved === 'amber') return saved;
+      return 'mono';
     } catch {
-      return 'teal';
+      return 'mono';
     }
   });
 
@@ -253,7 +253,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', isDark ? '#0E1114' : '#F4F5F5');
+      metaTheme.setAttribute('content', isDark ? '#0B0D0E' : '#F3F3F0');
     }
   }, []);
 
