@@ -34,6 +34,12 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── spot_gated_society_1793550063664.jpg
 │   │   └── spot_underground_basement_1793550063256.jpg
 │   ├── components/
+│   │   ├── settings/                # Real-mode Settings tab modules (Pricing, Company, Team, Profile)
+│   │   │   ├── AddAdminDialog.tsx   # Debounced ParkMitra user search and role assignment modal
+│   │   │   ├── CompanyTab.tsx       # Legal entity details, CIN/GSTIN validation, state/city selects
+│   │   │   ├── PricingTab.tsx       # Platform commission, service fee, GST rules & change history
+│   │   │   ├── ProfileTab.tsx       # Staff profile update, password security & appearance switcher
+│   │   │   └── TeamTab.tsx          # Paginated admin team roster and role permissions governance
 │   │   ├── common/                  # Shared accessible state components
 │   │   │   ├── EmptyState.tsx       # Contextual empty state illustrations and clear actions
 │   │   │   ├── ErrorState.tsx       # Friendly service-code mapped errors with Retry
@@ -83,6 +89,7 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── useAdminBanners.ts       # TanStack Query hooks for Banners list/create/update/status
 │   │   ├── useAdminBookings.ts      # TanStack Query hooks for User Bookings list/detail/filters
 │   │   ├── useAdminDashboard.ts     # TanStack Query hook for Overview metrics & live queues
+│   │   ├── useAdminSettings.ts      # TanStack Query hooks for Settings pricing, company, team & profile
 │   │   ├── useAdminSpaces.ts        # TanStack Query hooks for Parking Spaces & Checklist
 │   │   └── useAdminUsers.ts         # TanStack Query hooks for User Directory
 │   ├── lib/
@@ -118,6 +125,8 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 │   │   ├── revenue.test.ts          # Pure logic financial unit tests
 │   │   ├── routes.ts                # Route normalization and access validation
 │   │   ├── routes.test.ts           # Unit tests for routing rules
+│   │   ├── settings.ts              # Settings RBAC, pricing/company/password validation & IST helpers
+│   │   ├── settings.test.ts         # Unit tests for Settings validation and role tab rules
 │   │   ├── spots.ts                 # Slot code generators and coordinate validators
 │   │   ├── spots.test.ts            # Unit tests for spot helpers
 │   │   ├── spaces.ts                # Parking Spaces normalization, checklist draft, and RBAC helpers
@@ -149,12 +158,12 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
 | **Parking Spaces** | **Parking Spaces: list, detail, verification, review, availability, checklist integrated; Parking Spaces: reviews (read-only) integrated; admin-created spaces planned** | `GET /admin/parking-spaces`, `filtered-cities`, `{id}`, `reviews/{id}`, `PUT /verification`, `POST /review`, `POST /availability`, `/admin/verification-checklist` (`GET`, `create`, `update`). |
 | **Revenue & Payouts** | *Mock Mode* | Planned `/api/AdminRevenue` endpoints. |
 | **Promotional Banners** | **Banners: list, create, edit and show/hide integrated; image upload planned** | `GET /admin/banners`, `POST /admin/banners/create`, `PUT /admin/banners/{id}`, `PATCH /admin/banners/{id}/status` (multipart upload planned behind `BANNER_UPLOAD_ENABLED`). |
-| **Platform Settings & Team** | *Mock Mode* | Planned `/api/AdminSettings` endpoints. |
+| **Platform Settings & Team** | **Settings: pricing, company, team and profile integrated** | `GET`/`PUT` `/admin/settings/pricing`, `/pricing/history`, `/company`, `/locations/states`, `/locations/cities`, `/team`, `PUT /team/{userId}/role`, `DELETE /team/{userId}`, `/profile`, `POST /profile/change-password`. |
 | **Dashboard Overview** | **Overview: integrated** | `GET /admin/dashboard` (optional `?month=yyyy-MM` in IST; role-scoped `revenue`, `operations`, `verification`). |
-| **Locations** | *Mock Mode* | Planned `/api/AdminLocations` endpoints. |
+| **Locations** | **Integrated within Company Settings** | `GET /admin/settings/locations/states`, `GET /admin/settings/locations/cities?state=...`. |
 
 ### 3.2. Integration Switch (`src/config/integration.ts`)
-- Central switch exports `INTEGRATED_MODULES = ['auth', 'dashboard', 'users', 'bookings', 'spaces', 'banners'] as const` and `isRealApi(module)`.
+- Central switch exports `INTEGRATED_MODULES = ['auth', 'dashboard', 'users', 'bookings', 'spaces', 'banners', 'settings'] as const` and `isRealApi(module)`.
 - **Rules**:
   - If `VITE_USE_MOCKS === 'true'`, returns `false` for every module.
   - Otherwise returns `true` only for modules listed in `INTEGRATED_MODULES`, and `false` for the rest.
@@ -235,12 +244,13 @@ The **ParkMitra Admin Portal** provides a centralized command center for managin
   - **Unblock User**: Quick confirmation dialog to restore access.
   - **Governance Rules**: Admins cannot block themselves (`CANNOT_BLOCK_SELF`), Super Admin accounts cannot be blocked (`SUPER_ADMIN_PROTECTED`), and only Super Admins can block/unblock admin accounts (`FORBIDDEN_ROLE`).
 
-### 4.7. Platform Settings & Team Management (`SettingsView.tsx`)
-- **Pricing & Rules**: Platform commission percentage input (0%–100%, 2 decimals) and 18% GST rate.
-- **Company & Invoices**: Registered legal name, CIN, GSTIN, address, state/city comboboxes, support contact.
-- **Admin Team Governance**:
-  - Permanent Super Admin assigned directly in the database (no portal signup or claim flow).
-  - Assign operational roles (`admin`, `operations`, `fieldofficer`, `finance`, `moderator`, `support`) to existing users.
+### 4.7. Platform Settings & Team Management (`SettingsView.tsx`, `/settings`)
+- **Backend Integration (`isRealApi('settings') === true`)**:
+  - Role-based tab visibility synced cleanly via `?tab=pricing|company|team|profile` (`pricing`/`company` for `superadmin`, `admin`, `finance`; `team` for `superadmin` and read-only `admin`; `profile` for every admin role).
+  - **Pricing & Commission**: Host commission %, Service fee toggle + %, GST on service fee toggle + %, version chip (e.g. `s3`), mandatory 10–500 character reason, `ConfirmDialog` delta preview, and paged Change history (`20/page`).
+  - **Company & Invoices**: Legal entity name, auto-uppercased 21-char CIN & 15-char GSTIN, searchable State/City selects (`/admin/settings/locations/*`), 6-digit PIN, support email/phone, optional `https://` website, and `ConfirmDialog` verification.
+  - **Admin Team & Roles**: Paginated roster (`20/page`), permanent Super Admin lock indicator, `Add admin` dialog (`superadmin` only) with 300ms debounced `GET /admin/users` search, role reassignment & access removal with `ConfirmDialog`, and role capability summary.
+  - **My Profile & Security**: Editable Full name, read-only email & mobile with verification chip, password update with visibility toggles, and device Appearance preferences.
 
 ### 4.8. Banners Screen (`BannersManager.tsx`, `/banners`)
 - **Backend Integration (`isRealApi('banners') === true`)**:
@@ -290,6 +300,7 @@ Covers:
 7. Razorpay checkout exact-once callback dispatcher (`src/lib/razorpayCheckout.test.ts`).
 8. Banners query normalization, IST↔UTC schedule helpers, validation, and error mapping (`src/utils/banners.test.ts`).
 9. Dashboard IST month helpers, growth/bay formatters, city bar calculation, and error mapping (`src/utils/dashboard.test.ts`).
+10. Settings tab visibility, pricing/company/password validation, version/date helpers, and error mapping (`src/utils/settings.test.ts`).
 
 ### 6.2. Compilation & Linting
 ```bash

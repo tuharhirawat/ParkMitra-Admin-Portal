@@ -446,7 +446,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       case 'revenue-reports':
         return role === 'admin' || role === 'finance';
       case 'settings':
-        return false;
+        return true;
       case 'design':
         return false;
       default:

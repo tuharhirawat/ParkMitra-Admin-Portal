@@ -29,6 +29,16 @@ import { locationsService } from '../services/locationsService';
 import { IndianState, IndianCity } from '../data/locations';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PALETTE_OPTIONS, THEME_OPTIONS } from '../utils/theme';
+import { isRealApi } from '../config/integration';
+import {
+  getVisibleSettingsTabs,
+  resolveSettingsTabFromSearch,
+  SettingsTab,
+} from '../utils/settings';
+import { PricingTab } from './settings/PricingTab';
+import { CompanyTab } from './settings/CompanyTab';
+import { TeamTab } from './settings/TeamTab';
+import { ProfileTab } from './settings/ProfileTab';
 
 // Zod Validation Schemas
 const pricingSchema = z.object({
@@ -85,7 +95,7 @@ type CompanyFormData = z.infer<typeof companySchema>;
 type ProfileFormData = z.infer<typeof profileSchema>;
 type PasswordFormData = z.infer<typeof passwordSchema>;
 
-export const SettingsView: React.FC = () => {
+const MockSettingsView: React.FC = () => {
   const {
     pricingSettings,
     updatePricingSettings,
@@ -1430,3 +1440,217 @@ export const SettingsView: React.FC = () => {
     </div>
   );
 };
+
+interface SettingsTabConfig {
+  id: SettingsTab;
+  label: string;
+  icon: typeof Sliders;
+}
+
+const SETTINGS_TAB_CONFIGS: SettingsTabConfig[] = [
+  { id: 'pricing', label: 'Pricing & Commission', icon: Sliders },
+  { id: 'company', label: 'Company & Invoices', icon: Building },
+  { id: 'team', label: 'Admin Team & Roles', icon: UsersIcon },
+  { id: 'profile', label: 'My Profile & Security', icon: UserIcon },
+];
+
+const RealSettingsView: React.FC = () => {
+  const { currentUser } = useAdmin();
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const visibleTabs = useMemo(
+    () => getVisibleSettingsTabs(currentUser?.role),
+    [currentUser?.role]
+  );
+
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => {
+    if (typeof window === 'undefined') {
+      return visibleTabs[0] || 'profile';
+    }
+    return resolveSettingsTabFromSearch(window.location.search, visibleTabs);
+  });
+
+  const showToast = (msg: string) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToastMessage(msg);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+    }, 3500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Clamp activeTab to visibleTabs whenever role changes and sync URL ?tab=...
+  useEffect(() => {
+    if (visibleTabs.length === 0) return;
+
+    const currentValid = visibleTabs.includes(activeTab);
+    const nextTab: SettingsTab = currentValid ? activeTab : visibleTabs[0];
+
+    if (!currentValid) {
+      setActiveTab(nextTab);
+    }
+
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') !== nextTab) {
+        params.set('tab', nextTab);
+        const target = `${window.location.pathname}?${params.toString()}`;
+        window.history.replaceState({}, '', target);
+      }
+    }
+  }, [activeTab, visibleTabs]);
+
+  // Keep active tab scrolled into view on narrow screens
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById(`settings-tab-${activeTab}`);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' });
+    }
+  }, [activeTab]);
+
+  // Listen for browser Back/Forward (?tab= changes)
+  useEffect(() => {
+    const handlePopState = () => {
+      const resolved = resolveSettingsTabFromSearch(
+        window.location.search,
+        visibleTabs
+      );
+      setActiveTab(resolved);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [visibleTabs]);
+
+  const handleSelectTab = (tab: SettingsTab) => {
+    if (!visibleTabs.includes(tab)) return;
+    setActiveTab(tab);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') !== tab) {
+        params.set('tab', tab);
+        window.history.pushState({}, '', `${window.location.pathname}?${params.toString()}`);
+      }
+    }
+  };
+
+  const tabConfigs = SETTINGS_TAB_CONFIGS.filter((cfg) =>
+    visibleTabs.includes(cfg.id)
+  );
+
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    if (tabConfigs.length <= 1) return;
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') {
+      nextIdx = (idx + 1) % tabConfigs.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIdx = (idx - 1 + tabConfigs.length) % tabConfigs.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = tabConfigs.length - 1;
+    }
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const targetTab = tabConfigs[nextIdx].id;
+      handleSelectTab(targetTab);
+      const targetEl = document.getElementById(`settings-tab-${targetTab}`);
+      targetEl?.focus();
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Accessible Toast Notification */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-20 right-4 sm:right-6 lg:right-8 z-50 flex items-center gap-2 glass-popover text-[var(--text)] border px-4 py-3 rounded-2xl animate-in slide-in-from-top-2 duration-200 text-sm max-w-[calc(100vw-2rem)]"
+        >
+          <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0" aria-hidden="true" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Page Header */}
+      <div>
+        <h1 className="type-page-title text-[var(--text)]">Settings</h1>
+        <p className="type-page-subtitle text-[var(--text-muted)] mt-1">
+          Configure platform commission, entity invoice details, team governance, and visual preferences.
+        </p>
+      </div>
+
+      {/* Role-Scoped Settings Navigation Tabs */}
+      {tabConfigs.length > 0 && (
+        <div
+          role="tablist"
+          aria-label="Settings sections"
+          className="inline-flex max-w-full items-center gap-1 p-1.5 liquid-glass-track border rounded-full overflow-x-auto type-body font-medium no-scrollbar"
+        >
+          {tabConfigs.map((tab, idx) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                id={`settings-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`settings-panel-${tab.id}`}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => handleSelectTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                className={`min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                  isActive
+                    ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/45 border border-transparent'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Active Tab Panel */}
+      <div
+        id={`settings-panel-${activeTab}`}
+        role="tabpanel"
+        aria-labelledby={`settings-tab-${activeTab}`}
+      >
+        {activeTab === 'pricing' && visibleTabs.includes('pricing') && (
+          <PricingTab onToast={showToast} />
+        )}
+        {activeTab === 'company' && visibleTabs.includes('company') && (
+          <CompanyTab onToast={showToast} />
+        )}
+        {activeTab === 'team' && visibleTabs.includes('team') && (
+          <TeamTab onToast={showToast} />
+        )}
+        {activeTab === 'profile' && visibleTabs.includes('profile') && (
+          <ProfileTab onToast={showToast} />
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const SettingsView: React.FC = () => {
+  return isRealApi('settings') ? <RealSettingsView /> : <MockSettingsView />;
+};
+

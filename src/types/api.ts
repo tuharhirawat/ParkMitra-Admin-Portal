@@ -1025,3 +1025,112 @@ export interface AdminDashboard {
   verification: AdminDashboardVerification | null;
 }
 
+// ---------------------------------------------------------------------------
+// Admin Settings Types (/admin/settings/*)
+// ---------------------------------------------------------------------------
+
+export interface AdminPricingValues {
+  hostCommissionPercent: number;
+  serviceFeeEnabled: boolean;
+  serviceFeePercent: number;
+  gstEnabled: boolean;
+  gstPercent: number;
+}
+
+export interface AdminPricing extends AdminPricingValues {
+  version: number | string;
+  updatedAt: string | null;
+  updatedByName: string | null;
+}
+
+export interface UpdateAdminPricingRequest extends AdminPricingValues {
+  reason: string;
+}
+
+export interface AdminPricingHistoryItem {
+  id: string;
+  version: number | string;
+  values: AdminPricingValues;
+  previous: AdminPricingValues | null;
+  reason: string;
+  changedBy: string | null;
+  changedByName: string | null;
+  changedAt: string; // ISO-8601 UTC
+}
+
+export interface AdminPricingHistoryPage {
+  data: AdminPricingHistoryItem[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface AdminCompany {
+  isConfigured: boolean;
+  legalName: string;
+  cin: string;
+  gstin: string;
+  address: string;
+  state: string;
+  city: string;
+  pincode: string;
+  supportEmail: string;
+  supportPhone: string;
+  website: string | null;
+  updatedAt: string | null;
+  updatedByName: string | null;
+}
+
+export interface UpdateAdminCompanyRequest {
+  legalName: string;
+  cin: string;
+  gstin: string;
+  address: string;
+  state: string;
+  city: string;
+  pincode: string;
+  supportEmail: string;
+  supportPhone: string;
+  website: string | null;
+}
+
+export interface AdminTeamMember {
+  userId: string;
+  name: string;
+  email: string;
+  mobile: string | null;
+  role: AdminRole | string;
+  status: 'active' | 'blocked';
+  sinceAt: string | null;
+  addedByName: string | null;
+}
+
+export interface AdminTeamPage {
+  data: AdminTeamMember[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  assignableRoles: string[];
+}
+
+export interface AdminProfile {
+  userId: string;
+  fullName: string;
+  email: string;
+  mobileNumber: string | null;
+  phoneVerified: boolean;
+  role: AdminRole | string;
+}
+
+export interface UpdateAdminProfileRequest {
+  fullName: string;
+}
+
+export interface ChangeAdminPasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+

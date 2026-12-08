@@ -89,10 +89,11 @@ Customer roles (`"user"` and `"host"`) never grant admin portal access.
 | **`/admin/verification-checklist`** (List, Create, Update) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/AdminRevenue/*`** (Payouts & Ledger) | *Planned* | Full | 403 | 403 | 403 | Full | 403 | 403 | 403 `NOT_AN_ADMIN` |
 | **`/admin/banners/*`** (List, Create, Edit, Show/Hide; upload planned) | **Implemented** | Full | Full | Full | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
-| **`/AdminSettings/*`** (Rules, Company) | *Planned* | Full | Full | Full | 403 | View | 403 | 403 | 403 `NOT_AN_ADMIN` |
-| **`/AdminTeam/*`** (Team Roster Changes) | *Planned* | Full | 403 | 403 | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/settings/pricing` & `/pricing/history`** | **Implemented** | Full | Full | 403 | 403 | Full | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/settings/company` & `/locations/*`** | **Implemented** | Full | Full | 403 | 403 | Full | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/settings/team`** (`GET`, `PUT /role`, `DELETE`) | **Implemented** | Full | Read-only | 403 | 403 | 403 | 403 | 403 | 403 `NOT_AN_ADMIN` |
+| **`/admin/settings/profile`** (`GET`, `PUT`, `change-password`) | **Implemented** | Full | Full | Full | Full | Full | Full | Full | 403 `NOT_AN_ADMIN` |
 | **`/admin/dashboard`** (Operations Overview KPIs & Queues) | **Implemented** | Full | Full | Ops + Verification | Verification only | Revenue only | Null sections | Null sections | 403 `NOT_AN_ADMIN` |
-| **`/AdminLocations/*`** | *Planned* | Full | Full | Full | Full | Full | Full | Full | 403 `NOT_AN_ADMIN` |
 
 ---
 
@@ -1047,17 +1048,175 @@ Cancels an `upcoming` or `active` booking with an audit reason (no automatic ref
 
 ---
 
-## 9. Error Codes Reference Table
+## 9. Settings & Team Governance Endpoints (`/admin/settings`)
+
+> **Implemented Endpoints**  
+> Enforces `[AdminAuthorize]` via the `admin_access_token` cookie. All paged endpoints fix `limit: 20` on the server (the client never sends `limit`).
+> - **Tab visibility & endpoint RBAC**:
+>   - **Pricing & Commission (`pricing`)**: `superadmin`, `admin`, `finance`
+>   - **Company & Invoices (`company`)**: `superadmin`, `admin`, `finance`
+>   - **Admin Team & Roles (`team`)**: View for `superadmin`, `admin` (`admin` is read-only); changes (`PUT /role`, `DELETE`) restricted to `superadmin` only
+>   - **My Profile & Security (`profile`)**: Every authenticated admin role
+
+### 9.1. Pricing & Commission Rules
+
+- **`GET /api/admin/settings/pricing`** *(Roles: `superadmin`, `admin`, `finance`)*
+  ```json
+  {
+    "hostCommissionPercent": 15,
+    "serviceFeeEnabled": true,
+    "serviceFeePercent": 5,
+    "gstEnabled": true,
+    "gstPercent": 18,
+    "version": "s3",
+    "updatedAt": "2026-12-01T10:30:00Z",
+    "updatedByName": "Kunal Verma"
+  }
+  ```
+  - **Errors:** `409 PRICING_NOT_CONFIGURED` (pricing rules seed has not been run on the server), `403 FORBIDDEN_ROLE`.
+
+- **`PUT /api/admin/settings/pricing`** *(Roles: `superadmin`, `admin`, `finance`)*
+  - **Request Body:** `{ "hostCommissionPercent", "serviceFeeEnabled", "serviceFeePercent", "gstEnabled", "gstPercent", "reason" }` (`0–100` with max 2 decimals; `reason` mandatory 10–500 characters).
+  - **Response (`200 OK`):** Same shape as `GET /admin/settings/pricing`.
+  - **Errors:** `400 INVALID_INPUT`, `400 NO_CHANGES`, `403 FORBIDDEN_ROLE`, `409 PRICING_NOT_CONFIGURED`.
+
+- **`GET /api/admin/settings/pricing/history?page=1`** *(Roles: `superadmin`, `admin`, `finance`)*
+  ```json
+  {
+    "data": [
+      {
+        "id": "prs_03",
+        "version": "s3",
+        "values": {
+          "hostCommissionPercent": 16,
+          "serviceFeeEnabled": true,
+          "serviceFeePercent": 5,
+          "gstEnabled": true,
+          "gstPercent": 18
+        },
+        "previous": {
+          "hostCommissionPercent": 15,
+          "serviceFeeEnabled": true,
+          "serviceFeePercent": 5,
+          "gstEnabled": true,
+          "gstPercent": 18
+        },
+        "reason": "Updated standard host commission for Q4",
+        "changedBy": "usr_admin_01",
+        "changedByName": "Kunal Verma",
+        "changedAt": "2026-12-01T10:30:00Z"
+      },
+      {
+        "id": "prs_01",
+        "version": "s1",
+        "values": {
+          "hostCommissionPercent": 15,
+          "serviceFeeEnabled": true,
+          "serviceFeePercent": 5,
+          "gstEnabled": true,
+          "gstPercent": 18
+        },
+        "previous": null,
+        "reason": "Initial pricing seed",
+        "changedBy": null,
+        "changedByName": null,
+        "changedAt": "2026-11-01T00:00:00Z"
+      }
+    ],
+    "page": 1,
+    "limit": 20,
+    "total": 2,
+    "totalPages": 1
+  }
+  ```
+  *Note: `previous` is `null` on the initial recorded history entry (displayed as "Initial values"), and `changedBy` / `changedByName` may be `null` for system-seeded entries (displayed as "System").*
+
+### 9.2. Company & Invoice Details + Locations
+
+- **`GET /api/admin/settings/company`** *(Roles: `superadmin`, `admin`, `finance`)*
+  ```json
+  {
+    "isConfigured": true,
+    "legalName": "ParkMitra Urban Mobility Private Limited",
+    "cin": "U63090KA2024PTC184920",
+    "gstin": "29AAACP1234M1Z5",
+    "address": "42, 100 Feet Road, Indiranagar, Bengaluru",
+    "state": "Karnataka",
+    "city": "Bengaluru",
+    "pincode": "560038",
+    "supportEmail": "support@parkmitra.in",
+    "supportPhone": "+91 80 4123 4567",
+    "website": "https://parkmitra.in",
+    "updatedAt": "2026-12-01T11:00:00Z",
+    "updatedByName": "Kunal Verma"
+  }
+  ```
+- **`PUT /api/admin/settings/company`** *(Roles: `superadmin`, `admin`, `finance`)*
+  - **Request Body:** `{ "legalName", "cin", "gstin", "address", "state", "city", "pincode", "supportEmail", "supportPhone", "website" }` (`website` optional `https://` URL or `null`; CIN 21 chars; GSTIN 15 chars; PIN 6 digits not starting with `0`; phone 8–18 digits).
+  - **Response (`200 OK`):** Same shape as `GET /admin/settings/company`.
+  - **Errors:** `400 INVALID_INPUT`, `400 NO_CHANGES`, `403 FORBIDDEN_ROLE`.
+- **`GET /api/admin/settings/locations/states`** *(Roles: `superadmin`, `admin`, `finance`)* — Returns `string[]`.
+- **`GET /api/admin/settings/locations/cities?state=Karnataka`** *(Roles: `superadmin`, `admin`, `finance`)* — Returns `string[]`.
+
+### 9.3. Admin Team & Roles
+
+- **`GET /api/admin/settings/team?page=1`** *(Roles: `superadmin`, `admin`)*
+  ```json
+  {
+    "data": [
+      {
+        "userId": "usr_admin_01",
+        "name": "Kunal Verma",
+        "email": "admin@parkmitra.in",
+        "mobile": "+91 98765 00001",
+        "role": "superadmin",
+        "status": "active",
+        "sinceAt": "2025-01-10T09:00:00Z",
+        "addedByName": null
+      }
+    ],
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "totalPages": 1,
+    "assignableRoles": ["admin", "operations", "fieldofficer", "finance", "moderator", "support"]
+  }
+  ```
+- **`PUT /api/admin/settings/team/{userId}/role`** *(Roles: `superadmin` only)* — Body `{ "role" }` $\to$ `{ "success": true }`. Used both to assign an admin role to an existing ParkMitra user (found via `GET /admin/users?search=&statuses=active&page=1`) and to change an admin's role.
+- **`DELETE /api/admin/settings/team/{userId}`** *(Roles: `superadmin` only)* — Removes administrative access $\to$ `{ "success": true }`.
+- **Errors:** `403 FORBIDDEN_ROLE`, `403 SUPER_ADMIN_PROTECTED`, `403 CANNOT_CHANGE_OWN_ROLE`, `400 USER_BLOCKED`, `404 USER_NOT_FOUND`, `400 INVALID_INPUT`.
+
+### 9.4. My Profile & Security
+
+- **`GET /api/admin/settings/profile`** *(Roles: all authenticated admin roles)*
+  ```json
+  {
+    "userId": "usr_admin_01",
+    "fullName": "Kunal Verma",
+    "email": "admin@parkmitra.in",
+    "mobileNumber": "+91 98765 00001",
+    "phoneVerified": true,
+    "role": "superadmin"
+  }
+  ```
+- **`PUT /api/admin/settings/profile`** *(Roles: all admin roles)* — Body `{ "fullName" }` (2–100 chars) $\to$ returns same shape as `GET /admin/settings/profile`.
+- **`POST /api/admin/settings/profile/change-password`** *(Roles: all admin roles)* — Body `{ "currentPassword", "newPassword" }` (new password 8–72 characters with at least one letter and one number) $\to$ `{ "success": true }`.
+- **Errors:** `400 INVALID_INPUT`, `400 NO_CHANGES`, `400 INVALID_CURRENT_PASSWORD`, `400/500 PASSWORD_UPDATE_FAILED`.
+
+---
+
+## 10. Error Codes Reference Table
 
 | Error Code | HTTP Status | Meaning / Trigger Condition |
 | :--- | :---: | :--- |
 | `UNAUTHORIZED` | `401` | Session cookie is missing, invalid, or expired (empty body response). |
 | `NOT_AN_ADMIN` | `403` | User account is not active or has no administrative role in `user_roles`. |
-| `FORBIDDEN_ROLE` | `403` | Administrative role does not have permission for the endpoint, or non-superadmin attempted to modify an admin account. |
+| `FORBIDDEN_ROLE` | `403` | Administrative role does not have permission for the endpoint, or non-superadmin attempted to modify an admin account or team role. |
 | `CANNOT_BLOCK_SELF` | `403` | An administrator attempted to suspend their own account. |
-| `SUPER_ADMIN_PROTECTED` | `403` | Attempted to block or revoke the permanent Super Admin root account. |
+| `CANNOT_CHANGE_OWN_ROLE` | `403` | A Super Admin attempted to modify their own administrative role. |
+| `SUPER_ADMIN_PROTECTED` | `403` | Attempted to block, reassign, or revoke the permanent Super Admin root account. |
 | `USER_NOT_FOUND` | `404` | Specified user GUID does not exist in the database. |
-| `USER_BLOCKED` | `400` | Selected user account is blocked and cannot create bookings. |
+| `USER_BLOCKED` | `400` | Selected user account is blocked and cannot create bookings or be assigned an admin role. |
 | `SPACE_NOT_FOUND` | `404` | Specified parking space does not exist. |
 | `ITEM_NOT_FOUND` | `404` | Specified verification checklist item does not exist. |
 | `SPACE_NOT_PENDING` | `409` | Verification or review attempted on a space that is no longer pending review. |
@@ -1079,16 +1238,20 @@ Cancels an `upcoming` or `active` booking with an audit reason (no automatic ref
 | `BOOKING_NOT_CANCELLABLE` | `409` | Booking has already ended or is already cancelled. |
 | `BANNER_NOT_FOUND` | `404` | Specified promotional banner ID no longer exists. |
 | `BANNER_EXPIRED` | `409` | Attempted to edit or toggle visibility of an expired banner. |
-| `INVALID_INPUT` | `400` | Malformed request body, invalid dates, or invalid reason length. |
+| `INVALID_INPUT` | `400` | Malformed request body, invalid dates, invalid tax/CIN/GSTIN fields, or invalid reason length. |
+| `NO_CHANGES` | `400` | Submitted update matches existing stored settings or profile values. |
+| `PRICING_NOT_CONFIGURED` | `409` | Pricing rules have not been configured/seeded on the server yet. |
+| `INVALID_CURRENT_PASSWORD` | `400` | Provided current password does not match the administrator account. |
+| `PASSWORD_UPDATE_FAILED` | `400`/`500` | Password update was rejected by the identity provider. |
 
 ---
 
-## 10. Planned Modules (Draft Shapes, Not Implemented)
+## 11. Planned Modules (Draft Shapes, Not Implemented)
 
 > **Implementation Note**:  
-> All endpoints below are currently mocked in the frontend via simulated latency services (except Auth, Dashboard Overview, User Directory, User Bookings read/create/cancel, Parking Spaces list/detail/verification/review/availability/checklist, and Promotional Banners list/create/edit/show-hide). When real backend endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
+> All endpoints below remain mocked in the frontend via simulated latency services (while Auth, Overview Dashboard, User Directory, User Bookings read/create/cancel, Parking Spaces list/detail/verification/review/availability/checklist/reviews, Promotional Banners list/create/edit/show-hide, and Settings pricing/company/team/profile are integrated). When remaining endpoints are developed, they will enforce `[AdminAuthorize]` with the roles specified below.
 
-### 10.1. Bookings Reschedule Actions (`/api/AdminBookings`, Planned)
+### 11.1. Bookings Reschedule Actions (`/api/AdminBookings`, Planned)
 *Planned Roles: `superadmin`, `admin`, `operations`*  
 *Note: Read, create, Razorpay payment, and cancel endpoints under `/admin/bookings` are implemented in Section 5. Reschedule remains planned.*
 
@@ -1097,13 +1260,13 @@ Calculates delta for customer rescheduling. If delta $> 0$, returns `409 PAYMENT
 
 ---
 
-### 10.2. Admin-Created Parking Spaces (`/api/admin/parking-spaces`, Planned)
+### 11.2. Admin-Created Parking Spaces (`/api/admin/parking-spaces`, Planned)
 *Planned Roles: `superadmin`, `operations`*  
-*Note: List, detail, verification, review, availability, and checklist endpoints are implemented in Section 6. Creating a new space on behalf of a host remains planned.*
+*Note: List, detail, verification, review, availability, checklist, and reviews endpoints are implemented in Section 6. Creating a new space on behalf of a host remains planned.*
 
 ---
 
-### 10.3. Revenue & Settlement (`/api/AdminRevenue`)
+### 11.3. Revenue & Settlement (`/api/AdminRevenue`)
 *Planned Roles: `superadmin`, `finance`*
 
 #### `GET /api/AdminRevenue/MonthlyStatement?period=2026-11`
@@ -1114,17 +1277,6 @@ Payload: `{ "payoutIds": ["pay_001", "pay_002"] }`.
 
 ---
 
-### 10.4. Banner Image Upload (`/api/admin/banners/upload-image`, Planned)
+### 11.4. Banner Image Upload (`/api/admin/banners/upload-image`, Planned)
 *Planned Roles: `superadmin`, `admin`, `operations`*  
 *Note: Banner list, create, update, and status toggling are implemented in Section 7. Multipart image file upload (`POST /api/admin/banners/upload-image`) is planned and gated behind `BANNER_UPLOAD_ENABLED = false` until storage is wired.*
-
----
-
-### 10.5. Settings & Team Governance (`/api/AdminSettings`)
-*Planned Roles: Pricing & Company: `superadmin`, `admin`, `operations`; Team Roster: `superadmin` only*
-
-#### `GET /api/AdminSettings`
-Returns platform commission %, GST rate (18%), and legal entity registration details.
-
-#### `POST /api/AdminTeam`
-Assigns an administrative role (`admin`, `operations`, `fieldofficer`, `finance`, `moderator`, `support`) to an existing ParkMitra user. Super Admin is permanent and cannot be assigned or revoked via API.

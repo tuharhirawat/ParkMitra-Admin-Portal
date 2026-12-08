@@ -5,6 +5,14 @@ import {
   AddAdminRequest,
   UpdateAdminRoleRequest,
   CommissionHistoryRecord,
+  AdminPricing,
+  UpdateAdminPricingRequest,
+  AdminPricingHistoryPage,
+  AdminCompany,
+  UpdateAdminCompanyRequest,
+  AdminTeamPage,
+  AdminProfile,
+  ChangeAdminPasswordRequest,
 } from '../types';
 import {
   INITIAL_COMPANY_DETAILS,
@@ -12,6 +20,7 @@ import {
 } from '../data/mockData';
 import { DEFAULT_PRICING_SETTINGS } from '../utils/revenue';
 import { usersService } from './usersService';
+import apiClient from './apiClient';
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
@@ -32,11 +41,119 @@ const INITIAL_COMMISSION_HISTORY: CommissionHistoryRecord[] = [
 ];
 
 export const settingsService = {
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: GET /admin/settings/pricing
-   * Response: { data: PricingSettings }
-   */
+  // -------------------------------------------------------------------------
+  // Real Backend API Endpoints (/admin/settings/*)
+  // -------------------------------------------------------------------------
+
+  async getRealPricing(signal?: AbortSignal): Promise<AdminPricing> {
+    const response = await apiClient.get<AdminPricing>('/admin/settings/pricing', {
+      signal,
+    });
+    return response.data;
+  },
+
+  async updateRealPricing(payload: UpdateAdminPricingRequest): Promise<AdminPricing> {
+    const response = await apiClient.put<AdminPricing>('/admin/settings/pricing', payload);
+    return response.data;
+  },
+
+  async getRealPricingHistory(
+    page: number = 1,
+    signal?: AbortSignal
+  ): Promise<AdminPricingHistoryPage> {
+    const safePage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
+    const response = await apiClient.get<AdminPricingHistoryPage>(
+      '/admin/settings/pricing/history',
+      {
+        params: { page: safePage },
+        signal,
+      }
+    );
+    return response.data;
+  },
+
+  async getRealCompany(signal?: AbortSignal): Promise<AdminCompany> {
+    const response = await apiClient.get<AdminCompany>('/admin/settings/company', {
+      signal,
+    });
+    return response.data;
+  },
+
+  async updateRealCompany(payload: UpdateAdminCompanyRequest): Promise<AdminCompany> {
+    const response = await apiClient.put<AdminCompany>('/admin/settings/company', payload);
+    return response.data;
+  },
+
+  async getRealLocationStates(signal?: AbortSignal): Promise<string[]> {
+    const response = await apiClient.get<string[]>('/admin/settings/locations/states', {
+      signal,
+    });
+    return response.data;
+  },
+
+  async getRealLocationCities(state: string, signal?: AbortSignal): Promise<string[]> {
+    const response = await apiClient.get<string[]>('/admin/settings/locations/cities', {
+      params: { state },
+      signal,
+    });
+    return response.data;
+  },
+
+  async getRealTeam(page: number = 1, signal?: AbortSignal): Promise<AdminTeamPage> {
+    const safePage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
+    const response = await apiClient.get<AdminTeamPage>('/admin/settings/team', {
+      params: { page: safePage },
+      signal,
+    });
+    return response.data;
+  },
+
+  async updateRealTeamRole(
+    userId: string,
+    role: string
+  ): Promise<{ success: boolean }> {
+    const response = await apiClient.put<{ success: boolean }>(
+      `/admin/settings/team/${encodeURIComponent(userId)}/role`,
+      { role }
+    );
+    return response.data;
+  },
+
+  async removeRealTeamMember(userId: string): Promise<{ success: boolean }> {
+    const response = await apiClient.delete<{ success: boolean }>(
+      `/admin/settings/team/${encodeURIComponent(userId)}`
+    );
+    return response.data;
+  },
+
+  async getRealProfile(signal?: AbortSignal): Promise<AdminProfile> {
+    const response = await apiClient.get<AdminProfile>('/admin/settings/profile', {
+      signal,
+    });
+    return response.data;
+  },
+
+  async updateRealProfile(fullName: string): Promise<AdminProfile> {
+    const response = await apiClient.put<AdminProfile>('/admin/settings/profile', {
+      fullName,
+    });
+    return response.data;
+  },
+
+  async changeRealPassword(
+    payload: ChangeAdminPasswordRequest
+  ): Promise<{ success: boolean }> {
+    const response = await apiClient.post<{ success: boolean }>(
+      '/admin/settings/profile/change-password',
+      payload
+    );
+    return response.data;
+  },
+
+  // -------------------------------------------------------------------------
+  // Mock-Mode Helpers (used when VITE_USE_MOCKS=true)
+  // -------------------------------------------------------------------------
+
   async getPricingSettings(): Promise<PricingSettings> {
     await delay();
     try {
@@ -46,13 +163,6 @@ export const settingsService = {
     return DEFAULT_PRICING_SETTINGS;
   },
 
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: PUT /admin/settings/pricing
-   * Request: { defaultCommissionPercent, gstPercent }
-   * Response: { success: true, data: PricingSettings }
-   * TODO(API): the server snapshots the commission on every booking.
-   */
   async updatePricingSettings(
     settings: PricingSettings,
     _adminName: string = 'Admin'
@@ -63,11 +173,6 @@ export const settingsService = {
     return settings;
   },
 
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: GET /admin/settings/commission-history
-   * Response: { data: CommissionHistoryRecord[] }
-   */
   async getCommissionHistory(): Promise<CommissionHistoryRecord[]> {
     await delay();
     try {
@@ -77,9 +182,6 @@ export const settingsService = {
     return INITIAL_COMMISSION_HISTORY;
   },
 
-  /**
-   * Records a change in the platform commission history.
-   */
   async recordCommissionChange(
     oldValue: number,
     newValue: number,
@@ -100,11 +202,6 @@ export const settingsService = {
     return newRecord;
   },
 
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: GET /admin/settings/company
-   * Response: { data: CompanyDetails }
-   */
   async getCompanyDetails(): Promise<CompanyDetails> {
     await delay();
     try {
@@ -114,12 +211,6 @@ export const settingsService = {
     return INITIAL_COMPANY_DETAILS;
   },
 
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: PUT /admin/settings/company
-   * Request: CompanyDetails
-   * Response: { success: true, data: CompanyDetails }
-   */
   async updateCompanyDetails(
     details: CompanyDetails,
     _adminName: string = 'Admin'
@@ -130,11 +221,6 @@ export const settingsService = {
     return details;
   },
 
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: GET /admin/team
-   * Response: { data: AdminUser[] }
-   */
   async getTeamMembers(): Promise<AdminUser[]> {
     await delay();
     try {
@@ -144,11 +230,6 @@ export const settingsService = {
     return INITIAL_TEAM;
   },
 
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: POST /admin/team
-   * Request: { userId: string, role: 'operations' | 'field_officer' | 'finance' }
-   */
   async addTeamMember(
     data: AddAdminRequest,
     _adminName: string = 'Admin'
@@ -172,7 +253,6 @@ export const settingsService = {
       throw new Error('This user is already an administrator in the team roster.');
     }
 
-    // Look up user in ParkMitra users list
     const user = await usersService.getUserById(data.userId);
     if (!user) {
       throw new Error('User not found. Only existing ParkMitra users can be added as administrators.');
@@ -210,10 +290,6 @@ export const settingsService = {
     return newMember;
   },
 
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: PATCH /admin/team/:userId
-   */
   async updateTeamMemberRole(
     userId: string,
     data: UpdateAdminRoleRequest,
@@ -226,7 +302,6 @@ export const settingsService = {
 
     const current = team[idx];
 
-    // Enforce Super Admin permanence
     if (current.role === 'superadmin' || (current.role as any) === 'super_admin') {
       const err: any = new Error(
         'SUPER_ADMIN_PROTECTED: Super Admin role is permanent and cannot be modified, reassigned, or transferred.'
@@ -255,10 +330,6 @@ export const settingsService = {
     return updated;
   },
 
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: DELETE /admin/team/:userId
-   */
   async removeTeamMember(
     userId: string,
     _adminName: string = 'Admin'
@@ -268,7 +339,6 @@ export const settingsService = {
     const member = team.find((m) => (m.userId || m.id) === userId);
     if (!member) throw new Error('Team member not found.');
 
-    // Enforce Super Admin permanence
     if (member.role === 'superadmin' || (member.role as any) === 'super_admin') {
       const err: any = new Error(
         'SUPER_ADMIN_PROTECTED: Super Admin is permanent and cannot be removed, deactivated, or deleted.'
