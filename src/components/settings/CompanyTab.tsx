@@ -257,18 +257,18 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
   if (companyQuery.isPending && !companyQuery.data) {
     return (
       <div
-        className="p-6 rounded-2xl liquid-glass border space-y-5"
+        className="p-6 pm-card space-y-6"
         aria-busy="true"
         aria-label="Loading company details"
       >
         <Skeleton className="h-5 w-48" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Skeleton className="h-12 md:col-span-2 rounded-xl" />
-          <Skeleton className="h-12 rounded-xl" />
-          <Skeleton className="h-12 rounded-xl" />
-          <Skeleton className="h-12 md:col-span-2 rounded-xl" />
-          <Skeleton className="h-12 rounded-xl" />
-          <Skeleton className="h-12 rounded-xl" />
+          <Skeleton className="h-12 md:col-span-2 rounded-[14px]" />
+          <Skeleton className="h-12 rounded-[14px]" />
+          <Skeleton className="h-12 rounded-[14px]" />
+          <Skeleton className="h-12 md:col-span-2 rounded-[14px]" />
+          <Skeleton className="h-12 rounded-[14px]" />
+          <Skeleton className="h-12 rounded-[14px]" />
         </div>
       </div>
     );
@@ -291,8 +291,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
 
   return (
     <form onSubmit={handleOpenConfirm} noValidate className="space-y-6">
-      <div className="p-5 sm:p-6 rounded-2xl liquid-glass border space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div className="p-6 pm-card space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-6 border-b border-[var(--hairline)]">
           <div>
             <h2 className="type-section-title text-[var(--text)]">
               Official Business Entity Details
@@ -301,22 +301,22 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
               Rendered on printed tax invoices, monthly revenue statements, and platform receipts.
             </p>
             {company.updatedAt && (
-              <p className="type-meta text-[var(--text-subtle)] mt-1">
+              <p className="type-meta text-[var(--text-muted)] mt-1">
                 Last updated {formatSettingsIstDateTime(company.updatedAt)}
                 {company.updatedByName ? ` by ${company.updatedByName}` : ''}
               </p>
             )}
           </div>
           {isDirty && (
-            <span className="self-start px-2.5 py-1 rounded-full bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)] text-[11px] font-semibold">
+            <span className="self-start px-2.5 py-1 rounded-full bg-[var(--warn-bg)] text-[var(--warn)] text-[11px] font-semibold">
               Unsaved changes
             </span>
           )}
         </div>
 
         {!company.isConfigured && (
-          <div className="p-3.5 rounded-xl bg-[var(--status-info-bg)] text-[var(--status-info)] border border-[var(--status-info-border)] text-xs flex items-center gap-2">
-            <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <div className="p-3.5 pm-inner text-[var(--text)] text-xs flex items-center gap-2">
+            <Info className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
             <span>Company details have not been saved yet.</span>
           </div>
         )}
@@ -324,7 +324,7 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
         {submitError && (
           <div
             role="alert"
-            className="p-3.5 rounded-xl bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] text-xs flex items-center gap-2"
+            className="p-3.5 pm-alert-bad text-xs flex items-center gap-2"
           >
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{submitError}</span>
@@ -334,8 +334,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           {/* Legal entity name */}
           <div className="space-y-1.5 md:col-span-2">
-            <label htmlFor={ids.legalName} className="font-semibold text-[var(--text)] block">
-              Legal entity name <span className="text-[var(--status-danger)]">*</span>
+            <label htmlFor={ids.legalName} className="type-label text-[var(--text)] block">
+              Legal entity name <span className="text-[var(--bad)]">*</span>
             </label>
             <input
               id={ids.legalName}
@@ -348,10 +348,12 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                 touched.legalName && validationErrors.legalName ? ids.legalNameErr : undefined
               }
               placeholder="e.g. ParkMitra Urban Mobility Private Limited"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+              className={`pm-input ${
+                touched.legalName && validationErrors.legalName ? 'pm-input--error' : ''
+              }`}
             />
             {touched.legalName && validationErrors.legalName && (
-              <p id={ids.legalNameErr} className="text-xs text-[var(--status-danger)]">
+              <p id={ids.legalNameErr} className="pm-field-error">
                 {validationErrors.legalName}
               </p>
             )}
@@ -359,8 +361,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
 
           {/* CIN */}
           <div className="space-y-1.5">
-            <label htmlFor={ids.cin} className="font-semibold text-[var(--text)] block">
-              CIN <span className="text-[var(--status-danger)]">*</span>
+            <label htmlFor={ids.cin} className="type-label text-[var(--text)] block">
+              CIN <span className="text-[var(--bad)]">*</span>
             </label>
             <input
               id={ids.cin}
@@ -372,10 +374,12 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
               aria-invalid={Boolean(touched.cin && validationErrors.cin)}
               aria-describedby={touched.cin && validationErrors.cin ? ids.cinErr : undefined}
               placeholder="e.g. U63090KA2024PTC184920"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] uppercase placeholder:normal-case transition-colors"
+              className={`pm-input font-mono uppercase placeholder:normal-case ${
+                touched.cin && validationErrors.cin ? 'pm-input--error' : ''
+              }`}
             />
             {touched.cin && validationErrors.cin && (
-              <p id={ids.cinErr} className="text-xs text-[var(--status-danger)]">
+              <p id={ids.cinErr} className="pm-field-error">
                 {validationErrors.cin}
               </p>
             )}
@@ -383,8 +387,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
 
           {/* GSTIN */}
           <div className="space-y-1.5">
-            <label htmlFor={ids.gstin} className="font-semibold text-[var(--text)] block">
-              GSTIN <span className="text-[var(--status-danger)]">*</span>
+            <label htmlFor={ids.gstin} className="type-label text-[var(--text)] block">
+              GSTIN <span className="text-[var(--bad)]">*</span>
             </label>
             <input
               id={ids.gstin}
@@ -398,10 +402,12 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                 touched.gstin && validationErrors.gstin ? ids.gstinErr : undefined
               }
               placeholder="e.g. 29AAACP1234M1Z5"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] uppercase placeholder:normal-case transition-colors"
+              className={`pm-input font-mono uppercase placeholder:normal-case ${
+                touched.gstin && validationErrors.gstin ? 'pm-input--error' : ''
+              }`}
             />
             {touched.gstin && validationErrors.gstin && (
-              <p id={ids.gstinErr} className="text-xs text-[var(--status-danger)]">
+              <p id={ids.gstinErr} className="pm-field-error">
                 {validationErrors.gstin}
               </p>
             )}
@@ -409,8 +415,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
 
           {/* Registered office address */}
           <div className="space-y-1.5 md:col-span-2">
-            <label htmlFor={ids.address} className="font-semibold text-[var(--text)] block">
-              Registered office address <span className="text-[var(--status-danger)]">*</span>
+            <label htmlFor={ids.address} className="type-label text-[var(--text)] block">
+              Registered office address <span className="text-[var(--bad)]">*</span>
             </label>
             <input
               id={ids.address}
@@ -423,10 +429,12 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                 touched.address && validationErrors.address ? ids.addressErr : undefined
               }
               placeholder="Street, building, and locality"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+              className={`pm-input ${
+                touched.address && validationErrors.address ? 'pm-input--error' : ''
+              }`}
             />
             {touched.address && validationErrors.address && (
-              <p id={ids.addressErr} className="text-xs text-[var(--status-danger)]">
+              <p id={ids.addressErr} className="pm-field-error">
                 {validationErrors.address}
               </p>
             )}
@@ -434,8 +442,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
 
           {/* State searchable select */}
           <div className="space-y-1.5 relative" ref={stateContainerRef}>
-            <label htmlFor={ids.state} className="font-semibold text-[var(--text)] block">
-              State <span className="text-[var(--status-danger)]">*</span>
+            <label htmlFor={ids.state} className="type-label text-[var(--text)] block">
+              State <span className="text-[var(--bad)]">*</span>
             </label>
             <div className="relative">
               <button
@@ -449,7 +457,9 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                   touched.state && validationErrors.state ? ids.stateErr : undefined
                 }
                 onClick={() => setIsStateOpen((prev) => !prev)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] text-sm text-[var(--text)] flex items-center justify-between cursor-pointer focus:outline-none focus:border-[var(--focus-ring)] transition-colors text-left"
+                className={`pm-input flex items-center justify-between cursor-pointer text-left ${
+                  touched.state && validationErrors.state ? 'pm-input--error' : ''
+                }`}
               >
                 <span className={form.state ? 'text-[var(--text)] font-medium' : 'text-[var(--text-subtle)]'}>
                   {form.state || 'Select state'}
@@ -458,8 +468,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
               </button>
 
               {isStateOpen && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-30 glass-popover border rounded-2xl overflow-hidden max-h-60 flex flex-col">
-                  <div className="p-2 border-b border-[var(--border)] bg-[var(--glass-bg-subtle)]">
+                <div className="absolute left-0 right-0 top-full mt-1.5 z-30 pm-popover rounded-3xl overflow-hidden max-h-60 flex flex-col">
+                  <div className="p-2 border-b border-[var(--hairline)]">
                     <div className="relative">
                       <Search className="w-3.5 h-3.5 text-[var(--text-subtle)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                       <input
@@ -468,18 +478,18 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                         onChange={(e) => setStateSearch(e.target.value)}
                         placeholder="Search state..."
                         aria-label="Search states"
-                        className="w-full pl-8 pr-2 py-2 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-lg text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                        className="pm-input !pl-8 !pr-2 !h-9 !min-h-[36px] !text-xs"
                         autoFocus
                       />
                     </div>
                   </div>
-                  <div role="listbox" aria-label="States" className="overflow-y-auto divide-y divide-[var(--border)]">
+                  <div role="listbox" aria-label="States" className="overflow-y-auto divide-y divide-[var(--hairline)]">
                     {statesQuery.isLoading ? (
                       <div className="p-3 text-center text-xs text-[var(--text-muted)]">
                         Loading states...
                       </div>
                     ) : statesQuery.isError ? (
-                      <div className="p-3 text-center text-xs text-[var(--status-danger)]">
+                      <div className="p-3 text-center text-xs text-[var(--bad)]">
                         Failed to load states.
                       </div>
                     ) : filteredStates.length === 0 ? (
@@ -494,13 +504,15 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                           role="option"
                           aria-selected={form.state === s}
                           onClick={() => handleSelectState(s)}
-                          className={`w-full px-3 py-2.5 text-xs text-left hover:bg-[var(--glass-bg-subtle)] cursor-pointer flex items-center justify-between min-h-[44px] ${
-                            form.state === s ? 'bg-[var(--accent-subtle)] font-semibold' : ''
+                          className={`w-full px-3 py-2.5 text-xs text-left cursor-pointer flex items-center justify-between min-h-[44px] ${
+                            form.state === s
+                              ? 'bg-[var(--tint-1)] text-[var(--on-tint-1)] font-semibold'
+                              : 'hover:bg-[var(--surface-2)] text-[var(--text)]'
                           }`}
                         >
                           <span>{s}</span>
                           {form.state === s && (
-                            <Check className="w-3.5 h-3.5 text-[var(--accent-text)]" aria-hidden="true" />
+                            <Check className="w-3.5 h-3.5 text-[var(--on-tint-1)]" aria-hidden="true" />
                           )}
                         </button>
                       ))
@@ -510,7 +522,7 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
               )}
             </div>
             {touched.state && validationErrors.state && (
-              <p id={ids.stateErr} className="text-xs text-[var(--status-danger)]">
+              <p id={ids.stateErr} className="pm-field-error">
                 {validationErrors.state}
               </p>
             )}
@@ -518,8 +530,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
 
           {/* City searchable select */}
           <div className="space-y-1.5 relative" ref={cityContainerRef}>
-            <label htmlFor={ids.city} className="font-semibold text-[var(--text)] block">
-              City <span className="text-[var(--status-danger)]">*</span>
+            <label htmlFor={ids.city} className="type-label text-[var(--text)] block">
+              City <span className="text-[var(--bad)]">*</span>
             </label>
             <div className="relative">
               <button
@@ -536,7 +548,9 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                 onClick={() => {
                   if (form.state) setIsCityOpen((prev) => !prev);
                 }}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] text-sm flex items-center justify-between transition-colors text-left focus:outline-none focus:border-[var(--focus-ring)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className={`pm-input flex items-center justify-between text-left disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+                  touched.city && validationErrors.city ? 'pm-input--error' : ''
+                }`}
               >
                 <span className={form.city ? 'text-[var(--text)] font-medium' : 'text-[var(--text-subtle)]'}>
                   {!form.state ? 'Select state first' : form.city || 'Select city'}
@@ -545,8 +559,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
               </button>
 
               {isCityOpen && form.state && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-30 glass-popover border rounded-2xl overflow-hidden max-h-60 flex flex-col">
-                  <div className="p-2 border-b border-[var(--border)] bg-[var(--glass-bg-subtle)]">
+                <div className="absolute left-0 right-0 top-full mt-1.5 z-30 pm-popover rounded-3xl overflow-hidden max-h-60 flex flex-col">
+                  <div className="p-2 border-b border-[var(--hairline)]">
                     <div className="relative">
                       <Search className="w-3.5 h-3.5 text-[var(--text-subtle)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                       <input
@@ -555,18 +569,18 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                         onChange={(e) => setCitySearch(e.target.value)}
                         placeholder={`Search city in ${form.state}...`}
                         aria-label="Search cities"
-                        className="w-full pl-8 pr-2 py-2 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-lg text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                        className="pm-input !pl-8 !pr-2 !h-9 !min-h-[36px] !text-xs"
                         autoFocus
                       />
                     </div>
                   </div>
-                  <div role="listbox" aria-label="Cities" className="overflow-y-auto divide-y divide-[var(--border)]">
+                  <div role="listbox" aria-label="Cities" className="overflow-y-auto divide-y divide-[var(--hairline)]">
                     {citiesQuery.isLoading ? (
                       <div className="p-3 text-center text-xs text-[var(--text-muted)]">
                         Loading cities...
                       </div>
                     ) : citiesQuery.isError ? (
-                      <div className="p-3 text-center text-xs text-[var(--status-danger)]">
+                      <div className="p-3 text-center text-xs text-[var(--bad)]">
                         Failed to load cities.
                       </div>
                     ) : filteredCities.length === 0 ? (
@@ -581,13 +595,15 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                           role="option"
                           aria-selected={form.city === c}
                           onClick={() => handleSelectCity(c)}
-                          className={`w-full px-3 py-2.5 text-xs text-left hover:bg-[var(--glass-bg-subtle)] cursor-pointer flex items-center justify-between min-h-[44px] ${
-                            form.city === c ? 'bg-[var(--accent-subtle)] font-semibold' : ''
+                          className={`w-full px-3 py-2.5 text-xs text-left cursor-pointer flex items-center justify-between min-h-[44px] ${
+                            form.city === c
+                              ? 'bg-[var(--tint-1)] text-[var(--on-tint-1)] font-semibold'
+                              : 'hover:bg-[var(--surface-2)] text-[var(--text)]'
                           }`}
                         >
                           <span>{c}</span>
                           {form.city === c && (
-                            <Check className="w-3.5 h-3.5 text-[var(--accent-text)]" aria-hidden="true" />
+                            <Check className="w-3.5 h-3.5 text-[var(--on-tint-1)]" aria-hidden="true" />
                           )}
                         </button>
                       ))
@@ -597,7 +613,7 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
               )}
             </div>
             {touched.city && validationErrors.city && (
-              <p id={ids.cityErr} className="text-xs text-[var(--status-danger)]">
+              <p id={ids.cityErr} className="pm-field-error">
                 {validationErrors.city}
               </p>
             )}
@@ -605,8 +621,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
 
           {/* PIN code */}
           <div className="space-y-1.5">
-            <label htmlFor={ids.pincode} className="font-semibold text-[var(--text)] block">
-              PIN code <span className="text-[var(--status-danger)]">*</span>
+            <label htmlFor={ids.pincode} className="type-label text-[var(--text)] block">
+              PIN code <span className="text-[var(--bad)]">*</span>
             </label>
             <input
               id={ids.pincode}
@@ -621,10 +637,12 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                 touched.pincode && validationErrors.pincode ? ids.pincodeErr : undefined
               }
               placeholder="e.g. 560034"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+              className={`pm-input font-mono ${
+                touched.pincode && validationErrors.pincode ? 'pm-input--error' : ''
+              }`}
             />
             {touched.pincode && validationErrors.pincode && (
-              <p id={ids.pincodeErr} className="text-xs text-[var(--status-danger)]">
+              <p id={ids.pincodeErr} className="pm-field-error">
                 {validationErrors.pincode}
               </p>
             )}
@@ -632,8 +650,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
 
           {/* Support email */}
           <div className="space-y-1.5">
-            <label htmlFor={ids.supportEmail} className="font-semibold text-[var(--text)] block">
-              Support email <span className="text-[var(--status-danger)]">*</span>
+            <label htmlFor={ids.supportEmail} className="type-label text-[var(--text)] block">
+              Support email <span className="text-[var(--bad)]">*</span>
             </label>
             <input
               id={ids.supportEmail}
@@ -648,10 +666,12 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                   : undefined
               }
               placeholder="support@parkmitra.in"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+              className={`pm-input ${
+                touched.supportEmail && validationErrors.supportEmail ? 'pm-input--error' : ''
+              }`}
             />
             {touched.supportEmail && validationErrors.supportEmail && (
-              <p id={ids.supportEmailErr} className="text-xs text-[var(--status-danger)]">
+              <p id={ids.supportEmailErr} className="pm-field-error">
                 {validationErrors.supportEmail}
               </p>
             )}
@@ -659,8 +679,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
 
           {/* Support phone */}
           <div className="space-y-1.5">
-            <label htmlFor={ids.supportPhone} className="font-semibold text-[var(--text)] block">
-              Support phone <span className="text-[var(--status-danger)]">*</span>
+            <label htmlFor={ids.supportPhone} className="type-label text-[var(--text)] block">
+              Support phone <span className="text-[var(--bad)]">*</span>
             </label>
             <input
               id={ids.supportPhone}
@@ -675,10 +695,12 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                   : undefined
               }
               placeholder="+91 80 4123 4567"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+              className={`pm-input font-mono ${
+                touched.supportPhone && validationErrors.supportPhone ? 'pm-input--error' : ''
+              }`}
             />
             {touched.supportPhone && validationErrors.supportPhone && (
-              <p id={ids.supportPhoneErr} className="text-xs text-[var(--status-danger)]">
+              <p id={ids.supportPhoneErr} className="pm-field-error">
                 {validationErrors.supportPhone}
               </p>
             )}
@@ -686,8 +708,8 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
 
           {/* Website (optional) */}
           <div className="space-y-1.5">
-            <label htmlFor={ids.website} className="font-semibold text-[var(--text)] block">
-              Website <span className="text-[var(--text-subtle)] font-normal">(optional)</span>
+            <label htmlFor={ids.website} className="type-label text-[var(--text)] block">
+              Website <span className="text-[var(--text-muted)] font-normal">(optional)</span>
             </label>
             <input
               id={ids.website}
@@ -700,10 +722,12 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
                 touched.website && validationErrors.website ? ids.websiteErr : undefined
               }
               placeholder="https://parkmitra.in"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+              className={`pm-input font-mono !text-xs ${
+                touched.website && validationErrors.website ? 'pm-input--error' : ''
+              }`}
             />
             {touched.website && validationErrors.website && (
-              <p id={ids.websiteErr} className="text-xs text-[var(--status-danger)]">
+              <p id={ids.websiteErr} className="pm-field-error">
                 {validationErrors.website}
               </p>
             )}
@@ -715,7 +739,7 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
         <button
           type="submit"
           disabled={updateCompany.isPending || (!isDirty && company.isConfigured)}
-          className="min-h-[44px] px-5 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="pm-btn-primary"
         >
           <Save className="w-4 h-4" aria-hidden="true" />
           <span>{updateCompany.isPending ? 'Saving...' : 'Save company details'}</span>

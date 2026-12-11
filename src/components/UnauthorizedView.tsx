@@ -35,18 +35,18 @@ export const UnauthorizedView: React.FC<UnauthorizedViewProps> = ({ unauthorized
   const sectionTitle = unauthorizedTab ? (TAB_TITLES[unauthorizedTab] || unauthorizedTab) : '';
 
   return (
-    <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-[var(--bg)] text-[var(--text)] transition-colors select-none">
-      <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-2xl text-center space-y-6">
+    <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-transparent text-[var(--text)] transition-colors select-none">
+      <div className="w-full max-w-md pm-card p-6 sm:p-8 text-center space-y-6">
         {/* Shield Icon */}
-        <div className="w-16 h-16 rounded-2xl bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] flex items-center justify-center text-[var(--status-danger)] mx-auto shadow-xs">
+        <div className="w-16 h-16 rounded-[18px] bg-[var(--bad-bg)] border border-[color-mix(in_srgb,var(--bad)_24%,transparent)] flex items-center justify-center text-[var(--bad)] mx-auto shadow-xs">
           <ShieldAlert className="w-8 h-8" />
         </div>
 
         <div>
-          <span className="text-[10px] font-mono uppercase tracking-wider bg-[var(--surface-2)] text-[var(--text-muted)] px-2.5 py-0.5 rounded font-semibold border border-[var(--border-strong)]">
+          <span className="text-[10px] font-mono uppercase tracking-wider bg-[var(--input)] text-[var(--text-muted)] px-2.5 py-0.5 rounded-full font-semibold border border-[var(--hairline)]">
             ACCESS RESTRICTED
           </span>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--text)] mt-2">
+          <h1 className="type-page-title text-[var(--text)] mt-2">
             {isRoleRestricted ? "You don't have access to this page" : "You don't have access to the admin portal"}
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed">
@@ -57,7 +57,7 @@ export const UnauthorizedView: React.FC<UnauthorizedViewProps> = ({ unauthorized
         </div>
 
         {/* User Card */}
-        <div className="p-3.5 bg-[var(--surface-2)] rounded-xl border border-[var(--border)] text-left text-xs space-y-1">
+        <div className="p-3.5 pm-inner text-left text-xs space-y-1">
           <div className="text-[10px] uppercase font-semibold text-[var(--text-subtle)]">
             Authenticated Profile
           </div>
@@ -65,7 +65,7 @@ export const UnauthorizedView: React.FC<UnauthorizedViewProps> = ({ unauthorized
           <div className="font-mono text-[11px] text-[var(--text-muted)]">{currentUser?.email}</div>
           <div className="text-[11px] text-[var(--text-subtle)] pt-1">
             Status:{' '}
-            <span className="font-semibold text-[var(--status-success)]">
+            <span className="font-semibold text-[var(--ok)]">
               {isRoleRestricted ? `Active Admin (${formatRole(currentUser?.role)})` : 'Active User'}
             </span>{' '}
             {!isRoleRestricted && '(No Admin Role Assigned)'}
@@ -74,7 +74,7 @@ export const UnauthorizedView: React.FC<UnauthorizedViewProps> = ({ unauthorized
 
         {/* Info card (for role null user) */}
         {!isRoleRestricted && (
-          <div className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-[11px] text-[var(--text-muted)] text-left space-y-1">
+          <div className="p-3 pm-inner text-[11px] text-[var(--text-muted)] text-left space-y-1">
             <div className="font-semibold text-[var(--text)] flex items-center gap-1.5">
               <Mail className="w-3.5 h-3.5 text-[var(--text-subtle)]" />
               <span>Need Operator Access?</span>
@@ -90,7 +90,7 @@ export const UnauthorizedView: React.FC<UnauthorizedViewProps> = ({ unauthorized
           {isRoleRestricted && (
             <button
               onClick={() => setActiveTab('overview')}
-              className="w-full h-11 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-xs font-semibold text-[var(--on-accent)] flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+              className="pm-btn-primary w-full"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Return to Operations Overview</span>
@@ -99,11 +99,7 @@ export const UnauthorizedView: React.FC<UnauthorizedViewProps> = ({ unauthorized
 
           <button
             onClick={logout}
-            className={`w-full h-11 rounded-lg border border-[var(--border)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs ${
-              isRoleRestricted
-                ? 'bg-[var(--surface-2)] hover:bg-[var(--border)] text-[var(--text-muted)]'
-                : 'bg-[var(--surface-2)] hover:bg-[var(--border)] text-[var(--text)]'
-            }`}
+            className="pm-btn-secondary-pill w-full"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out of ParkMitra</span>

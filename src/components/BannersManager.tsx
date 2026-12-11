@@ -66,6 +66,7 @@ import { BannerFormDialog, BannerFormMode } from './BannerFormDialog';
 import { EmptyState } from './common/EmptyState';
 import { ErrorState } from './common/ErrorState';
 import { CardListSkeleton, TableSkeleton } from './common/Skeletons';
+import { StatusIndicator } from './common/StatusIndicator';
 import { useAdmin } from '../context/AdminContext';
 
 const SORT_OPTIONS: { value: AdminBannerSortBy; label: string }[] = [
@@ -87,7 +88,7 @@ const BannerThumbnail: React.FC<{ banner: AdminBanner }> = ({ banner }) => {
       <div
         role="img"
         aria-label="Maintenance notice text banner"
-        className="w-24 h-14 rounded-xl bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)] flex flex-col items-center justify-center shrink-0"
+        className="w-24 h-14 rounded-xl bg-[var(--warn-bg)] border border-[var(--hairline)] text-[var(--warn)] flex flex-col items-center justify-center shrink-0"
       >
         <AlertTriangle className="w-5 h-5" aria-hidden="true" />
         <span className="text-[9px] font-semibold uppercase tracking-wider mt-0.5">
@@ -478,7 +479,7 @@ const RealBannersManager: React.FC = () => {
             type="button"
             onClick={() => openViewDialog(banner)}
             aria-label={`View ${banner.title}`}
-            className="min-h-[44px] px-3 bg-[var(--surface-2)] hover:bg-[var(--border)] text-[var(--text)] border border-[var(--border)] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
+            className="pm-btn-secondary-pill touch-manipulation"
           >
             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
             <span>View</span>
@@ -487,7 +488,7 @@ const RealBannersManager: React.FC = () => {
             type="button"
             onClick={() => openDuplicateDialog(banner)}
             aria-label={`Duplicate ${banner.title}`}
-            className="min-h-[44px] px-3 bg-[var(--surface-2)] hover:bg-[var(--border)] text-[var(--text)] border border-[var(--border)] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
+            className="pm-btn-secondary-pill touch-manipulation"
           >
             <Copy className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Duplicate</span>
@@ -509,7 +510,7 @@ const RealBannersManager: React.FC = () => {
           onClick={() => openEditDialog(banner)}
           disabled={isRowUpdating}
           aria-label={`Edit ${banner.title}`}
-          className="min-h-[44px] px-3 bg-[var(--surface-2)] hover:bg-[var(--border)] text-[var(--text)] border border-[var(--border)] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer touch-manipulation disabled:opacity-50"
+          className="pm-btn-secondary-pill touch-manipulation"
         >
           <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Edit</span>
@@ -524,11 +525,7 @@ const RealBannersManager: React.FC = () => {
           aria-label={
             isShowAction ? `Show ${banner.title}` : `Hide ${banner.title}`
           }
-          className={`min-h-[44px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer touch-manipulation disabled:opacity-50 ${
-            isShowAction
-              ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)] hover:opacity-90'
-              : 'bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)] border-[var(--border)]'
-          }`}
+          className="pm-btn-secondary-pill touch-manipulation"
         >
           {isShowAction ? (
             <>
@@ -552,16 +549,16 @@ const RealBannersManager: React.FC = () => {
       {toast && (
         <div
           role={toast.variant === 'error' ? 'alert' : 'status'}
-          className={`fixed top-4 right-4 z-50 max-w-sm flex items-start gap-2.5 px-4 py-3 rounded-2xl glass-popover border text-sm animate-in slide-in-from-top-2 duration-200 ${
+          className={`fixed top-4 right-4 z-50 max-w-sm flex items-start gap-2.5 px-4 py-3 text-sm animate-in slide-in-from-top-2 duration-200 ${
             toast.variant === 'error'
-              ? 'text-[var(--status-danger)] border-[var(--status-danger-border)]'
-              : 'text-[var(--text)] border-[var(--border-strong)]'
+              ? 'pm-alert-bad'
+              : 'pm-popover text-[var(--text)]'
           }`}
         >
           {toast.variant === 'error' ? (
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           ) : (
-            <CheckCircle2 className="w-4 h-4 text-[var(--accent-text)] shrink-0 mt-0.5" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 text-[var(--ok)] shrink-0 mt-0.5" aria-hidden="true" />
           )}
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[var(--text)]">{toast.message}</p>
@@ -585,7 +582,7 @@ const RealBannersManager: React.FC = () => {
         <button
           type="button"
           onClick={openAddDialog}
-          className="min-h-[44px] px-4.5 py-2 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold rounded-full text-xs sm:text-sm card-elevated transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shrink-0 touch-manipulation self-start sm:self-auto"
+          className="pm-btn-primary-pill shrink-0 touch-manipulation self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>Add banner</span>
@@ -596,7 +593,7 @@ const RealBannersManager: React.FC = () => {
       <div
         role="tablist"
         aria-label="Banner statuses"
-        className="flex items-center gap-1.5 p-1 liquid-glass-track border rounded-full overflow-x-auto no-scrollbar snap-x"
+        className="pm-tabs-track no-scrollbar snap-x"
       >
         {statusTabs.map((tab) => {
           const isActive = statusFilter === tab.id;
@@ -610,20 +607,12 @@ const RealBannersManager: React.FC = () => {
                 setStatusFilter(tab.id);
                 setCurrentPage(1);
               }}
-              className={`min-h-[40px] px-3.5 py-1.5 text-xs font-medium rounded-full transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 snap-start cursor-pointer touch-manipulation ${
-                isActive
-                  ? 'bg-[var(--surface)] text-[var(--text)] font-semibold card-elevated border border-[var(--glass-border)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
+              className={`pm-tab snap-start touch-manipulation ${
+                isActive ? 'pm-tab--active' : ''
               }`}
             >
               <span>{tab.label}</span>
-              <span
-                className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                  isActive
-                    ? 'bg-[var(--surface-2)] text-[var(--text)]'
-                    : 'text-[var(--text-subtle)]'
-                }`}
-              >
+              <span className="pm-tab-count">
                 {tab.count}
               </span>
             </button>
@@ -644,14 +633,14 @@ const RealBannersManager: React.FC = () => {
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search by title or link"
             aria-label="Search banners"
-            className="w-full min-h-[44px] pl-10 pr-16 liquid-glass-subtle border focus:border-[var(--accent)] rounded-xl text-base sm:text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none transition-colors"
+            className="pm-input !pl-10 !pr-16"
           />
           {searchInput && (
             <button
               type="button"
               onClick={() => setSearchInput('')}
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[32px] px-2.5 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface-2)] rounded-lg cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[32px] px-2.5 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface-2)] rounded-full cursor-pointer"
             >
               Clear
             </button>
@@ -665,7 +654,7 @@ const RealBannersManager: React.FC = () => {
               value={sortBy}
               onChange={(e) => handleSortFieldChange(e.target.value as AdminBannerSortBy)}
               aria-label="Sort banners by"
-              className="min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+              className="pm-select !w-auto min-w-[160px] font-medium cursor-pointer"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -681,7 +670,7 @@ const RealBannersManager: React.FC = () => {
                 sortOrder === 'asc' ? 'Ascending' : 'Descending'
               }. Toggle sort order`}
               title={sortOrder === 'asc' ? 'Ascending' : 'Descending'}
-              className="min-h-[44px] min-w-[44px] px-2.5 liquid-glass-subtle border hover:bg-[var(--surface)] rounded-xl text-[var(--text)] inline-flex items-center justify-center transition-colors cursor-pointer touch-manipulation"
+              className="pm-btn-secondary-pill !px-0 w-[44px] touch-manipulation"
             >
               {sortOrder === 'asc' ? (
                 <ArrowUp className="w-4 h-4" aria-hidden="true" />
@@ -698,7 +687,7 @@ const RealBannersManager: React.FC = () => {
             disabled={isListFetching}
             aria-label="Refresh banners"
             title="Refresh"
-            className="min-h-[44px] min-w-[44px] px-3.5 liquid-glass-subtle border hover:bg-[var(--surface)] rounded-full text-xs font-medium text-[var(--text)] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer touch-manipulation disabled:opacity-50"
+            className="pm-btn-secondary-pill touch-manipulation"
           >
             <RotateCcw
               className={`w-4 h-4 ${isListFetching ? 'animate-spin' : ''}`}
@@ -711,7 +700,7 @@ const RealBannersManager: React.FC = () => {
             <button
               type="button"
               onClick={handleClearFilters}
-              className="min-h-[44px] px-3.5 liquid-glass-subtle hover:bg-[var(--surface)] border rounded-full text-xs font-medium text-[var(--text)] cursor-pointer touch-manipulation"
+              className="pm-btn-ghost-pill touch-manipulation"
             >
               Clear filters
             </button>
@@ -771,14 +760,14 @@ const RealBannersManager: React.FC = () => {
           {listError && (
             <div
               role="alert"
-              className="p-3 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-xs text-[var(--status-danger)] flex items-center justify-between gap-2"
+              className="p-3 pm-alert-bad text-xs flex items-center justify-between gap-2"
             >
               <span>{formatBannerErrorMessage(listError, 'list')}</span>
               {listErrorStatus !== 403 && (
                 <button
                   type="button"
                   onClick={() => refetchList()}
-                  className="min-h-[36px] px-3 py-1 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] font-semibold cursor-pointer"
+                  className="pm-btn-secondary-pill !min-h-[36px] !px-3"
                 >
                   Retry
                 </button>
@@ -794,10 +783,8 @@ const RealBannersManager: React.FC = () => {
               return (
                 <article
                   key={banner.id}
-                  className={`p-4 liquid-glass border rounded-2xl space-y-3 w-full min-w-0 ${
-                    banner.status === 'live'
-                      ? 'border-[var(--status-success-border)]'
-                      : ''
+                  className={`p-5 pm-card-solid space-y-3 w-full min-w-0 ${
+                    banner.status === 'live' ? 'pm-card-action' : ''
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -813,7 +800,7 @@ const RealBannersManager: React.FC = () => {
                         {banner.title}
                       </h2>
                       {banner.linkUrl && (
-                        <p className="text-[11px] font-mono text-[var(--accent-text)] truncate flex items-center gap-1">
+                        <p className="text-[11px] font-mono text-[var(--text-muted)] truncate flex items-center gap-1">
                           <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                           <span className="truncate">{banner.linkUrl}</span>
                         </p>
@@ -823,13 +810,13 @@ const RealBannersManager: React.FC = () => {
 
                   <div className="grid grid-cols-1 gap-1.5 text-xs py-2.5 border-y border-[var(--border)] text-[var(--text-muted)]">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[var(--text-subtle)]">Display order</span>
+                      <span className="text-[var(--text-muted)]">Display order</span>
                       <span className="font-semibold text-[var(--text)] tabular-nums">
                         #{banner.displayOrder}
                       </span>
                     </div>
                     <div className="flex items-start gap-1.5 text-[11px] text-[var(--text-muted)] tabular-nums">
-                      <Calendar className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--text-subtle)]" aria-hidden="true" />
+                      <Calendar className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--text-muted)]" aria-hidden="true" />
                       <span>
                         Starts {formatBannerIstDateTime(banner.startDate)} · Ends{' '}
                         {formatBannerIstDateTime(banner.endDate)}
@@ -838,7 +825,7 @@ const RealBannersManager: React.FC = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-[11px] text-[var(--text-subtle)] space-y-0.5">
+                    <div className="text-[11px] text-[var(--text-muted)] space-y-0.5">
                       <p>
                         Created by <strong className="font-medium text-[var(--text-muted)]">{creator}</strong> on{' '}
                         {formatBannerIstDate(banner.createdAt)}
@@ -861,16 +848,16 @@ const RealBannersManager: React.FC = () => {
           </div>
 
           {/* 2. Desktop / Tablet Table (>= 768px) */}
-          <div className="hidden md:block liquid-glass border rounded-2xl overflow-hidden w-full min-w-0">
+          <div className="hidden md:block pm-table-card w-full min-w-0">
             <div className="overflow-x-auto w-full max-w-full">
-              <table className="w-full text-left border-collapse text-xs min-w-[740px]">
+              <table className="pm-table text-xs min-w-[740px]">
                 <caption className="sr-only">Home page banners</caption>
                 <thead>
-                  <tr className="bg-[var(--glass-bg-subtle)] border-b border-[var(--border)] text-[11px] font-semibold text-[var(--text-subtle)] uppercase tracking-wider">
+                  <tr>
                     <th scope="col" className="py-3 px-4">
                       Banner
                     </th>
-                    <th scope="col" className="py-3 px-3 whitespace-nowrap">
+                    <th scope="col" className="py-3 px-3 whitespace-nowrap text-right">
                       Order
                     </th>
                     <th scope="col" className="py-3 px-3">
@@ -887,17 +874,15 @@ const RealBannersManager: React.FC = () => {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)]">
+                <tbody>
                   {banners.map((banner) => {
                     const creator = banner.createdByName || banner.createdBy || 'Admin';
                     const updater = banner.updatedByName || banner.updatedBy;
                     return (
                       <tr
                         key={banner.id}
-                        className={`transition-colors align-middle ${
-                          banner.status === 'live'
-                            ? 'bg-[var(--status-success-bg)]/15 hover:bg-[var(--status-success-bg)]/30'
-                            : 'hover:bg-[var(--glass-bg-subtle)]'
+                        className={`align-middle ${
+                          banner.status === 'live' ? 'pm-row-action' : ''
                         }`}
                       >
                         {/* Banner Thumbnail, Title, Type, Link */}
@@ -915,7 +900,7 @@ const RealBannersManager: React.FC = () => {
                                 {banner.title}
                               </div>
                               {banner.linkUrl && (
-                                <div className="text-[11px] font-mono text-[var(--accent-text)] flex items-center gap-1 truncate">
+                                <div className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1 truncate">
                                   <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                                   <span className="truncate">{banner.linkUrl}</span>
                                 </div>
@@ -925,7 +910,7 @@ const RealBannersManager: React.FC = () => {
                         </td>
 
                         {/* Display Order */}
-                        <td className="py-3.5 px-3 font-semibold text-[var(--text)] tabular-nums whitespace-nowrap">
+                        <td className="py-3.5 px-3 text-right font-semibold text-[var(--text)] tabular-nums whitespace-nowrap">
                           #{banner.displayOrder}
                         </td>
 
@@ -933,16 +918,16 @@ const RealBannersManager: React.FC = () => {
                         <td className="py-3.5 px-3 text-[11px] text-[var(--text-muted)] tabular-nums">
                           <div className="flex items-start gap-1.5">
                             <Calendar
-                              className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--text-subtle)]"
+                              className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--text-muted)]"
                               aria-hidden="true"
                             />
                             <div className="space-y-0.5 leading-snug">
                               <div className="whitespace-nowrap">
-                                <span className="text-[var(--text-subtle)]">Starts </span>
+                                <span className="text-[var(--text-muted)]">Starts </span>
                                 {formatBannerIstDateTime(banner.startDate)}
                               </div>
                               <div className="whitespace-nowrap">
-                                <span className="text-[var(--text-subtle)]">Ends </span>
+                                <span className="text-[var(--text-muted)]">Ends </span>
                                 {formatBannerIstDateTime(banner.endDate)}
                               </div>
                             </div>
@@ -957,19 +942,19 @@ const RealBannersManager: React.FC = () => {
                         {/* Created / Last Updated */}
                         <td className="py-3.5 px-3 text-[11px] text-[var(--text-muted)] space-y-1">
                           <div className="leading-snug">
-                            <span className="text-[var(--text-subtle)]">Created by </span>
+                            <span className="text-[var(--text-muted)]">Created by </span>
                             <span className="font-medium text-[var(--text)] whitespace-nowrap">{creator}</span>
-                            <span className="block text-[var(--text-subtle)] whitespace-nowrap">
+                            <span className="block text-[var(--text-muted)] whitespace-nowrap">
                               {formatBannerIstDate(banner.createdAt)}
                             </span>
                           </div>
                           {banner.updatedAt && (
                             <div className="leading-snug">
-                              <span className="text-[var(--text-subtle)]">Updated by </span>
+                              <span className="text-[var(--text-muted)]">Updated by </span>
                               <span className="font-medium text-[var(--text-muted)] whitespace-nowrap">
                                 {updater || 'Admin'}
                               </span>
-                              <span className="block text-[var(--text-subtle)] whitespace-nowrap">
+                              <span className="block text-[var(--text-muted)] whitespace-nowrap">
                                 {formatBannerIstDate(banner.updatedAt)}
                               </span>
                             </div>
@@ -990,12 +975,12 @@ const RealBannersManager: React.FC = () => {
 
           {/* Pagination */}
           {totalCount > 0 && (
-            <div className="p-3.5 border rounded-2xl liquid-glass flex items-center justify-between gap-2 text-xs w-full min-w-0">
+            <div className="p-3.5 pm-card-solid flex items-center justify-between gap-2 text-xs w-full min-w-0">
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="min-h-[44px] px-4 rounded-full liquid-glass-subtle border text-[var(--text)] font-semibold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--surface)] transition-colors cursor-pointer inline-flex items-center justify-center touch-manipulation shrink-0"
+                className="pm-btn-secondary-pill touch-manipulation shrink-0"
                 aria-label="Go to previous page"
               >
                 Previous
@@ -1017,8 +1002,8 @@ const RealBannersManager: React.FC = () => {
                           onClick={() => setCurrentPage(pg)}
                           className={`min-h-[44px] min-w-[44px] rounded-full text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center justify-center tabular-nums touch-manipulation ${
                             pg === currentPage
-                              ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)] font-bold'
-                              : 'liquid-glass-subtle text-[var(--text)] hover:bg-[var(--surface)]'
+                              ? 'bg-[var(--ink)] text-[var(--on-ink)] border-[var(--ink)] font-bold'
+                              : 'bg-[var(--card-solid)] border-[var(--hairline)] text-[var(--text)] hover:border-[var(--border-strong)]'
                           }`}
                           aria-label={`Page ${pg}`}
                           aria-current={pg === currentPage ? 'page' : undefined}
@@ -1038,7 +1023,7 @@ const RealBannersManager: React.FC = () => {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage >= totalPages}
-                  className="min-h-[44px] px-4 rounded-full liquid-glass-subtle border text-[var(--text)] font-semibold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--surface)] transition-colors cursor-pointer inline-flex items-center justify-center touch-manipulation shrink-0"
+                  className="pm-btn-secondary-pill touch-manipulation shrink-0"
                   aria-label="Go to next page"
                 >
                   Next
@@ -1309,41 +1294,22 @@ const MockBannersManager: React.FC = () => {
   const getStatusBadge = (status: BannerStatus) => {
     switch (status) {
       case 'live':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" aria-hidden="true" />
-            Live
-          </span>
-        );
+        return <StatusIndicator label="Live" tone="ok" />;
       case 'scheduled':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--status-info-bg)] text-[var(--status-info)] border border-[var(--status-info-border)]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-info)]" aria-hidden="true" />
-            Scheduled
-          </span>
-        );
+        return <StatusIndicator label="Scheduled" tone="warn" />;
       case 'expired':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-2)] text-[var(--text-subtle)] border border-[var(--border)]">
-            Expired
-          </span>
-        );
+        return <StatusIndicator label="Expired" tone="bad" />;
       case 'hidden':
       default:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
-            <EyeOff className="w-3 h-3" aria-hidden="true" />
-            Hidden
-          </span>
-        );
+        return <StatusIndicator label="Hidden" tone="neutral" />;
     }
   };
 
   return (
     <div className="space-y-6">
       {toastMessage && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 glass-popover text-[var(--text)] border border-[var(--border-strong)] px-4 py-3 rounded-2xl animate-in slide-in-from-top-2 duration-200 text-sm">
-          <CheckCircle2 className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
+        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 pm-popover text-[var(--text)] px-4 py-3 animate-in slide-in-from-top-2 duration-200 text-sm">
+          <CheckCircle2 className="w-4 h-4 text-[var(--ok)] shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -1352,7 +1318,7 @@ const MockBannersManager: React.FC = () => {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="type-page-title text-[var(--text)]">Promotional Banners</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono liquid-glass-subtle border text-[var(--text-muted)]">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-[var(--input)] border border-[var(--hairline)] text-[var(--text-muted)]">
               Demo data
             </span>
           </div>
@@ -1363,18 +1329,18 @@ const MockBannersManager: React.FC = () => {
         <button
           type="button"
           onClick={openAddForm}
-          className="inline-flex items-center gap-2 min-h-[44px] px-4.5 py-2 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold rounded-full text-sm card-elevated transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+          className="pm-btn-primary-pill shrink-0 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          Add Banner
+          <span>Add Banner</span>
         </button>
       </div>
 
       {/* Customer App Live Preview Carousel */}
-      <div className="p-5 liquid-glass border rounded-2xl space-y-3.5">
+      <div className="p-5 sm:p-6 pm-card space-y-3.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-[var(--status-success)]" />
+            <div className="w-2 h-2 rounded-full bg-[var(--dot-ok)]" />
             <h2 className="type-section-title text-[var(--text)]">
               Customer App Live Preview ({liveBanners.length} Live)
             </h2>
@@ -1385,30 +1351,30 @@ const MockBannersManager: React.FC = () => {
         </div>
 
         {liveBanners.length === 0 ? (
-          <div className="p-6 text-center border border-dashed border-[var(--border)] rounded-xl text-sm text-[var(--text-muted)]">
+          <div className="p-6 text-center border border-dashed border-[var(--hairline)] rounded-[18px] text-sm text-[var(--text-muted)]">
             No live banners currently active. Hidden or out-of-schedule banners are omitted.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
             {liveBanners.map((banner, idx) => (
               <div
                 key={banner.id}
-                className="relative rounded-2xl overflow-hidden border liquid-glass-subtle group"
+                className="relative pm-inner overflow-hidden group"
               >
-                <div className="aspect-[3/1] w-full overflow-hidden bg-[var(--surface)] relative">
+                <div className="aspect-[3/1] w-full overflow-hidden bg-[var(--surface-solid)] relative">
                   <img
                     src={banner.imageUrl}
                     alt={banner.altText}
                     className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
                   />
-                  <div className="absolute top-2 left-2 bg-black/65 backdrop-blur-xs text-white text-[10px] font-mono px-2 py-0.5 rounded-full">
+                  <div className="absolute top-2 left-2 bg-[var(--sidebar-bg)]/85 backdrop-blur-xs text-[var(--sidebar-fg)] text-[10px] font-mono px-2 py-0.5 rounded-full">
                     #{idx + 1}
                   </div>
                 </div>
                 <div className="p-3">
                   <p className="type-body font-medium text-[var(--text)] truncate">{banner.title}</p>
                   {banner.linkUrl && (
-                    <p className="text-[11px] font-mono text-[var(--accent-text)] flex items-center gap-1 mt-0.5 truncate">
+                    <p className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1 mt-0.5 truncate">
                       <ExternalLink className="w-3 h-3 shrink-0" />
                       {banner.linkUrl}
                     </p>
@@ -1421,8 +1387,8 @@ const MockBannersManager: React.FC = () => {
       </div>
 
       {/* All Banners List Table */}
-      <div className="liquid-glass border rounded-2xl overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-[var(--border)] flex items-center justify-between gap-2 flex-wrap bg-[var(--glass-bg-subtle)]">
+      <div className="pm-table-card">
+        <div className="p-5 sm:px-6 border-b border-[var(--hairline)] flex items-center justify-between gap-2 flex-wrap bg-[var(--surface-2)]">
           <h2 className="type-card-title text-[var(--text)]">All Configured Banners ({banners.length})</h2>
           <span className="text-xs text-[var(--text-muted)]">Use arrows to adjust customer display order</span>
         </div>
@@ -1443,10 +1409,10 @@ const MockBannersManager: React.FC = () => {
             <button
               type="button"
               onClick={openAddForm}
-              className="mt-2 inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold bg-[var(--accent)] text-[var(--on-accent)] rounded-xl"
+              className="mt-2 pm-btn-primary"
             >
               <Plus className="w-3.5 h-3.5" />
-              Add Banner
+              <span>Add Banner</span>
             </button>
           </div>
         ) : (
@@ -1458,7 +1424,7 @@ const MockBannersManager: React.FC = () => {
                   key={banner.id}
                   className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
                     status === 'live'
-                      ? 'bg-[var(--status-success-bg)]/15 hover:bg-[var(--status-success-bg)]/30'
+                      ? 'pm-card-action'
                       : 'hover:bg-[var(--surface-2)]/70'
                   }`}
                 >
@@ -1522,22 +1488,18 @@ const MockBannersManager: React.FC = () => {
                       type="button"
                       onClick={() => setToggleVisibilityTarget(banner)}
                       aria-label={banner.isActive ? 'Hide banner' : 'Show banner'}
-                      className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-                        banner.isActive
-                          ? 'bg-[var(--surface-2)] border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]'
-                          : 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
-                      }`}
+                      className="pm-btn-secondary-pill"
                       title={banner.isActive ? 'Hide from app' : 'Activate in app'}
                     >
                       {banner.isActive ? (
                         <>
                           <EyeOff className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">Hide</span>
+                          <span>Hide</span>
                         </>
                       ) : (
                         <>
                           <Eye className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">Show</span>
+                          <span>Show</span>
                         </>
                       )}
                     </button>
@@ -1546,20 +1508,21 @@ const MockBannersManager: React.FC = () => {
                       type="button"
                       onClick={() => openEditForm(banner)}
                       aria-label={`Edit ${banner.title}`}
-                      className="min-h-[38px] px-3 py-1.5 rounded-full liquid-glass-subtle hover:bg-[var(--surface)] text-[var(--text)] border text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5"
+                      className="pm-btn-secondary-pill"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Edit</span>
+                      <span>Edit</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(banner)}
                       aria-label={`Delete ${banner.title}`}
-                      className="min-h-[38px] px-3 py-1.5 rounded-full liquid-glass-subtle hover:bg-[var(--status-danger-bg)] text-[var(--status-danger)] border hover:border-[var(--status-danger-border)] text-xs transition-colors cursor-pointer"
+                      className="pm-btn-destructive-pill"
                       title="Delete banner"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -1572,7 +1535,7 @@ const MockBannersManager: React.FC = () => {
       {/* Add / Edit Drawer / Dialog */}
       {isFormOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 pm-overlay"
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsFormOpen(false);
@@ -1582,9 +1545,9 @@ const MockBannersManager: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="banner-form-title"
-            className="w-full max-w-xl glass-popover text-[var(--text)] border rounded-2xl p-6 overflow-y-auto max-h-[90vh] space-y-5 animate-in zoom-in-95 duration-150"
+            className="w-full max-w-xl pm-dialog text-[var(--text)] p-5 sm:p-6 overflow-y-auto max-h-[90vh] space-y-5 animate-in zoom-in-95 duration-150"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--hairline)]">
               <div>
                 <h2 id="banner-form-title" className="type-card-title text-[var(--text)]">
                   {editingBanner ? 'Edit Promotional Banner' : 'Add New Promotional Banner'}
@@ -1596,14 +1559,15 @@ const MockBannersManager: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsFormOpen(false)}
-                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+                className="pm-btn-ghost-pill !px-0 w-11"
+                aria-label="Close banner dialog"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {formError && (
-              <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs flex items-start gap-2">
+              <div className="p-3 pm-alert-bad text-xs flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{formError}</span>
               </div>
@@ -1612,7 +1576,7 @@ const MockBannersManager: React.FC = () => {
             <form onSubmit={handleFormSubmit} className="space-y-4">
               <div className="space-y-1">
                 <label htmlFor="banner-title" className="block text-xs font-medium text-[var(--text-muted)]">
-                  Banner Title <span className="text-rose-500">*</span>
+                  Banner Title <span className="text-[var(--bad)]">*</span>
                 </label>
                 <input
                   id="banner-title"
@@ -1621,14 +1585,14 @@ const MockBannersManager: React.FC = () => {
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
                   placeholder="e.g. Diwali Weekend Flash Pass"
-                  className="w-full px-3 py-2 text-sm bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--focus-ring)] rounded-lg focus:outline-none transition-colors"
+                  className="pm-input"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <label className="font-medium text-[var(--text-muted)]">
-                    Banner Image (JPG, PNG, WebP) <span className="text-rose-500">*</span>
+                    Banner Image (JPG, PNG, WebP) <span className="text-[var(--bad)]">*</span>
                   </label>
                   <span className="text-[var(--text-subtle)] flex items-center gap-1">
                     <HelpCircle className="w-3 h-3" />
@@ -1639,31 +1603,32 @@ const MockBannersManager: React.FC = () => {
                 <div
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={handleDrop}
-                  className={`border-2 border-dashed rounded-xl p-4 text-center transition-colors ${
+                  className={`border-2 border-dashed rounded-[18px] p-4 text-center transition-colors ${
                     formImageUrl
-                      ? 'border-[var(--border)] bg-[var(--surface-2)]'
-                      : 'border-[var(--border)] hover:border-[var(--focus-ring)] bg-[var(--bg)]'
+                      ? 'border-[var(--hairline)] bg-[var(--surface-2)]'
+                      : 'border-[var(--hairline)] hover:border-[var(--border-strong)] bg-[var(--input)]'
                   }`}
                 >
                   {formImageUrl ? (
                     <div className="space-y-3">
-                      <div className="relative aspect-[3/1] max-w-md mx-auto rounded-lg overflow-hidden border border-[var(--border)]">
+                      <div className="relative aspect-[3/1] max-w-md mx-auto rounded-[14px] overflow-hidden border border-[var(--hairline)]">
                         <img src={formImageUrl} alt="Preview" className="w-full h-full object-cover" />
                       </div>
                       <div className="flex items-center justify-center gap-2">
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="px-3 py-1.5 text-xs font-medium bg-[var(--surface)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer"
+                          className="pm-btn-secondary-pill"
                         >
                           Replace Image
                         </button>
                         <button
                           type="button"
                           onClick={() => setFormImageUrl('')}
-                          className="px-3 py-1.5 text-xs font-medium text-rose-500 hover:bg-rose-500/10 border border-rose-500/20 rounded-lg transition-colors cursor-pointer"
+                          className="pm-btn-destructive-pill"
                         >
-                          Remove
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Remove</span>
                         </button>
                       </div>
                     </div>
@@ -1675,7 +1640,7 @@ const MockBannersManager: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="text-[var(--accent)] hover:underline font-semibold cursor-pointer"
+                          className="pm-link font-semibold"
                         >
                           browse files
                         </button>
@@ -1702,7 +1667,7 @@ const MockBannersManager: React.FC = () => {
 
               <div className="space-y-1">
                 <label htmlFor="banner-alt" className="block text-xs font-medium text-[var(--text-muted)]">
-                  Alt Text (for accessibility) <span className="text-rose-500">*</span>
+                  Alt Text (for accessibility) <span className="text-[var(--bad)]">*</span>
                 </label>
                 <input
                   id="banner-alt"
@@ -1711,7 +1676,7 @@ const MockBannersManager: React.FC = () => {
                   value={formAltText}
                   onChange={(e) => setFormAltText(e.target.value)}
                   placeholder="e.g. Promotional advertisement showcasing 20% discount on monthly subscriptions"
-                  className="w-full px-3 py-2 text-sm bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--focus-ring)] rounded-lg focus:outline-none transition-colors"
+                  className="pm-input"
                 />
               </div>
 
@@ -1725,7 +1690,7 @@ const MockBannersManager: React.FC = () => {
                   value={formLinkUrl}
                   onChange={(e) => setFormLinkUrl(e.target.value)}
                   placeholder="https://dev.parkmitra.co.in/promo/diwali"
-                  className="w-full px-3 py-2 text-sm bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--focus-ring)] rounded-lg focus:outline-none transition-colors font-mono text-xs"
+                  className="pm-input font-mono"
                 />
               </div>
 
@@ -1739,7 +1704,7 @@ const MockBannersManager: React.FC = () => {
                     type="date"
                     value={formStartDate}
                     onChange={(e) => setFormStartDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--focus-ring)] rounded-lg focus:outline-none transition-colors"
+                    className="pm-input"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1751,12 +1716,12 @@ const MockBannersManager: React.FC = () => {
                     type="date"
                     value={formEndDate}
                     onChange={(e) => setFormEndDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--focus-ring)] rounded-lg focus:outline-none transition-colors"
+                    className="pm-input"
                   />
                 </div>
               </div>
 
-              <div className="p-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg flex items-center justify-between">
+              <div className="p-3.5 pm-inner flex items-center justify-between">
                 <div>
                   <span className="text-xs font-semibold text-[var(--text)]">Enable Banner</span>
                   <p className="text-[11px] text-[var(--text-muted)]">
@@ -1770,22 +1735,22 @@ const MockBannersManager: React.FC = () => {
                     onChange={(e) => setFormIsActive(e.target.checked)}
                     className="sr-only peer"
                   />
-                  <div className="w-10 h-5 bg-[var(--border)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--accent)]" />
+                  <div className="w-10 h-5 bg-[var(--track)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-[var(--card-solid)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--card-solid)] after:border-[var(--hairline)] after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--ink)]" />
                 </label>
               </div>
 
-              <div className="pt-3 border-t border-[var(--border)] flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[var(--hairline)] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsFormOpen(false)}
-                  className="px-4 py-2 text-xs font-medium bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer"
+                  className="pm-btn-ghost-pill"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isProcessingImage}
-                  className="px-4 py-2 text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] rounded-lg shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                  className="pm-btn-primary"
                 >
                   {editingBanner ? 'Save Changes' : 'Create Banner'}
                 </button>

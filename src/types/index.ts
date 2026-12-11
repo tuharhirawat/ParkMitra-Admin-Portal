@@ -3,7 +3,7 @@ import type { SpotSlot } from './api';
 export type VehicleType = '4_wheeler' | '2_wheeler' | 'ev_charging';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
-export type PaletteType = 'mono' | 'teal' | 'amber';
+export type PaletteType = 'sage' | 'ocean' | 'mono';
 export type AdminTab = 
   | 'overview' 
   | 'bookings' 

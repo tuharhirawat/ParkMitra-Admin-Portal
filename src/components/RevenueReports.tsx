@@ -8,12 +8,13 @@ import {
   Percent,
   Receipt,
   X,
-  CheckCircle,
-  ArrowRight,
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { HostPayout } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
+import { Avatar } from './common/Avatar';
+import { StatusIndicator } from './common/StatusIndicator';
+import { InfoTip } from './common/InfoTip';
 import {
   computeMonthlyRevenueStats,
   formatINR,
@@ -80,7 +81,7 @@ export const RevenueReports: React.FC = () => {
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
             aria-label="Select Billing Month"
-            className="min-h-[44px] px-4 liquid-glass-subtle border rounded-full type-body font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+            className="pm-select !w-auto min-w-[190px] font-medium cursor-pointer"
           >
             <option value="2026-11">November 2026 (Current)</option>
             <option value="2026-10">October 2026</option>
@@ -91,7 +92,7 @@ export const RevenueReports: React.FC = () => {
           {/* Export CSV button */}
           <button
             onClick={handleExportCSV}
-            className="min-h-[44px] flex items-center gap-1.5 px-4 type-body font-medium text-[var(--text)] liquid-glass-subtle border rounded-full hover:border-[var(--border-strong)] transition-colors cursor-pointer touch-manipulation"
+            className="pm-btn-secondary-pill touch-manipulation"
           >
             <FileSpreadsheet className="w-4 h-4 text-[var(--text-subtle)]" />
             <span>Export CSV</span>
@@ -100,7 +101,7 @@ export const RevenueReports: React.FC = () => {
           {/* Tax & Platform Statement button (ONE primary button) */}
           <button
             onClick={() => setShowTaxStatementModal(true)}
-            className="min-h-[44px] flex items-center gap-1.5 px-4 type-body font-semibold text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-full transition-colors shadow-xs cursor-pointer touch-manipulation"
+            className="pm-btn-primary-pill touch-manipulation"
           >
             <Receipt className="w-4 h-4" />
             <span>Generate Statement</span>
@@ -109,38 +110,51 @@ export const RevenueReports: React.FC = () => {
       </div>
 
       {/* 4 Financial KPI Tiles: Fluid responsive columns */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
         {/* Metric 1: GBV */}
-        <div className="p-5 sm:p-6 rounded-2xl bg-[var(--surface-contrast)] text-[var(--on-surface-contrast)] liquid-glass-contrast transition-colors">
-          <div className="flex items-center justify-between type-meta" style={{ color: 'var(--hero-muted)' }}>
-            <span className="font-medium">Gross Booking Value (GBV)</span>
-            <TrendingUp className="w-4 h-4" style={{ color: 'var(--hero-muted)' }} />
+        <div className="p-5 sm:p-6 rounded-3xl bg-[var(--hero)] text-[var(--on-hero)] float-elevated transition-colors">
+          <div className="flex items-center justify-between gap-2 type-meta text-[var(--on-hero-muted)]">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-medium truncate">Gross Booking Value (GBV)</span>
+              <InfoTip
+                label="About GBV"
+                content="Total booking payments collected in this billing period before commission and host payout deductions."
+                onHero
+              />
+            </div>
+            <TrendingUp className="w-4 h-4 text-[var(--on-hero-muted)] shrink-0" />
           </div>
           <div className="mt-3">
-            <span className="type-kpi-hero text-[var(--on-surface-contrast)]">
+            <span className="type-kpi-hero text-[var(--on-hero)]">
               {formatINR(stats.grossBookingValueINR)}
             </span>
           </div>
-          <div className="mt-3 pt-3 border-t type-meta flex items-center justify-between" style={{ borderColor: 'var(--hero-track)', color: 'var(--hero-muted)' }}>
+          <div className="mt-3 pt-3 border-t border-[var(--hero-track)] type-meta text-[var(--on-hero-muted)] flex items-center justify-between">
             <span>Total Bookings:</span>
-            <span className="font-semibold text-[var(--on-surface-contrast)] tabular-nums">
+            <span className="font-semibold text-[var(--on-hero)] tabular-nums">
               {stats.totalBookingsCount} orders
             </span>
           </div>
         </div>
 
         {/* Metric 2: Platform Revenue */}
-        <div className="p-5 sm:p-6 rounded-2xl liquid-glass border transition-colors">
-          <div className="flex items-center justify-between type-meta text-[var(--text-muted)]">
-            <span className="font-medium">ParkMitra Commission</span>
-            <Percent className="w-4 h-4 text-[var(--text-subtle)]" />
+        <div className="p-5 sm:p-6 pm-card transition-colors">
+          <div className="flex items-center justify-between gap-2 type-meta text-[var(--text-muted)]">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-medium truncate">ParkMitra Commission</span>
+              <InfoTip
+                label="About ParkMitra commission"
+                content="Net platform fee earned from host spaces, shown alongside collected GST."
+              />
+            </div>
+            <Percent className="w-4 h-4 text-[var(--text-subtle)] shrink-0" />
           </div>
           <div className="mt-3">
             <span className="type-kpi text-[var(--text)]">
               {formatINR(stats.platformCommissionINR)}
             </span>
           </div>
-          <div className="mt-3 pt-3 border-t border-[var(--border)] type-meta text-[var(--text-muted)] flex items-center justify-between font-sans">
+          <div className="mt-3 pt-3 border-t border-[var(--hairline)] type-meta text-[var(--text-muted)] flex items-center justify-between font-sans">
             <span>GST (18% on fee):</span>
             <span className="font-semibold text-[var(--text)] tabular-nums">
               {formatINR(stats.gstCollectedINR)}
@@ -149,17 +163,23 @@ export const RevenueReports: React.FC = () => {
         </div>
 
         {/* Metric 3: Host Payouts Total */}
-        <div className="p-5 sm:p-6 rounded-2xl liquid-glass border transition-colors">
-          <div className="flex items-center justify-between type-meta text-[var(--text-muted)]">
-            <span className="font-medium">Host Net Disbursements</span>
-            <CreditCard className="w-4 h-4 text-[var(--text-subtle)]" />
+        <div className="p-5 sm:p-6 pm-card transition-colors">
+          <div className="flex items-center justify-between gap-2 type-meta text-[var(--text-muted)]">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-medium truncate">Host Net Disbursements</span>
+              <InfoTip
+                label="About host net disbursements"
+                content="Total net settlement payable to space hosts after commission deduction."
+              />
+            </div>
+            <CreditCard className="w-4 h-4 text-[var(--text-subtle)] shrink-0" />
           </div>
           <div className="mt-3">
             <span className="type-kpi text-[var(--text)]">
               {formatINR(stats.hostPayoutsTotalINR)}
             </span>
           </div>
-          <div className="mt-3 pt-3 border-t border-[var(--border)] type-meta text-[var(--text-muted)] flex items-center justify-between font-sans">
+          <div className="mt-3 pt-3 border-t border-[var(--hairline)] type-meta text-[var(--text-muted)] flex items-center justify-between font-sans">
             <span>Avg / Booking:</span>
             <span className="font-semibold text-[var(--text)] tabular-nums">
               {formatINR(stats.averageBookingValueINR)}
@@ -168,10 +188,17 @@ export const RevenueReports: React.FC = () => {
         </div>
 
         {/* Metric 4: Settlement Status */}
-        <div className="p-5 sm:p-6 rounded-2xl liquid-glass border transition-colors">
-          <div className="flex items-center justify-between type-meta text-[var(--text-muted)]">
-            <span className="font-medium">Settlement Status</span>
-            <Clock className="w-4 h-4 text-[var(--text-subtle)]" />
+        <div className="p-5 sm:p-6 pm-card transition-colors">
+          <div className="flex items-center justify-between gap-2 type-meta text-[var(--text-muted)]">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-medium truncate">Settlement Status</span>
+              <InfoTip
+                label="About settlement status"
+                content="Pending payouts awaiting transfer compared against already settled payouts."
+                align="right"
+              />
+            </div>
+            <Clock className="w-4 h-4 text-[var(--text-subtle)] shrink-0" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="type-kpi text-[var(--text)]">
@@ -179,7 +206,7 @@ export const RevenueReports: React.FC = () => {
             </span>
             <span className="type-meta text-[var(--text-muted)] font-sans">pending</span>
           </div>
-          <div className="mt-3 pt-3 border-t border-[var(--border)] type-meta text-[var(--text-muted)] flex items-center justify-between font-sans">
+          <div className="mt-3 pt-3 border-t border-[var(--hairline)] type-meta text-[var(--text-muted)] flex items-center justify-between font-sans">
             <span>Settled Payouts:</span>
             <span className="font-semibold text-[var(--text)] tabular-nums">
               {formatINR(stats.paidPayoutsINR)}
@@ -189,13 +216,19 @@ export const RevenueReports: React.FC = () => {
       </div>
 
       {/* Host Payouts & Settlements Container */}
-      <div className="liquid-glass border rounded-2xl overflow-hidden transition-colors">
-        <div className="px-5 py-4 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="pm-table-card transition-colors">
+        <div className="p-5 sm:px-6 border-b border-[var(--hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="type-card-title text-[var(--text)]">
-              Host Settlement Ledger ({selectedMonth})
-            </h2>
-            <p className="type-meta text-[var(--text-muted)]">
+            <div className="flex items-center gap-2">
+              <h2 className="type-card-title text-[var(--text)]">
+                Host Settlement Ledger ({selectedMonth})
+              </h2>
+              <InfoTip
+                label="About settlement ledger"
+                content="Monthly settlement queue per host, showing gross bookings, commission, and net payout."
+              />
+            </div>
+            <p className="type-meta text-[var(--text-muted)] mt-0.5">
               Disbursements to registered space owners via Bank NEFT / Instant UPI
             </p>
           </div>
@@ -203,7 +236,7 @@ export const RevenueReports: React.FC = () => {
           {pendingPayoutsList.length > 0 && (
             <button
               onClick={() => setShowDisburseAllModal(true)}
-              className="min-h-[40px] px-4 type-meta font-semibold text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-full transition-colors cursor-pointer touch-manipulation shadow-xs"
+              className="pm-btn-primary-pill touch-manipulation"
             >
               Disburse All Pending ({pendingPayoutsList.length})
             </button>
@@ -211,37 +244,31 @@ export const RevenueReports: React.FC = () => {
         </div>
 
         {/* 1. Mobile Card Stack (< 768px) */}
-        <div className="md:hidden divide-y divide-[var(--border)]">
+        <div className="md:hidden divide-y divide-[var(--hairline)]">
           {currentPayouts.length === 0 ? (
-            <div className="py-10 text-center text-[var(--text-muted)] text-xs p-4">
+            <div className="py-10 text-center text-[var(--text-muted)] text-xs p-5">
               No payout records for {selectedMonth}.
             </div>
           ) : (
             currentPayouts.map((p) => (
-              <div key={p.id} className="p-4 space-y-3">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h4 className="font-bold text-[var(--text)] text-xs">{p.hostName}</h4>
-                    <span className="font-mono text-[10px] text-[var(--text-subtle)]">
-                      {p.bankAccountMasked} · {p.ifscCode}
-                    </span>
-                  </div>
-                  <div>
-                    {p.status === 'paid' ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
-                        <CheckCircle className="w-3 h-3" />
-                        Settled
+              <div key={p.id} className={`p-5 space-y-3 ${p.status === 'pending' ? 'pm-card-action' : ''}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar id={p.hostId || p.hostName} name={p.hostName} />
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-[var(--text)] text-xs truncate">{p.hostName}</h4>
+                      <span className="font-mono text-[10px] text-[var(--text-subtle)] block truncate">
+                        {p.bankAccountMasked} · {p.ifscCode}
                       </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
-                        <Clock className="w-3 h-3" />
-                        Pending
-                      </span>
-                    )}
+                    </div>
                   </div>
+                  <StatusIndicator
+                    label={p.status === 'paid' ? 'Settled' : 'Pending'}
+                    tone={p.status === 'paid' ? 'ok' : 'warn'}
+                  />
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 py-2 border-y border-[var(--border)] text-center text-xs">
+                <div className="grid grid-cols-3 gap-2 p-2.5 pm-inner text-center text-xs">
                   <div>
                     <span className="text-[10px] text-[var(--text-subtle)] block">Gross</span>
                     <span className="font-mono text-[var(--text-muted)]">{formatINR(p.grossBookingsINR)}</span>
@@ -259,7 +286,7 @@ export const RevenueReports: React.FC = () => {
                 {p.status === 'pending' && (
                   <button
                     onClick={() => setPayoutToDisburse(p)}
-                    className="w-full min-h-[40px] text-xs font-semibold text-[var(--status-success)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] rounded-lg transition-colors cursor-pointer touch-manipulation"
+                    className="pm-btn-secondary-pill w-full touch-manipulation"
                   >
                     Disburse Now
                   </button>
@@ -276,9 +303,9 @@ export const RevenueReports: React.FC = () => {
 
         {/* 2. Desktop High-Density Table (>= 768px) */}
         <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse type-body">
+          <table className="pm-table type-body">
             <thead>
-              <tr className="bg-[var(--glass-bg-subtle)] border-b border-[var(--border)] type-meta font-semibold text-[var(--text-subtle)] uppercase tracking-wider sticky top-0">
+              <tr>
                 <th className="py-3.5 px-4">Payout ID</th>
                 <th className="py-3.5 px-4">Host Details</th>
                 <th className="py-3.5 px-4">Bank / UPI Route</th>
@@ -289,7 +316,7 @@ export const RevenueReports: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)]">
+            <tbody>
               {currentPayouts.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-[var(--text-muted)] type-body">
@@ -300,7 +327,7 @@ export const RevenueReports: React.FC = () => {
                 currentPayouts.map((p) => (
                   <tr
                     key={p.id}
-                    className="hover:bg-[var(--glass-bg-subtle)] transition-colors"
+                    className={p.status === 'pending' ? 'pm-row-action' : ''}
                   >
                     <td className="py-3.5 px-4 font-mono font-medium text-[var(--text)]">
                       {p.id}
@@ -310,11 +337,16 @@ export const RevenueReports: React.FC = () => {
                     </td>
 
                     <td className="py-3.5 px-4">
-                      <div className="font-semibold text-[var(--text)]">
-                        {p.hostName}
-                      </div>
-                      <div className="type-meta text-[var(--text-muted)]">
-                        {p.hostPhone}
+                      <div className="flex items-center gap-3">
+                        <Avatar id={p.hostId || p.hostName} name={p.hostName} />
+                        <div>
+                          <div className="font-semibold text-[var(--text)]">
+                            {p.hostName}
+                          </div>
+                          <div className="type-meta text-[var(--text-muted)]">
+                            {p.hostPhone}
+                          </div>
+                        </div>
                       </div>
                     </td>
 
@@ -340,17 +372,10 @@ export const RevenueReports: React.FC = () => {
                     </td>
 
                     <td className="py-3.5 px-4">
-                      {p.status === 'paid' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
-                          <CheckCircle className="w-3 h-3 text-[var(--status-success)]" />
-                          Settled
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
-                          <Clock className="w-3 h-3 text-[var(--status-warning)]" />
-                          Pending
-                        </span>
-                      )}
+                      <StatusIndicator
+                        label={p.status === 'paid' ? 'Settled' : 'Pending'}
+                        tone={p.status === 'paid' ? 'ok' : 'warn'}
+                      />
                       {p.transactionRef && (
                         <div className="text-[11px] text-[var(--text-subtle)] font-mono mt-0.5">
                           {p.transactionRef}
@@ -362,7 +387,7 @@ export const RevenueReports: React.FC = () => {
                       {p.status === 'pending' ? (
                         <button
                           onClick={() => setPayoutToDisburse(p)}
-                          className="min-h-[36px] px-3 py-1 type-meta font-semibold text-[var(--status-success)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] rounded-full hover:opacity-90 transition-opacity cursor-pointer"
+                          className="pm-btn-secondary-pill"
                         >
                           Disburse
                         </button>
@@ -380,11 +405,11 @@ export const RevenueReports: React.FC = () => {
 
       {/* Official Monthly Tax Statement Modal (Printable) */}
       {showTaxStatementModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
-          <div className="glass-popover border rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[95dvh] sm:max-h-[92vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:fade-in-50 duration-200">
-            <div className="px-5 sm:px-6 py-4 border-b border-[var(--border)] flex items-center justify-between print:hidden shrink-0">
+        <div className="fixed inset-0 z-50 pm-overlay flex items-end sm:items-center justify-center sm:p-4">
+          <div className="pm-dialog rounded-t-[28px] sm:rounded-[28px] max-w-2xl w-full max-h-[95dvh] sm:max-h-[92vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:fade-in-50 duration-200">
+            <div className="px-5 sm:px-6 py-4 border-b border-[var(--hairline)] flex items-center justify-between print:hidden shrink-0">
               <div className="flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-[var(--accent-text)]" />
+                <Receipt className="w-4 h-4 text-[var(--text-muted)]" />
                 <h3 className="type-card-title text-[var(--text)]">
                   ParkMitra Monthly Tax &amp; Revenue Statement
                 </h3>
@@ -392,14 +417,14 @@ export const RevenueReports: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => window.print()}
-                  className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-[var(--text)] bg-[var(--surface-2)] border border-[var(--border)] rounded-lg hover:bg-[var(--surface)] flex items-center gap-1.5 cursor-pointer"
+                  className="pm-btn-secondary-pill"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print</span>
                 </button>
                 <button
                   onClick={() => setShowTaxStatementModal(false)}
-                  className="w-9 h-9 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] rounded-lg cursor-pointer"
+                  className="pm-btn-ghost-pill !px-0 w-11"
                   aria-label="Close statement"
                 >
                   <X className="w-5 h-5" />
@@ -407,10 +432,10 @@ export const RevenueReports: React.FC = () => {
               </div>
             </div>
 
-            {/* Printable Statement Document (Forces clean white bg & dark text on print) */}
+            {/* Printable Statement Document */}
             <div className="p-5 sm:p-6 overflow-y-auto space-y-6 text-xs text-[var(--text)] flex-1">
               {/* Entity Header */}
-              <div className="flex items-start justify-between border-b border-[var(--border)] pb-4">
+              <div className="flex items-start justify-between border-b border-[var(--hairline)] pb-4">
                 <div>
                   <h1 className="text-base font-bold text-[var(--text)]">
                     {companyDetails?.legalName || 'ParkMitra Urban Mobility Private Limited'}
@@ -437,9 +462,9 @@ export const RevenueReports: React.FC = () => {
                 <h4 className="font-semibold text-xs text-[var(--text)]">
                   Executive Financial Ledger Summary
                 </h4>
-                <div className="border border-[var(--border)] rounded-lg overflow-hidden">
+                <div className="border border-[var(--hairline)] rounded-[18px] overflow-hidden">
                   <table className="w-full text-xs">
-                    <tbody className="divide-y divide-[var(--border)]">
+                    <tbody className="divide-y divide-[var(--hairline)]">
                       <tr className="bg-[var(--surface-2)]">
                         <td className="py-2.5 px-4 font-medium text-[var(--text)]">Gross Booking Value (GBV)</td>
                         <td className="py-2.5 px-4 text-right font-mono font-bold text-[var(--text)]">
@@ -450,7 +475,7 @@ export const RevenueReports: React.FC = () => {
                         <td className="py-2.5 px-4 text-[var(--text-muted)]">
                           ParkMitra Platform Commission (15% Net)
                         </td>
-                        <td className="py-2.5 px-4 text-right font-mono text-[var(--accent-text)] font-semibold">
+                        <td className="py-2.5 px-4 text-right font-mono text-[var(--text)] font-semibold">
                           {formatINR(stats.platformCommissionINR)}
                         </td>
                       </tr>
@@ -472,7 +497,7 @@ export const RevenueReports: React.FC = () => {
                       </tr>
                       <tr className="bg-[var(--surface-2)] font-bold">
                         <td className="py-2.5 px-4 text-[var(--text)]">Already Disbursed to Host Bank Accounts</td>
-                        <td className="py-2.5 px-4 text-right font-mono text-[var(--status-success)]">
+                        <td className="py-2.5 px-4 text-right font-mono text-[var(--ok)]">
                           {formatINR(stats.paidPayoutsINR)}
                         </td>
                       </tr>
@@ -482,7 +507,7 @@ export const RevenueReports: React.FC = () => {
               </div>
 
               {/* Legal Note */}
-              <div className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-[11px] text-[var(--text-muted)]">
+              <div className="p-3.5 pm-inner text-[11px] text-[var(--text-muted)]">
                 Intermediary electronic commerce statement generated in accordance with Section 9(5) of the CGST Act and TDS provisions under Section 194-O of the Income Tax Act.
               </div>
 
@@ -494,7 +519,7 @@ export const RevenueReports: React.FC = () => {
                 </div>
                 <div className="text-right">
                   <div className="font-mono text-[10px] text-[var(--text-subtle)]">AUTHORIZED DIGITAL SEAL</div>
-                  <div className="font-bold text-[var(--accent-text)]">ParkMitra Finance HQ</div>
+                  <div className="font-bold text-[var(--text)]">ParkMitra Finance HQ</div>
                 </div>
               </div>
             </div>

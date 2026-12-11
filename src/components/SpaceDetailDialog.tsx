@@ -356,7 +356,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 max-sm:p-0"
+        className="fixed inset-0 z-50 pm-overlay flex items-center justify-center p-3 sm:p-5 max-sm:p-0"
         role="presentation"
         onClick={(e) => {
           if (e.target === e.currentTarget && !isBusy && !isApproveConfirmOpen && !isRejectDialogOpen) {
@@ -369,10 +369,10 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="w-full max-w-5xl bg-[var(--surface)] border border-[var(--border)] rounded-xl max-sm:rounded-none max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:max-w-none shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
+          className="w-full max-w-5xl pm-dialog max-sm:rounded-none max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:max-w-none overflow-hidden flex flex-col max-h-[92dvh]"
         >
           {/* Sticky Modal Header */}
-          <header className="p-4 sm:p-5 border-b border-[var(--border)] flex items-start justify-between gap-3 bg-[var(--surface)] shrink-0">
+          <header className="p-4 sm:p-5 border-b border-[var(--hairline)] flex items-start justify-between gap-3 shrink-0">
             <div className="min-w-0 flex-1">
               {detail ? (
                 <>
@@ -384,20 +384,20 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                     <span>Submitted {formatSpaceIstDate(detail.createdAt)}</span>
                     <SpaceStatusBadge status={detail.status} />
                     {detail.status === 'pending' && (
-                      <span className="font-semibold text-[var(--accent-text)] bg-[var(--accent-subtle)] px-2 py-0.5 rounded">
+                      <span className="font-semibold text-[var(--on-tint-1)] bg-[var(--tint-1)] px-2.5 py-0.5 rounded-full">
                         Progress: {progress.verifiedMandatory} of {progress.totalMandatory} verified
                       </span>
                     )}
                   </div>
                   <h2
                     id={titleId}
-                    className="text-base sm:text-lg font-bold text-[var(--text)] truncate mt-1"
+                    className="type-section-title text-[var(--text)] truncate mt-1"
                   >
                     {detail.title}
                   </h2>
                 </>
               ) : (
-                <h2 id={titleId} className="text-base font-bold text-[var(--text)]">
+                <h2 id={titleId} className="type-section-title text-[var(--text)]">
                   Parking Space Details
                 </h2>
               )}
@@ -407,7 +407,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
               type="button"
               onClick={onClose}
               disabled={isBusy}
-              className="min-w-[44px] min-h-[44px] -mr-2 -mt-1 rounded-lg hover:bg-[var(--surface-2)] text-[var(--text-subtle)] hover:text-[var(--text)] flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+              className="pm-btn-ghost-pill !p-0 !w-[44px] !min-h-[44px] -mr-2 -mt-1 shrink-0"
               aria-label="Close space details"
             >
               <X className="w-5 h-5" aria-hidden="true" />
@@ -430,7 +430,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                 {actionError && (
                   <div
                     role="alert"
-                    className="p-3 bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg text-[var(--status-danger)] flex items-start gap-2"
+                    className="p-3 pm-alert-bad flex items-start gap-2"
                   >
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                     <div className="flex-1">
@@ -440,7 +440,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                       type="button"
                       onClick={() => setActionError(null)}
                       aria-label="Dismiss error"
-                      className="text-[var(--status-danger)] hover:opacity-80 p-1 cursor-pointer"
+                      className="text-[var(--bad)] hover:opacity-80 p-1 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
@@ -459,7 +459,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                         </h3>
                       </div>
 
-                      <div className="relative h-56 sm:h-64 bg-[var(--surface-2)] rounded-lg overflow-hidden border border-[var(--border)] flex items-center justify-center">
+                      <div className="relative h-56 sm:h-64 bg-[var(--surface-2)] rounded-[18px] overflow-hidden border border-[var(--hairline)] flex items-center justify-center">
                         {activePhotoUrl && !activePhotoFailed ? (
                           <img
                             src={activePhotoUrl}
@@ -490,7 +490,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                                   prev > 0 ? prev - 1 : photos.length - 1
                                 )
                               }
-                              className="pointer-events-auto min-w-[44px] min-h-[44px] rounded-full bg-black/60 hover:bg-black/75 text-white flex items-center justify-center cursor-pointer"
+                              className="pointer-events-auto min-w-[44px] min-h-[44px] rounded-full bg-[var(--sidebar-bg)]/80 hover:bg-[var(--sidebar-bg)]/95 text-[var(--sidebar-fg)] flex items-center justify-center cursor-pointer"
                               aria-label="Previous photo"
                             >
                               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
@@ -502,7 +502,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                                   prev < photos.length - 1 ? prev + 1 : 0
                                 )
                               }
-                              className="pointer-events-auto min-w-[44px] min-h-[44px] rounded-full bg-black/60 hover:bg-black/75 text-white flex items-center justify-center cursor-pointer"
+                              className="pointer-events-auto min-w-[44px] min-h-[44px] rounded-full bg-[var(--sidebar-bg)]/80 hover:bg-[var(--sidebar-bg)]/95 text-[var(--sidebar-fg)] flex items-center justify-center cursor-pointer"
                               aria-label="Next photo"
                             >
                               <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -519,10 +519,10 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                               type="button"
                               onClick={() => setActivePhotoIndex(idx)}
                               aria-label={`View photo ${idx + 1} of ${detail.title}`}
-                              className={`w-20 h-16 rounded-lg overflow-hidden border-2 transition-all shrink-0 cursor-pointer bg-[var(--surface-2)] ${
+                              className={`w-20 h-16 rounded-[14px] overflow-hidden border-2 transition-all shrink-0 cursor-pointer bg-[var(--surface-2)] ${
                                 activePhotoIndex === idx
-                                  ? 'border-[var(--accent)] ring-2 ring-[var(--accent-subtle)]'
-                                  : 'border-[var(--border)] opacity-70 hover:opacity-100'
+                                  ? 'border-[var(--accent)] ring-2 ring-[var(--tint-1)]'
+                                  : 'border-[var(--hairline)] opacity-70 hover:opacity-100'
                               }`}
                             >
                               {!failedPhotos[idx] ? (
@@ -548,7 +548,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                     </section>
 
                     {/* Location & Property */}
-                    <section className="p-4 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-2.5">
+                    <section className="p-4 pm-inner space-y-2.5">
                       <h3 className="font-semibold text-[var(--text)] flex items-center gap-1.5">
                         <MapPin className="w-4 h-4 text-[var(--accent-text)]" aria-hidden="true" />
                         <span>Location &amp; Property</span>
@@ -561,7 +561,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                           {detail.description}
                         </p>
                       )}
-                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)] text-[11px]">
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--hairline)] text-[11px]">
                         <div>
                           <span className="text-[var(--text-subtle)] block">GPS Coordinates</span>
                           <span className="font-mono text-[var(--text)]">
@@ -582,7 +582,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                     </section>
 
                     {/* Tariffs (Hourly & Daily only) */}
-                    <section className="p-4 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-2.5">
+                    <section className="p-4 pm-inner space-y-2.5">
                       <h3 className="font-semibold text-[var(--text)]">Tariffs</h3>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
@@ -607,7 +607,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                     </section>
 
                     {/* Amenities */}
-                    <section className="p-4 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-2.5">
+                    <section className="p-4 pm-inner space-y-2.5">
                       <h3 className="font-semibold text-[var(--text)]">Amenities</h3>
                       {detail.features && detail.features.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
@@ -617,7 +617,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                             return (
                               <span
                                 key={featureName}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--surface)] text-[var(--text)] border border-[var(--border)]"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[var(--card-solid)] text-[var(--text)] border border-[var(--hairline)]"
                               >
                                 {Icon && (
                                   <Icon className="w-3.5 h-3.5 text-[var(--accent-text)]" aria-hidden="true" />
@@ -635,20 +635,20 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                     </section>
 
                     {/* Host Details */}
-                    <section className="p-4 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-2.5">
+                    <section className="p-4 pm-inner space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="font-semibold text-[var(--text)] flex items-center gap-1.5">
                           <UserIcon className="w-4 h-4 text-[var(--accent-text)]" aria-hidden="true" />
                           <span>Host</span>
                         </h3>
                         {detail.hostPhoneVerified ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
-                            <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                          <span className="pm-status text-xs">
+                            <span className="pm-status-dot pm-status-dot--ok" aria-hidden="true" />
                             <span>Phone verified</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)]">
-                            <XCircle className="w-3 h-3" aria-hidden="true" />
+                          <span className="pm-status text-xs text-[var(--text-muted)]">
+                            <span className="pm-status-dot pm-status-dot--neutral" aria-hidden="true" />
                             <span>Phone not verified</span>
                           </span>
                         )}
@@ -676,7 +676,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                       detail.reviewedAt ||
                       detail.rejectionReason ||
                       detail.reapplyCount > 0) && (
-                      <section className="p-4 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-2">
+                      <section className="p-4 pm-inner space-y-2">
                         <h3 className="font-semibold text-[var(--text)]">Review Details</h3>
                         {(detail.reviewedByName || detail.reviewedAt) && (
                           <p className="text-xs text-[var(--text-muted)]">
@@ -690,12 +690,12 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                           </p>
                         )}
                         {detail.reapplyCount > 0 && (
-                          <p className="text-xs text-[var(--status-info)] font-medium">
+                          <p className="text-xs text-[var(--info)] font-medium">
                             Resubmitted {detail.reapplyCount} time(s)
                           </p>
                         )}
                         {detail.rejectionReason && (
-                          <div className="p-3 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger)] space-y-1">
+                          <div className="p-3 pm-alert-bad space-y-1">
                             <span className="text-[11px] font-semibold uppercase tracking-wider block">
                               Rejection reason
                             </span>
@@ -706,8 +706,8 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                     )}
 
                     {(detail.status === 'disabled' || detail.disabledReason) && (
-                      <section className="p-4 rounded-lg bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] space-y-1.5">
-                        <h3 className="font-semibold text-[var(--status-warning)] flex items-center gap-1.5">
+                      <section className="p-4 pm-alert-warn space-y-1.5">
+                        <h3 className="font-semibold flex items-center gap-1.5">
                           <AlertTriangle className="w-4 h-4" aria-hidden="true" />
                           <span>Space Disabled</span>
                         </h3>
@@ -731,7 +731,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                     <div
                       role="tablist"
                       aria-label="Space inspection sections"
-                      className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[var(--surface-2)] border border-[var(--border)]"
+                      className="pm-tabs-track !grid grid-cols-2 w-full"
                     >
                       <button
                         ref={verificationTabRef}
@@ -753,18 +753,12 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                             (e.key === 'ArrowLeft' ? reviewsTabRef : verificationTabRef).current?.focus();
                           }
                         }}
-                        className={`min-h-[44px] px-3 py-2 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
-                          activeTab === 'verification'
-                            ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--border-strong)] shadow-xs'
-                            : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
+                        className={`pm-tab w-full ${
+                          activeTab === 'verification' ? 'pm-tab--active' : ''
                         }`}
                       >
                         <ShieldCheck
-                          className={`w-4 h-4 shrink-0 ${
-                            activeTab === 'verification'
-                              ? 'text-[var(--accent-text)]'
-                              : 'text-[var(--text-subtle)]'
-                          }`}
+                          className="w-4 h-4 shrink-0"
                           aria-hidden="true"
                         />
                         <span>Verification</span>
@@ -790,18 +784,12 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                             (e.key === 'ArrowRight' ? verificationTabRef : reviewsTabRef).current?.focus();
                           }
                         }}
-                        className={`min-h-[44px] px-3 py-2 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
-                          activeTab === 'reviews'
-                            ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--border-strong)] shadow-xs'
-                            : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
+                        className={`pm-tab w-full ${
+                          activeTab === 'reviews' ? 'pm-tab--active' : ''
                         }`}
                       >
                         <Star
-                          className={`w-4 h-4 shrink-0 ${
-                            activeTab === 'reviews'
-                              ? 'text-[var(--accent-text)]'
-                              : 'text-[var(--text-subtle)]'
-                          }`}
+                          className="w-4 h-4 shrink-0"
                           aria-hidden="true"
                         />
                         <span>
@@ -818,7 +806,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                         role="tabpanel"
                         aria-labelledby={verificationTabId}
                       >
-                        <section className="p-4 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-4">
+                        <section className="p-4 pm-inner space-y-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <h3 className="font-semibold text-[var(--text)] flex items-center gap-1.5">
                               <ShieldCheck
@@ -827,7 +815,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                               />
                               <span>Verification Checklist</span>
                             </h3>
-                        <span className="text-[11px] font-semibold text-[var(--accent-text)] bg-[var(--accent-subtle)] px-2 py-0.5 rounded">
+                        <span className="text-[11px] font-semibold text-[var(--on-tint-1)] bg-[var(--tint-1)] px-2.5 py-0.5 rounded-full">
                           {progress.verifiedMandatory} of {progress.totalMandatory} mandatory verified
                         </span>
                       </div>
@@ -846,7 +834,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                         <div className="space-y-4">
                           {groupedChecklist.map(([category, entries]) => (
                             <div key={category} className="space-y-2">
-                              <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-subtle)] border-b border-[var(--border)] pb-1">
+                              <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-subtle)] border-b border-[var(--hairline)] pb-1">
                                 {category}
                               </h4>
 
@@ -862,7 +850,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                                   return (
                                     <div
                                       key={entry.itemId}
-                                      className={`p-3 rounded-lg bg-[var(--surface)] border border-[var(--border)] space-y-2 ${
+                                      className={`p-3 rounded-[18px] bg-[var(--card-solid)] border border-[var(--hairline)] space-y-2 ${
                                         !entry.active ? 'opacity-70' : ''
                                       }`}
                                     >
@@ -873,16 +861,16 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                                               {entry.label}
                                             </span>
                                             {entry.mandatory ? (
-                                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)]">
+                                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--bad-bg)] text-[var(--bad)] border border-[color-mix(in_srgb,var(--bad)_24%,transparent)]">
                                                 Mandatory
                                               </span>
                                             ) : (
-                                              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--surface-2)] text-[var(--text-subtle)] border border-[var(--border)]">
+                                              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--surface-2)] text-[var(--text-subtle)] border border-[var(--hairline)]">
                                                 Optional
                                               </span>
                                             )}
                                             {!entry.active && (
-                                              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
+                                              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--hairline)]">
                                                 Inactive
                                               </span>
                                             )}
@@ -893,7 +881,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                                             </p>
                                           )}
                                           {(entry.verifiedByName || entry.verifiedAt) && (
-                                            <p className="text-[10px] text-[var(--status-success)] mt-1 font-mono">
+                                            <p className="text-[10px] text-[var(--ok)] mt-1 font-mono">
                                               Verified by {entry.verifiedByName || 'Staff'}
                                               {entry.verifiedAt
                                                 ? ` · ${formatSpaceIstDateTime(entry.verifiedAt)}`
@@ -912,7 +900,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                                             type="button"
                                             disabled={!isItemEditable}
                                             onClick={() => handleStateChange(entry.itemId, 'pending')}
-                                            className={`min-h-[36px] px-2.5 py-1 rounded text-[11px] font-medium border transition-colors ${
+                                            className={`min-h-[36px] px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
                                               draftItem.state === 'pending'
                                                 ? 'bg-[var(--surface-2)] text-[var(--text)] border-[var(--border-strong)] font-bold'
                                                 : 'bg-transparent text-[var(--text-subtle)] border-transparent hover:text-[var(--text)]'
@@ -927,10 +915,10 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                                             type="button"
                                             disabled={!isItemEditable}
                                             onClick={() => handleStateChange(entry.itemId, 'verified')}
-                                            className={`min-h-[36px] px-2.5 py-1 rounded text-[11px] font-semibold border transition-colors ${
+                                            className={`min-h-[36px] px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
                                               draftItem.state === 'verified'
-                                                ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
-                                                : 'bg-transparent text-[var(--text-subtle)] border-transparent hover:text-[var(--status-success)]'
+                                                ? 'bg-[var(--ok-bg)] text-[var(--ok)] border-[color-mix(in_srgb,var(--ok)_24%,transparent)]'
+                                                : 'bg-transparent text-[var(--text-subtle)] border-transparent hover:text-[var(--ok)]'
                                             } ${
                                               isItemEditable ? 'cursor-pointer' : 'cursor-default opacity-80'
                                             }`}
@@ -943,10 +931,10 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                                               type="button"
                                               disabled={!isItemEditable}
                                               onClick={() => handleStateChange(entry.itemId, 'na')}
-                                              className={`min-h-[36px] px-2.5 py-1 rounded text-[11px] font-medium border transition-colors ${
+                                              className={`min-h-[36px] px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
                                                 draftItem.state === 'na'
-                                                  ? 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)] font-bold'
-                                                  : 'bg-transparent text-[var(--text-subtle)] border-transparent hover:text-[var(--status-warning)]'
+                                                  ? 'bg-[var(--warn-bg)] text-[var(--warn)] border-[color-mix(in_srgb,var(--warn)_24%,transparent)] font-bold'
+                                                  : 'bg-transparent text-[var(--text-subtle)] border-transparent hover:text-[var(--warn)]'
                                               } ${
                                                 isItemEditable ? 'cursor-pointer' : 'cursor-default opacity-80'
                                               }`}
@@ -981,10 +969,10 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                                                 ? 'Remark is required for N/A (max 300 chars)...'
                                                 : 'Remark...'
                                             }
-                                            className={`w-full min-h-[38px] px-2.5 bg-[var(--surface-2)] border rounded text-base sm:text-xs text-[var(--text)] ${
+                                            className={`pm-input !min-h-[38px] !h-[38px] ${
                                               isNa && !draftItem.remark.trim()
-                                                ? 'border-[var(--status-danger)] placeholder:text-[var(--status-danger)]'
-                                                : 'border-[var(--border)]'
+                                                ? 'pm-input--error placeholder:text-[var(--bad)]'
+                                                : ''
                                             }`}
                                           />
                                         </div>
@@ -1000,7 +988,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
 
                       {/* Save Progress CTA when draft is dirty */}
                       {canEdit && changedItems.length > 0 && (
-                        <div className="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+                        <div className="pt-2 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-2">
                           <span className="text-[11px] text-[var(--text-muted)]">
                             {changedItems.length} unsaved checklist change(s)
                           </span>
@@ -1008,7 +996,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                             type="button"
                             onClick={handleSaveProgress}
                             disabled={isBusy}
-                            className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--surface)] hover:bg-[var(--surface-2)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            className="min-h-[44px] px-4 py-2 rounded-full bg-[var(--card-solid)] hover:bg-[var(--surface-2)] border border-[var(--hairline)] text-xs font-semibold text-[var(--text)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                           >
                             {updateVerificationMutation.isPending ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1046,12 +1034,12 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
           </div>
 
           {/* Sticky Footer */}
-          <footer className="p-4 border-t border-[var(--border)] bg-[var(--surface)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0 pb-[max(16px,env(safe-area-inset-bottom))]">
+          <footer className="p-4 border-t border-[var(--hairline)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0 pb-[max(16px,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={onClose}
               disabled={isBusy}
-              className="min-h-[44px] px-4 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] border border-[var(--border)] rounded-lg order-last sm:order-first cursor-pointer disabled:opacity-50"
+              className="pm-btn-secondary-pill order-last sm:order-first"
             >
               Close
             </button>
@@ -1068,7 +1056,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                         setIsRejectDialogOpen(true);
                       }}
                       disabled={isBusy}
-                      className="min-h-[44px] px-4 text-xs font-semibold text-[var(--status-danger)] bg-transparent hover:bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="pm-btn-destructive-pill"
                     >
                       <Ban className="w-4 h-4" aria-hidden="true" />
                       <span>Reject</span>
@@ -1085,7 +1073,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                           ? validationErrors[0]
                           : 'Approve & Publish Live'
                       }
-                      className="min-h-[44px] px-5 text-xs font-semibold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1.5 text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="pm-btn-primary"
                     >
                       {reviewMutation.isPending ? (
                         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1101,9 +1089,10 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                   <button
                     type="button"
                     onClick={() => onRequestAvailability(detail, 'disable')}
-                    className="min-h-[44px] px-4 text-xs font-semibold text-[var(--status-danger)] bg-transparent hover:bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg transition-colors cursor-pointer"
+                    className="pm-btn-destructive-pill"
                   >
-                    Disable
+                    <Ban className="w-4 h-4" aria-hidden="true" />
+                    <span>Disable</span>
                   </button>
                 )}
 
@@ -1111,7 +1100,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                   <button
                     type="button"
                     onClick={() => onRequestAvailability(detail, 'enable')}
-                    className="min-h-[44px] px-4 text-xs font-semibold text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    className="pm-btn-primary-pill"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Enable</span>
@@ -1140,7 +1129,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
       {/* Reject ConfirmDialog with Mandatory Reason */}
       {isRejectDialogOpen && detail && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 max-sm:p-0 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 max-sm:p-0 pm-overlay"
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget && !reviewMutation.isPending) {
@@ -1153,15 +1142,15 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby={rejectTitleId}
-            className="w-full max-w-md bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-xl max-sm:rounded-none max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:max-w-none shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
+            className="w-full max-w-md pm-dialog text-[var(--text)] max-sm:rounded-none max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:max-w-none overflow-hidden flex flex-col max-h-[90dvh]"
           >
-            <header className="px-5 py-4 border-b border-[var(--border)] flex items-start justify-between gap-3 shrink-0">
+            <header className="px-5 py-4 border-b border-[var(--hairline)] flex items-start justify-between gap-3 shrink-0">
               <div className="flex items-start gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-lg bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-[var(--bad-bg)] text-[var(--bad)] border border-[color-mix(in_srgb,var(--bad)_24%,transparent)] flex items-center justify-center shrink-0">
                   <Ban className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <h3 id={rejectTitleId} className="text-base font-semibold text-[var(--text)]">
+                  <h3 id={rejectTitleId} className="type-section-title text-[var(--text)]">
                     Reject parking space?
                   </h3>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
@@ -1174,7 +1163,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                 onClick={() => setIsRejectDialogOpen(false)}
                 disabled={reviewMutation.isPending}
                 aria-label="Close reject dialog"
-                className="min-w-[44px] min-h-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] cursor-pointer disabled:opacity-40"
+                className="pm-btn-ghost-pill !p-0 !w-[44px] !min-h-[44px] -mr-2 -mt-1 shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1188,7 +1177,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
               {rejectError && (
                 <div
                   role="alert"
-                  className="p-3 bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg text-xs text-[var(--status-danger)] flex items-start gap-2"
+                  className="p-3 pm-alert-bad text-xs flex items-start gap-2"
                 >
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{rejectError}</span>
@@ -1201,14 +1190,14 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                     htmlFor={rejectReasonId}
                     className="block text-xs font-semibold text-[var(--text)]"
                   >
-                    Rejection reason <span className="text-[var(--status-danger)]">*</span>
+                    Rejection reason <span className="text-[var(--bad)]">*</span>
                   </label>
                   <span
                     className={`text-[11px] font-mono tabular-nums ${
                       trimmedRejectLen > SPACE_REASON_MAX_LENGTH
-                        ? 'text-[var(--status-danger)] font-semibold'
+                        ? 'text-[var(--bad)] font-semibold'
                         : trimmedRejectLen >= SPACE_REASON_MIN_LENGTH
-                        ? 'text-[var(--status-success)]'
+                        ? 'text-[var(--ok)]'
                         : 'text-[var(--text-subtle)]'
                     }`}
                   >
@@ -1228,7 +1217,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                     if (rejectError) setRejectError(null);
                   }}
                   placeholder="Describe why this submission is being rejected (10–500 characters)..."
-                  className="w-full p-2.5 text-base sm:text-xs bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--focus-ring)] rounded-lg focus:outline-none transition-colors disabled:opacity-60"
+                  className="pm-textarea disabled:opacity-60"
                 />
                 <p className="text-[11px] text-[var(--text-muted)]">
                   Message to the host. They will see this and can resubmit.
@@ -1236,12 +1225,12 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
               </div>
             </form>
 
-            <footer className="px-5 py-3.5 border-t border-[var(--border)] bg-[var(--surface)] flex items-center justify-end gap-3 shrink-0 pb-[max(14px,env(safe-area-inset-bottom))]">
+            <footer className="px-5 py-3.5 border-t border-[var(--hairline)] flex items-center justify-end gap-3 shrink-0 pb-[max(14px,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() => setIsRejectDialogOpen(false)}
                 disabled={reviewMutation.isPending}
-                className="min-h-[44px] px-4 py-2 text-xs font-medium text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg cursor-pointer disabled:opacity-50"
+                className="pm-btn-secondary-pill"
               >
                 Cancel
               </button>
@@ -1249,10 +1238,12 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                 type="submit"
                 form="reject-space-form"
                 disabled={reviewMutation.isPending || !isRejectReasonValid}
-                className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[var(--status-danger)] hover:opacity-90 text-white rounded-lg shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-2"
+                className="pm-btn-destructive"
               >
-                {reviewMutation.isPending && (
+                {reviewMutation.isPending ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Ban className="w-4 h-4" aria-hidden="true" />
                 )}
                 <span>Reject space</span>
               </button>

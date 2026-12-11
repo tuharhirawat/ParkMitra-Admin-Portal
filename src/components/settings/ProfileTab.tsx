@@ -2,13 +2,11 @@ import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Check,
-  CheckCircle2,
   Eye,
   EyeOff,
   Laptop,
   Moon,
   Save,
-  ShieldAlert,
   Sun,
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
@@ -25,8 +23,10 @@ import {
   validateProfileName,
 } from '../../utils/settings';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { Avatar } from '../common/Avatar';
 import { ErrorState } from '../common/ErrorState';
 import { Skeleton } from '../common/Skeletons';
+import { StatusIndicator } from '../common/StatusIndicator';
 
 interface ProfileTabProps {
   onToast: (message: string) => void;
@@ -163,18 +163,18 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
   if (profileQuery.isPending && !profileQuery.data) {
     return (
       <div className="space-y-6" aria-busy="true" aria-label="Loading profile">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="p-6 rounded-2xl liquid-glass border space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5">
+          <div className="p-6 pm-card space-y-6">
             <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-11 w-full rounded-xl" />
-            <Skeleton className="h-11 w-full rounded-xl" />
-            <Skeleton className="h-11 w-full rounded-xl" />
+            <Skeleton className="h-11 w-full rounded-[14px]" />
+            <Skeleton className="h-11 w-full rounded-[14px]" />
+            <Skeleton className="h-11 w-full rounded-[14px]" />
           </div>
-          <div className="p-6 rounded-2xl liquid-glass border space-y-4">
+          <div className="p-6 pm-card space-y-6">
             <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-11 w-full rounded-xl" />
-            <Skeleton className="h-11 w-full rounded-xl" />
-            <Skeleton className="h-11 w-full rounded-xl" />
+            <Skeleton className="h-11 w-full rounded-[14px]" />
+            <Skeleton className="h-11 w-full rounded-[14px]" />
+            <Skeleton className="h-11 w-full rounded-[14px]" />
           </div>
         </div>
       </div>
@@ -198,21 +198,129 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Appearance Settings Card (Theme Mode & 4-Quadrant Colour Palette Switcher) */}
+      <section
+        aria-labelledby="appearance-heading"
+        className="p-6 pm-card space-y-6"
+      >
+        <div>
+          <h2 id="appearance-heading" className="type-section-title text-[var(--text)]">
+            Appearance
+          </h2>
+          <p className="type-body text-[var(--text-muted)] mt-0.5">
+            Applies straight away, on this device.
+          </p>
+        </div>
+
+        {/* Theme Mode Row */}
+        <div className="pt-6 border-t border-[var(--hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="type-body font-semibold text-[var(--text)]">Theme</div>
+            <p className="type-meta text-[var(--text-muted)] mt-0.5">
+              Dark reduces eye strain in low-light rooms.
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Theme mode"
+            className="pm-tabs-track no-scrollbar self-start sm:self-auto shrink-0"
+          >
+            {THEME_OPTIONS.map((opt) => {
+              const isActive = theme === opt.value;
+              const Icon = opt.value === 'light' ? Sun : opt.value === 'dark' ? Moon : Laptop;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setTheme(opt.value)}
+                  className={`pm-tab !min-h-[40px] ${isActive ? 'pm-tab--active' : ''}`}
+                >
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Colour Palette Row */}
+        <div className="pt-6 border-t border-[var(--hairline)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="max-w-md">
+            <div className="type-body font-semibold text-[var(--text)]">Colour</div>
+            <p className="type-meta text-[var(--text-muted)] mt-0.5">
+              Soft sage glass by default. Status colours keep their meaning in every palette.
+            </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Colour palette"
+            className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5 w-full lg:w-auto shrink-0"
+          >
+            {PALETTE_OPTIONS.map((opt) => {
+              const isSelected = palette === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setPalette(opt.id)}
+                  className={`min-h-[44px] px-3.5 py-2.5 rounded-[18px] border flex items-center justify-between gap-3 text-left transition-all cursor-pointer whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-[var(--pill-active)] border-transparent outline-2 outline-solid outline-[var(--ink)] -outline-offset-2 text-[var(--text)] shadow-xs'
+                      : 'bg-[var(--input)] border-[var(--hairline)] hover:border-[var(--border-strong)] text-[var(--text)]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      data-palette-swatch={opt.id}
+                      className="w-7 h-7 rounded-lg overflow-hidden grid grid-cols-2 grid-rows-2 border border-[var(--border-strong)] shrink-0"
+                    >
+                      <span style={{ backgroundColor: opt.swatches[0] }} />
+                      <span style={{ backgroundColor: opt.swatches[1] }} />
+                      <span style={{ backgroundColor: opt.swatches[2] }} />
+                      <span style={{ backgroundColor: opt.swatches[3] }} />
+                    </span>
+                    <span className="text-xs font-semibold">{opt.label}</span>
+                  </div>
+                  {isSelected && (
+                    <span className="w-4 h-4 rounded-full bg-[var(--ink)] text-[var(--on-ink)] flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5" strokeWidth={3} aria-hidden="true" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5">
         {/* Card: Profile */}
         <form
           onSubmit={handleProfileSubmit}
           noValidate
-          className="p-5 sm:p-6 rounded-2xl liquid-glass border space-y-5"
+          className="p-6 pm-card space-y-6"
         >
-          <div className="pb-3 border-b border-[var(--border)] flex items-start justify-between gap-3">
-            <div>
-              <h2 className="type-card-title text-[var(--text)]">Profile</h2>
-              <p className="type-meta text-[var(--text-muted)] mt-0.5">
-                Your staff identification and contact details
-              </p>
+          <div className="pb-6 border-b border-[var(--hairline)] flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <Avatar
+                id={profile.userId}
+                name={profile.fullName || profile.email}
+                size="drawer"
+              />
+              <div className="min-w-0">
+                <h2 className="type-card-title text-[var(--text)]">Profile</h2>
+                <p className="type-meta text-[var(--text-muted)] mt-0.5">
+                  Your staff identification and contact details
+                </p>
+              </div>
             </div>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border)] shrink-0">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--tint-1)] text-[var(--on-tint-1)] shrink-0">
               {getRoleLabel(profile.role)}
             </span>
           </div>
@@ -220,7 +328,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
           {profileError && (
             <div
               role="alert"
-              className="p-3 rounded-xl bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] text-xs flex items-center gap-2"
+              className="p-3 pm-alert-bad text-xs flex items-center gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{profileError}</span>
@@ -230,8 +338,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
           <div className="space-y-4 type-meta">
             {/* Full name (editable) */}
             <div className="space-y-1.5">
-              <label htmlFor={fullNameId} className="font-semibold text-[var(--text)] block">
-                Full name <span className="text-[var(--status-danger)]">*</span>
+              <label htmlFor={fullNameId} className="type-label text-[var(--text)] block">
+                Full name <span className="text-[var(--bad)]">*</span>
               </label>
               <input
                 id={fullNameId}
@@ -247,10 +355,12 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                 aria-describedby={
                   profileTouched && nameValidationError ? fullNameErrId : undefined
                 }
-                className="w-full min-h-[44px] px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                className={`pm-input ${
+                  profileTouched && nameValidationError ? 'pm-input--error' : ''
+                }`}
               />
               {profileTouched && nameValidationError && (
-                <p id={fullNameErrId} className="text-xs text-[var(--status-danger)]">
+                <p id={fullNameErrId} className="pm-field-error">
                   {nameValidationError}
                 </p>
               )}
@@ -258,7 +368,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
 
             {/* Email (read-only) */}
             <div className="space-y-1.5">
-              <label htmlFor={emailId} className="font-semibold text-[var(--text)] block">
+              <label htmlFor={emailId} className="type-label text-[var(--text)] block">
                 Email
               </label>
               <input
@@ -266,26 +376,20 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                 type="email"
                 readOnly
                 value={profile.email}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--surface-2)]/70 border border-[var(--border)] type-body text-[var(--text-muted)] cursor-default focus:outline-none"
+                className="pm-input !bg-[var(--surface-2)] !text-[var(--text-muted)] cursor-default"
               />
             </div>
 
-            {/* Mobile (read-only) + phoneVerified chip */}
+            {/* Mobile (read-only) + phoneVerified indicator */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <label htmlFor={mobileId} className="font-semibold text-[var(--text)]">
+                <label htmlFor={mobileId} className="type-label text-[var(--text)]">
                   Mobile
                 </label>
                 {profile.phoneVerified ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
-                    <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                    <span>Phone verified</span>
-                  </span>
+                  <StatusIndicator label="Phone verified" tone="ok" className="!text-xs" />
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
-                    <ShieldAlert className="w-3 h-3" aria-hidden="true" />
-                    <span>Phone not verified</span>
-                  </span>
+                  <StatusIndicator label="Phone not verified" tone="warn" className="!text-xs" />
                 )}
               </div>
               <input
@@ -293,7 +397,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                 type="text"
                 readOnly
                 value={profile.mobileNumber || 'Not provided'}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--surface-2)]/70 border border-[var(--border)] font-mono type-body text-[var(--text-muted)] cursor-default focus:outline-none"
+                className="pm-input !bg-[var(--surface-2)] font-mono !text-[var(--text-muted)] cursor-default"
               />
               <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
                 To change your email or phone number, use the ParkMitra app (phone changes need verification).
@@ -309,7 +413,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                 Boolean(nameValidationError) ||
                 updateProfile.isPending
               }
-              className="min-h-[44px] px-4 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] type-meta font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="pm-btn-primary"
             >
               <Save className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{updateProfile.isPending ? 'Saving...' : 'Save profile'}</span>
@@ -321,9 +425,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
         <form
           onSubmit={handlePasswordSubmit}
           noValidate
-          className="p-5 sm:p-6 rounded-2xl liquid-glass border space-y-5"
+          className="p-6 pm-card space-y-6"
         >
-          <div className="pb-3 border-b border-[var(--border)]">
+          <div className="pb-6 border-b border-[var(--hairline)]">
             <h2 className="type-card-title text-[var(--text)]">Password</h2>
             <p className="type-meta text-[var(--text-muted)] mt-0.5">
               This is your ParkMitra account password. It also applies to the ParkMitra customer app.
@@ -333,7 +437,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
           {pwServerError && (
             <div
               role="alert"
-              className="p-3 rounded-xl bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] text-xs flex items-center gap-2"
+              className="p-3 pm-alert-bad text-xs flex items-center gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{pwServerError}</span>
@@ -343,8 +447,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
           <div className="space-y-4 type-meta">
             {/* Current password */}
             <div className="space-y-1.5">
-              <label htmlFor={curPwId} className="font-semibold text-[var(--text)] block">
-                Current password <span className="text-[var(--status-danger)]">*</span>
+              <label htmlFor={curPwId} className="type-label text-[var(--text)] block">
+                Current password <span className="text-[var(--bad)]">*</span>
               </label>
               <div className="relative">
                 <input
@@ -365,13 +469,17 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                       ? curPwErrId
                       : undefined
                   }
-                  className="w-full min-h-[44px] pl-3.5 pr-12 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  className={`pm-input !pr-12 ${
+                    pwTouched.currentPassword && passwordErrors.currentPassword
+                      ? 'pm-input--error'
+                      : ''
+                  }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowCurrentPw((v) => !v)}
                   aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
-                  className="w-11 h-11 flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                  className="w-11 h-11 flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer rounded-full"
                 >
                   {showCurrentPw ? (
                     <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -381,7 +489,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                 </button>
               </div>
               {pwTouched.currentPassword && passwordErrors.currentPassword && (
-                <p id={curPwErrId} className="text-xs text-[var(--status-danger)]">
+                <p id={curPwErrId} className="pm-field-error">
                   {passwordErrors.currentPassword}
                 </p>
               )}
@@ -389,8 +497,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
 
             {/* New password */}
             <div className="space-y-1.5">
-              <label htmlFor={newPwId} className="font-semibold text-[var(--text)] block">
-                New password <span className="text-[var(--status-danger)]">*</span>
+              <label htmlFor={newPwId} className="type-label text-[var(--text)] block">
+                New password <span className="text-[var(--bad)]">*</span>
               </label>
               <div className="relative">
                 <input
@@ -409,13 +517,15 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                       ? newPwErrId
                       : undefined
                   }
-                  className="w-full min-h-[44px] pl-3.5 pr-12 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  className={`pm-input !pr-12 ${
+                    pwTouched.newPassword && passwordErrors.newPassword ? 'pm-input--error' : ''
+                  }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPw((v) => !v)}
                   aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
-                  className="w-11 h-11 flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                  className="w-11 h-11 flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer rounded-full"
                 >
                   {showNewPw ? (
                     <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -424,11 +534,11 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                   )}
                 </button>
               </div>
-              <p className="text-[11px] text-[var(--text-subtle)]">
+              <p className="text-[11px] text-[var(--text-muted)]">
                 8 to 72 characters with a letter and a number
               </p>
               {pwTouched.newPassword && passwordErrors.newPassword && (
-                <p id={newPwErrId} className="text-xs text-[var(--status-danger)]">
+                <p id={newPwErrId} className="pm-field-error">
                   {passwordErrors.newPassword}
                 </p>
               )}
@@ -436,8 +546,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
 
             {/* Confirm new password */}
             <div className="space-y-1.5">
-              <label htmlFor={confPwId} className="font-semibold text-[var(--text)] block">
-                Confirm new password <span className="text-[var(--status-danger)]">*</span>
+              <label htmlFor={confPwId} className="type-label text-[var(--text)] block">
+                Confirm new password <span className="text-[var(--bad)]">*</span>
               </label>
               <div className="relative">
                 <input
@@ -458,7 +568,11 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                       ? confPwErrId
                       : undefined
                   }
-                  className="w-full min-h-[44px] pl-3.5 pr-12 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  className={`pm-input !pr-12 ${
+                    pwTouched.confirmPassword && passwordErrors.confirmPassword
+                      ? 'pm-input--error'
+                      : ''
+                  }`}
                 />
                 <button
                   type="button"
@@ -466,7 +580,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                   aria-label={
                     showConfirmPw ? 'Hide confirm password' : 'Show confirm password'
                   }
-                  className="w-11 h-11 flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                  className="w-11 h-11 flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer rounded-full"
                 >
                   {showConfirmPw ? (
                     <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -476,7 +590,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
                 </button>
               </div>
               {pwTouched.confirmPassword && passwordErrors.confirmPassword && (
-                <p id={confPwErrId} className="text-xs text-[var(--status-danger)]">
+                <p id={confPwErrId} className="pm-field-error">
                   {passwordErrors.confirmPassword}
                 </p>
               )}
@@ -487,116 +601,13 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
             <button
               type="submit"
               disabled={changePassword.isPending}
-              className="min-h-[44px] px-4 py-2.5 rounded-full liquid-glass-subtle hover:border-[var(--border-strong)] border text-[var(--text)] type-meta font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="pm-btn-secondary"
             >
               {changePassword.isPending ? 'Updating...' : 'Update password'}
             </button>
           </div>
         </form>
       </div>
-
-      {/* Appearance Settings Card (Theme Mode & 4-Quadrant Colour Palette Switcher) */}
-      <section
-        aria-labelledby="appearance-heading"
-        className="p-5 sm:p-6 rounded-2xl liquid-glass border space-y-5"
-      >
-        <div>
-          <h2 id="appearance-heading" className="type-section-title text-[var(--text)]">
-            Appearance
-          </h2>
-          <p className="type-body text-[var(--text-muted)] mt-0.5">
-            Applies straight away, on this device.
-          </p>
-        </div>
-
-        {/* Theme Mode Row */}
-        <div className="pt-4 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="type-body font-semibold text-[var(--text)]">Theme</div>
-            <p className="type-meta text-[var(--text-muted)] mt-0.5">
-              Dark reduces eye strain in low-light rooms.
-            </p>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Theme mode"
-            className="inline-flex items-center gap-1 p-1 rounded-full liquid-glass-track border self-start sm:self-auto shrink-0"
-          >
-            {THEME_OPTIONS.map((opt) => {
-              const isActive = theme === opt.value;
-              const Icon = opt.value === 'light' ? Sun : opt.value === 'dark' ? Moon : Laptop;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => setTheme(opt.value)}
-                  className={`min-h-[44px] px-4 py-1.5 rounded-full type-meta flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Colour Palette Row */}
-        <div className="pt-4 border-t border-[var(--border)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="max-w-md">
-            <div className="type-body font-semibold text-[var(--text)]">Colour</div>
-            <p className="type-meta text-[var(--text-muted)] mt-0.5">
-              Obsidian ink and warm stone by default. Status colours keep their meaning in every palette.
-            </p>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Colour palette"
-            className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto shrink-0"
-          >
-            {PALETTE_OPTIONS.map((opt) => {
-              const isSelected = palette === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setPalette(opt.id)}
-                  className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer whitespace-nowrap ${
-                    isSelected
-                      ? 'liquid-glass border-[var(--accent)] text-[var(--text)]'
-                      : 'liquid-glass-subtle hover:border-[var(--border-strong)] text-[var(--text)]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="w-7 h-7 rounded-lg overflow-hidden grid grid-cols-2 grid-rows-2 border border-[var(--border-strong)] shrink-0"
-                    >
-                      <span style={{ backgroundColor: opt.swatches[0] }} />
-                      <span style={{ backgroundColor: opt.swatches[1] }} />
-                      <span style={{ backgroundColor: opt.swatches[2] }} />
-                      <span style={{ backgroundColor: opt.swatches[3] }} />
-                    </span>
-                    <span className="text-xs font-semibold">{opt.label}</span>
-                  </div>
-                  {isSelected && (
-                    <span className="w-4 h-4 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shrink-0">
-                      <Check className="w-2.5 h-2.5" strokeWidth={3} aria-hidden="true" />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
 
       {/* ConfirmDialog for Profile Save */}
       <ConfirmDialog

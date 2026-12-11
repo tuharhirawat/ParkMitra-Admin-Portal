@@ -850,7 +850,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-50 pm-overlay flex items-end sm:items-center justify-center sm:p-4"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isBusy) {
@@ -862,21 +862,21 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="real-new-booking-title"
-        className="bg-[var(--surface)] border border-[var(--border)] rounded-t-2xl sm:rounded-xl shadow-2xl max-w-xl w-full max-h-[96dvh] sm:max-h-[92vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:fade-in-50 duration-200"
+        className="pm-dialog rounded-t-3xl sm:rounded-[28px] max-w-xl w-full max-h-[96dvh] sm:max-h-[92vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:fade-in-50 duration-200"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between shrink-0 bg-[var(--surface)]">
+        <div className="px-5 py-4 border-b border-[var(--hairline)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[var(--accent-subtle)] border border-[var(--border)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[var(--tint-1)] border border-[var(--hairline)] text-[var(--on-tint-1)] flex items-center justify-center shrink-0">
               <CalendarPlus className="w-4 h-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 id="real-new-booking-title" className="text-sm font-bold text-[var(--text)]">
+                <h3 id="real-new-booking-title" className="type-section-title text-[var(--text)]">
                   New Booking
                 </h3>
                 {isTestPaymentMode && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--hairline)]">
                     Test payment mode
                   </span>
                 )}
@@ -890,7 +890,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isBusy}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--surface-2)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="pm-btn-ghost-pill !p-0 !min-w-[44px] !min-h-[44px]"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -902,7 +902,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
           <div
             role="status"
             aria-live="polite"
-            className="px-5 py-3 bg-[var(--surface-2)] border-b border-[var(--border)] shrink-0"
+            className="px-5 py-3 bg-[var(--card-solid)] border-b border-[var(--hairline)] shrink-0"
           >
             <div className="flex items-center justify-between gap-2 text-[11px]">
               {STEP_LABELS.map((step, index) => {
@@ -916,7 +916,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                       isCurrent
                         ? 'text-[var(--text)] font-semibold'
                         : isDone
-                        ? 'text-[var(--status-success)] font-medium'
+                        ? 'text-[var(--ok)] font-medium'
                         : 'text-[var(--text-subtle)]'
                     }`}
                   >
@@ -941,7 +941,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
         {blockingConfirmNotice && (
           <div
             role="alert"
-            className="p-3.5 bg-[var(--status-warning-bg)] border-b border-[var(--status-warning-border)] text-[var(--status-warning)] text-xs font-medium flex items-start gap-2.5"
+            className="p-3.5 pm-alert-warn rounded-none border-x-0 border-t-0 text-xs font-medium flex items-start gap-2.5"
           >
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{blockingConfirmNotice}</span>
@@ -952,7 +952,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
         {formError && (
           <div
             role="alert"
-            className="p-3 bg-[var(--status-danger-bg)] border-b border-[var(--status-danger-border)] text-[var(--status-danger)] text-xs font-medium flex items-start gap-2"
+            className="p-3 pm-alert-bad rounded-none border-x-0 border-t-0 text-xs font-medium flex items-start gap-2"
           >
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{formError}</span>
@@ -962,10 +962,10 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handlePayAndBook} className="p-5 space-y-5 overflow-y-auto text-xs flex-1 overscroll-contain">
           {/* A. DRIVER */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3">
-            <div className="flex flex-col gap-1 pb-2 border-b border-[var(--border)]">
+          <div className="p-4 pm-inner space-y-3">
+            <div className="flex flex-col gap-1 pb-2 border-b border-[var(--hairline)]">
               <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+                <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                   A
                 </span>
                 Existing ParkMitra User
@@ -1001,7 +1001,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                       if (userSearch.trim().length >= 3) setIsUserDropdownOpen(true);
                     }}
                     placeholder="Search by name, phone, or email (min 3 characters)..."
-                    className="w-full h-11 pl-9 pr-9 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-60"
+                    className={`pm-input pl-9 pr-9 text-base sm:!text-xs disabled:opacity-60 ${userSearchError ? 'pm-input--error' : ''}`}
                   />
                   {isSearchingUsers && (
                     <Loader2
@@ -1019,14 +1019,14 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 )}
 
                 {userSearchError && (
-                  <p className="text-[11px] text-[var(--status-danger)] mt-1.5">{userSearchError}</p>
+                  <p className="pm-field-error mt-1.5">{userSearchError}</p>
                 )}
 
                 {isUserDropdownOpen && userSearch.trim().length >= 3 && !userSearchError && (
-                  <div className="absolute left-0 right-0 mt-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-xl max-h-56 overflow-y-auto z-40 divide-y divide-[var(--border)]">
+                  <div className="absolute left-0 right-0 mt-1 pm-popover rounded-[18px] max-h-56 overflow-y-auto z-40 divide-y divide-[var(--hairline)]">
                     {isSearchingUsers ? (
                       <div className="p-4 text-center text-xs text-[var(--text-muted)] flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" aria-hidden="true" />
+                        <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-text)]" aria-hidden="true" />
                         <span>Searching ParkMitra accounts...</span>
                       </div>
                     ) : userResults.length === 0 ? (
@@ -1065,9 +1065,9 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 )}
               </div>
             ) : (
-              <div className="p-3 bg-[var(--surface)] border border-[var(--border-strong)] rounded-lg flex items-center justify-between gap-3">
+              <div className="p-3 bg-[var(--card-solid)] border border-[var(--hairline)] rounded-[18px] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-[var(--accent-subtle)] text-[var(--accent-text)] flex items-center justify-center font-bold text-xs shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-[var(--tint-1)] text-[var(--on-tint-1)] flex items-center justify-center font-bold text-xs shrink-0">
                     <UserCheck className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
@@ -1090,7 +1090,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                     setSelectedVehicleId('');
                     setSelectedSlotId('');
                   }}
-                  className="min-h-[36px] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] rounded-md transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                  className="pm-btn-secondary-pill !min-h-[36px] !px-3 !text-xs shrink-0"
                 >
                   Clear
                 </button>
@@ -1099,9 +1099,9 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
           </div>
 
           {/* B. FACILITY */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3">
-            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--border)]">
-              <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+          <div className="p-4 pm-inner space-y-3">
+            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--hairline)]">
+              <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                 B
               </span>
               Parking Facility
@@ -1131,7 +1131,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                     }}
                     onFocus={() => setIsSpaceDropdownOpen(true)}
                     placeholder="Search approved parking facilities by name or city..."
-                    className="w-full h-11 pl-9 pr-9 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-60"
+                    className={`pm-input pl-9 pr-9 text-base sm:!text-xs disabled:opacity-60 ${spacesError ? 'pm-input--error' : ''}`}
                   />
                   {(isLoadingSpaces || (isFetchingSpaces && !isFetchingMoreSpaces)) && (
                     <Loader2
@@ -1142,7 +1142,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 </div>
 
                 {spacesError && (
-                  <div className="mt-2 p-2.5 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger)] text-[11px] flex items-center justify-between gap-2">
+                  <div className="mt-2 p-2.5 pm-alert-bad text-[11px] flex items-center justify-between gap-2">
                     <span>{spacesError}</span>
                     <button
                       type="button"
@@ -1156,11 +1156,11 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 )}
 
                 {isSpaceDropdownOpen && !spacesError && (
-                  <div className="absolute left-0 right-0 mt-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-xl z-30 overflow-hidden">
-                    <div className="max-h-60 overflow-y-auto divide-y divide-[var(--border)]">
+                  <div className="absolute left-0 right-0 mt-1 pm-popover rounded-[18px] z-30 overflow-hidden">
+                    <div className="max-h-60 overflow-y-auto divide-y divide-[var(--hairline)]">
                       {isLoadingSpaces ? (
                         <div className="p-4 text-center text-xs text-[var(--text-muted)] flex items-center justify-center gap-2">
-                          <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" aria-hidden="true" />
+                          <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-text)]" aria-hidden="true" />
                           <span>Loading parking facilities...</span>
                         </div>
                       ) : spaces.length === 0 ? (
@@ -1205,12 +1205,12 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                           ))}
 
                           {hasMoreSpaces && (
-                            <div className="p-2 bg-[var(--surface)]">
+                            <div className="p-2 bg-[var(--card-solid)]">
                               <button
                                 type="button"
                                 disabled={isFetchingMoreSpaces}
                                 onClick={() => fetchMoreSpaces()}
-                                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                                className="pm-btn-secondary w-full !min-h-[40px] !text-xs"
                               >
                                 {isFetchingMoreSpaces ? (
                                   <>
@@ -1227,7 +1227,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                       )}
                     </div>
                     {!isLoadingSpaces && spaces.length > 0 && (
-                      <div className="px-3 py-1.5 border-t border-[var(--border)] bg-[var(--surface-2)] text-[11px] text-[var(--text-subtle)] font-medium">
+                      <div className="px-3 py-1.5 border-t border-[var(--hairline)] bg-[var(--card-solid)] text-[11px] text-[var(--text-subtle)] font-medium">
                         Showing {spaces.length} of {totalSpaces} facilities
                       </div>
                     )}
@@ -1235,9 +1235,9 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 )}
               </div>
             ) : (
-              <div className="p-3 bg-[var(--surface)] border border-[var(--border-strong)] rounded-lg flex items-center justify-between gap-3">
+              <div className="p-3 bg-[var(--card-solid)] border border-[var(--hairline)] rounded-[18px] flex items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[var(--surface-2)] text-[var(--text-muted)] flex items-center justify-center shrink-0 border border-[var(--border)]">
+                  <div className="w-8 h-8 rounded-full bg-[var(--surface-2)] text-[var(--text-muted)] flex items-center justify-center shrink-0 border border-[var(--hairline)]">
                     <Building2 className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
@@ -1264,7 +1264,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                     setSelectedSlotId('');
                     setPricePreview(null);
                   }}
-                  className="min-h-[36px] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] rounded-md transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                  className="pm-btn-secondary-pill !min-h-[36px] !px-3 !text-xs shrink-0"
                 >
                   Change
                 </button>
@@ -1273,10 +1273,10 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
           </div>
 
           {/* C. DATE, START TIME, DURATION & FULL DAY */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3.5">
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+          <div className="p-4 pm-inner space-y-3.5">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--hairline)]">
               <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+                <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                   C
                 </span>
                 Date &amp; Time Window ({spaceTimezone})
@@ -1291,13 +1291,13 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                   aria-label="Full day booking"
                   disabled={isBusy}
                   onClick={() => setIsFullDay((prev) => !prev)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-                    isFullDay ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]'
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full border border-[var(--hairline)] transition-colors cursor-pointer disabled:opacity-50 ${
+                    isFullDay ? 'bg-[var(--ink)]' : 'bg-[var(--track)]'
                   }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      isFullDay ? 'translate-x-6' : 'translate-x-1'
+                    className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
+                      isFullDay ? 'translate-x-6 bg-[var(--on-ink)]' : 'translate-x-1 bg-[var(--card-solid)]'
                     }`}
                   />
                 </button>
@@ -1319,7 +1319,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                   value={bookingDate}
                   disabled={isBusy}
                   onChange={(e) => setBookingDate(e.target.value)}
-                  className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-base sm:text-xs font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-60"
+                  className="pm-input !px-3 text-base sm:!text-xs font-medium disabled:opacity-60"
                 />
               </div>
 
@@ -1331,7 +1331,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                   Start Time:
                 </label>
                 {isFullDay ? (
-                  <div className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs font-mono text-[var(--text-muted)] flex items-center">
+                  <div className="w-full h-11 px-3 bg-[var(--input)] border border-[var(--hairline)] rounded-[14px] text-xs font-mono text-[var(--text-muted)] flex items-center">
                     {timeValidation.displayStart || '--:--'}
                   </div>
                 ) : (
@@ -1341,7 +1341,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                     value={startTime}
                     disabled={isBusy}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-base sm:text-xs font-mono text-[var(--text)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-60"
+                    className="pm-input !px-3 text-base sm:!text-xs font-mono disabled:opacity-60"
                   />
                 )}
               </div>
@@ -1354,21 +1354,21 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                   </span>
                 </div>
                 {isFullDay ? (
-                  <div className="h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs font-mono font-semibold text-[var(--text)] flex items-center justify-center">
+                  <div className="h-11 px-3 bg-[var(--input)] border border-[var(--hairline)] rounded-[14px] text-xs font-mono font-semibold text-[var(--text)] flex items-center justify-center">
                     {bookingDate > todayInSpaceTz ? 'Full day (00:00–23:59)' : 'Rest of day (until 23:59)'}
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       aria-label="Decrease duration"
                       disabled={isBusy || durationMinutes <= MIN_DURATION}
                       onClick={() => handleStepDuration('down')}
-                      className="w-10 h-11 rounded-lg bg-[var(--surface)] hover:bg-[var(--border)] border border-[var(--border)] text-sm font-bold flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                      className="pm-btn-secondary-pill !p-0 !w-9 !min-h-[44px] !text-sm font-bold shrink-0"
                     >
                       -
                     </button>
-                    <div className="flex-1 h-11 px-2 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-center font-mono text-xs font-semibold flex items-center justify-center">
+                    <div className="flex-1 min-w-0 h-11 px-2 bg-[var(--input)] border border-[var(--hairline)] rounded-[14px] text-center font-mono text-[11px] font-semibold whitespace-nowrap flex items-center justify-center">
                       {Math.floor(durationMinutes / 60) > 0
                         ? `${Math.floor(durationMinutes / 60)}h`
                         : ''}
@@ -1380,7 +1380,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                       aria-label="Increase duration"
                       disabled={isBusy || durationMinutes >= maxAllowedDuration}
                       onClick={() => handleStepDuration('up')}
-                      className="w-10 h-11 rounded-lg bg-[var(--surface)] hover:bg-[var(--border)] border border-[var(--border)] text-sm font-bold flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                      className="pm-btn-secondary-pill !p-0 !w-9 !min-h-[44px] !text-sm font-bold shrink-0"
                     >
                       +
                     </button>
@@ -1392,7 +1392,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
             {timeValidation.error && (
               <div
                 role="alert"
-                className="p-2.5 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-xs text-[var(--status-danger)] flex items-center gap-2"
+                className="p-2.5 pm-alert-bad text-xs flex items-center gap-2"
               >
                 <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{timeValidation.error}</span>
@@ -1401,9 +1401,9 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
           </div>
 
           {/* D. VEHICLE */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3">
-            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--border)]">
-              <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+          <div className="p-4 pm-inner space-y-3">
+            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--hairline)]">
+              <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                 D
               </span>
               Vehicle Details
@@ -1414,12 +1414,12 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 Please search and select a driver above to view registered vehicles.
               </p>
             ) : isLoadingVehicles ? (
-              <div className="h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" aria-hidden="true" />
+              <div className="h-11 px-3 bg-[var(--card-solid)] border border-[var(--hairline)] rounded-[14px] flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-text)]" aria-hidden="true" />
                 <span>Loading user vehicles...</span>
               </div>
             ) : vehiclesError ? (
-              <div className="p-2.5 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger)] text-xs flex items-center justify-between gap-2">
+              <div className="p-2.5 pm-alert-bad text-xs flex items-center justify-between gap-2">
                 <span>{vehiclesError}</span>
                 <button
                   type="button"
@@ -1431,7 +1431,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 </button>
               </div>
             ) : compatibleVehicles.length === 0 ? (
-              <div className="p-3 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)] rounded-lg text-xs flex items-center gap-2">
+              <div className="p-3 pm-alert-warn text-xs flex items-center gap-2">
                 <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>No compatible vehicles on file for this user</span>
               </div>
@@ -1448,7 +1448,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                   value={selectedVehicleId}
                   disabled={isBusy}
                   onChange={(e) => setSelectedVehicleId(e.target.value)}
-                  className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-base sm:text-xs font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-60"
+                  className="pm-select !px-3 text-base sm:!text-xs font-medium disabled:opacity-60"
                 >
                   <option value="">Choose a vehicle...</option>
                   {compatibleVehicles.map((v) => (
@@ -1461,20 +1461,20 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 </select>
 
                 {selectedVehicle && (
-                  <div className="p-3 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-2">
+                  <div className="p-3 rounded-[18px] bg-[var(--card-solid)] border border-[var(--hairline)] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono text-xs font-bold text-[var(--text)] bg-[var(--surface-2)] px-2 py-0.5 rounded border border-[var(--border-strong)] whitespace-nowrap">
+                      <span className="font-mono text-xs font-bold text-[var(--text)] bg-[var(--surface-2)] px-2.5 py-0.5 rounded-full border border-[var(--hairline)] whitespace-nowrap">
                         {selectedVehicle.registrationNumber}
                       </span>
                       <span className="font-semibold text-xs text-[var(--text)] truncate">
                         {selectedVehicle.brandModel}
                       </span>
                     </div>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-muted)] shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--text-muted)] shrink-0">
                       {selectedVehicle.vehicleType === 'bike' ? (
-                        <Bike className="w-3.5 h-3.5 text-[var(--status-warning)]" aria-hidden="true" />
+                        <Bike className="w-3.5 h-3.5 text-[var(--warn)]" aria-hidden="true" />
                       ) : (
-                        <Car className="w-3.5 h-3.5 text-[var(--status-info)]" aria-hidden="true" />
+                        <Car className="w-3.5 h-3.5 text-[var(--info)]" aria-hidden="true" />
                       )}
                       <span>{selectedVehicle.vehicleType === 'bike' ? 'Bike' : 'Car'}</span>
                     </span>
@@ -1485,10 +1485,10 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
           </div>
 
           {/* E. SLOT */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+          <div className="p-4 pm-inner space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-[var(--hairline)]">
               <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+                <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                   E
                 </span>
                 Parking Slot Allocation
@@ -1514,17 +1514,17 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                   id="real-booking-slot"
                   disabled
                   value=""
-                  className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs text-[var(--text-subtle)] opacity-60 cursor-not-allowed"
+                  className="pm-select !px-3 !text-xs text-[var(--text-subtle)] opacity-60 cursor-not-allowed"
                 >
                   <option value="">Complete driver, facility, time &amp; vehicle first</option>
                 </select>
               ) : isLoadingSlots ? (
-                <div className="h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                  <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" aria-hidden="true" />
+                <div className="h-11 px-3 bg-[var(--card-solid)] border border-[var(--hairline)] rounded-[14px] flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                  <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-text)]" aria-hidden="true" />
                   <span>Checking available slots...</span>
                 </div>
               ) : slotsError ? (
-                <div className="p-2.5 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger)] text-xs flex items-center justify-between gap-2">
+                <div className="p-2.5 pm-alert-bad text-xs flex items-center justify-between gap-2">
                   <span>{slotsError}</span>
                   <button
                     type="button"
@@ -1536,7 +1536,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                   </button>
                 </div>
               ) : availableSlots.length === 0 ? (
-                <div className="p-3 bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg text-xs text-[var(--status-danger)] flex items-center gap-2">
+                <div className="p-3 pm-alert-bad text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>No slots available for this time. Try a different time or facility</span>
                 </div>
@@ -1546,7 +1546,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                   value={selectedSlotId}
                   disabled={isBusy}
                   onChange={(e) => setSelectedSlotId(e.target.value)}
-                  className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-base sm:text-xs font-mono font-semibold text-[var(--text)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-60"
+                  className="pm-select !px-3 text-base sm:!text-xs font-mono font-semibold disabled:opacity-60"
                 >
                   <option value="">Select an available slot...</option>
                   {availableSlots.map((slot) => (
@@ -1560,9 +1560,9 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
           </div>
 
           {/* F. PRICE PREVIEW */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3">
-            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--border)]">
-              <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+          <div className="p-4 pm-inner space-y-3">
+            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--hairline)]">
+              <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                 F
               </span>
               Price Breakdown
@@ -1573,12 +1573,12 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 Select a facility and valid time window to preview charges.
               </p>
             ) : isLoadingPrice ? (
-              <div className="p-3.5 bg-[var(--surface)] border border-[var(--border)] rounded-lg flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" aria-hidden="true" />
+              <div className="p-3.5 bg-[var(--card-solid)] border border-[var(--hairline)] rounded-[18px] flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-text)]" aria-hidden="true" />
                 <span>Calculating tariff &amp; taxes...</span>
               </div>
             ) : priceError ? (
-              <div className="p-3 bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg text-xs text-[var(--status-danger)] flex items-center justify-between gap-2">
+              <div className="p-3 pm-alert-bad text-xs flex items-center justify-between gap-2">
                 <span>{priceError}</span>
                 <button
                   type="button"
@@ -1590,7 +1590,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 </button>
               </div>
             ) : pricePreview ? (
-              <div className="p-3.5 bg-[var(--surface)] border border-[var(--border)] rounded-lg space-y-2">
+              <div className="p-3.5 bg-[var(--card-solid)] border border-[var(--hairline)] rounded-[18px] space-y-2">
                 <div className="flex justify-between items-center text-xs text-[var(--text-muted)]">
                   <span>Base tariff ({pricePreview.durationMinutes} min)</span>
                   <span className="font-mono tabular-nums text-[var(--text)] font-medium">
@@ -1609,7 +1609,7 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                     {formatINR(pricePreview.gst)}
                   </span>
                 </div>
-                <div className="pt-2 border-t border-[var(--border)] flex justify-between items-center">
+                <div className="pt-2 border-t border-[var(--hairline)] flex justify-between items-center">
                   <div>
                     <span className="text-xs font-bold text-[var(--text)] block">Total Payable</span>
                     <span className="text-[10px] text-[var(--text-subtle)]">Amount charged via Razorpay</span>
@@ -1628,14 +1628,14 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isBusy}
-              className="min-h-[44px] px-4 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-2)] rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="pm-btn-ghost-pill"
             >
               {blockingConfirmNotice ? 'Close' : 'Cancel'}
             </button>
             <button
               type="submit"
               disabled={!canSubmit}
-              className="min-h-[44px] px-6 text-xs font-semibold text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer touch-manipulation shadow-xs flex items-center gap-2"
+              className="pm-btn-primary px-6 touch-manipulation"
             >
               {isBusy ? (
                 <>

@@ -312,7 +312,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center sm:p-4 max-sm:p-0"
+        className="fixed inset-0 z-50 pm-overlay flex items-center justify-center sm:p-4 max-sm:p-0"
         role="presentation"
         onClick={(e) => {
           if (e.target === e.currentTarget) {
@@ -327,13 +327,13 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
           aria-labelledby={titleId}
           tabIndex={-1}
           onClick={(e) => e.stopPropagation()}
-          className="w-full sm:max-w-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] sm:rounded-xl sm:max-h-[90vh] max-sm:fixed max-sm:inset-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:border-0 shadow-2xl flex flex-col overflow-hidden focus:outline-none animate-in fade-in zoom-in-95 duration-150"
+          className="w-full sm:max-w-2xl pm-dialog text-[var(--text)] sm:max-h-[90vh] max-sm:fixed max-sm:inset-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:border-0 flex flex-col overflow-hidden focus:outline-none animate-in fade-in zoom-in-95 duration-150"
         >
           {/* Sticky Header */}
-          <div className="px-4 sm:px-6 py-4 border-b border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-3 shrink-0">
+          <div className="px-4 sm:px-6 py-4 border-b border-[var(--hairline)] flex items-center justify-between gap-3 shrink-0">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 id={titleId} className="text-base font-bold text-[var(--text)]">
+                <h2 id={titleId} className="type-section-title text-[var(--text)]">
                   {dialogHeading}
                 </h2>
                 {banner && (mode === 'edit' || mode === 'view') && (
@@ -351,7 +351,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
               onClick={requestClose}
               disabled={isSaving || isUploading}
               aria-label="Close banner dialog"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+              className="pm-btn-ghost-pill !p-0 !w-[44px] !min-h-[44px] shrink-0"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -367,7 +367,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
             {serverError && (
               <div
                 role="alert"
-                className="p-3 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger)] text-xs flex items-start gap-2"
+                className="p-3 pm-alert-bad text-xs flex items-start gap-2"
               >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{serverError}</span>
@@ -377,7 +377,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
             {/* Banner Type */}
             <fieldset className="space-y-2" disabled={isReadOnly || isSaving}>
               <legend id={typeGroupId} className="text-xs font-semibold text-[var(--text)]">
-                Type <span className="text-[var(--status-danger)]">*</span>
+                Type <span className="text-[var(--bad)]">*</span>
               </legend>
               <div
                 role="radiogroup"
@@ -390,10 +390,10 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   return (
                     <label
                       key={opt.value}
-                      className={`min-h-[44px] p-3 rounded-lg border transition-colors flex items-start gap-2.5 cursor-pointer ${
+                      className={`min-h-[44px] p-3 rounded-[14px] border transition-colors flex items-start gap-2.5 cursor-pointer ${
                         checked
-                          ? 'bg-[var(--accent-subtle)] border-[var(--accent)] text-[var(--text)]'
-                          : 'bg-[var(--bg)] border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-2)]'
+                          ? 'bg-[var(--tint-1)] border-[var(--ink)] text-[var(--on-tint-1)]'
+                          : 'bg-[var(--input)] border-[var(--hairline)] text-[var(--text-muted)] hover:border-[var(--border-strong)]'
                       } ${isReadOnly || isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
                     >
                       <input
@@ -409,15 +409,15 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                       />
                       <Icon
                         className={`w-4 h-4 shrink-0 mt-0.5 ${
-                          checked ? 'text-[var(--accent-text)]' : 'text-[var(--text-subtle)]'
+                          checked ? 'text-[var(--on-tint-1)]' : 'text-[var(--text-subtle)]'
                         }`}
                         aria-hidden="true"
                       />
                       <span className="min-w-0">
-                        <span className="block text-xs font-semibold text-[var(--text)]">
+                        <span className={`block text-xs font-semibold ${checked ? 'text-[var(--on-tint-1)]' : 'text-[var(--text)]'}`}>
                           {opt.label}
                         </span>
-                        <span className="block text-[11px] text-[var(--text-muted)] mt-0.5 leading-snug">
+                        <span className={`block text-[11px] mt-0.5 leading-snug ${checked ? 'text-[var(--on-tint-1)] opacity-85' : 'text-[var(--text-muted)]'}`}>
                           {opt.description}
                         </span>
                       </span>
@@ -434,7 +434,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   htmlFor={bannerTitleInputId}
                   className="text-xs font-semibold text-[var(--text)]"
                 >
-                  Title <span className="text-[var(--status-danger)]">*</span>
+                  Title <span className="text-[var(--bad)]">*</span>
                 </label>
                 <span className="text-[11px] font-mono text-[var(--text-subtle)] tabular-nums">
                   {form.title.length}/{BANNER_TITLE_MAX_LENGTH}
@@ -457,7 +457,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                     : 'e.g. Flat 20% off weekend EV parking passes'
                 }
                 aria-invalid={Boolean(showFieldError('title'))}
-                className="w-full min-h-[44px] px-3 py-2 bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--accent)] rounded-lg text-base sm:text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none transition-colors disabled:opacity-60"
+                className={`pm-input disabled:opacity-60 ${showFieldError('title') ? 'pm-input--error' : ''}`}
               />
               {form.bannerType === 'maintenance' && (
                 <p className="text-[11px] text-[var(--text-muted)]">
@@ -465,7 +465,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                 </p>
               )}
               {showFieldError('title') && (
-                <p className="text-[11px] text-[var(--status-danger)]" role="alert">
+                <p className="pm-field-error" role="alert">
                   {showFieldError('title')}
                 </p>
               )}
@@ -473,14 +473,14 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
 
             {/* Image & Alt text (Offer and Announcement only) */}
             {showImageFields && (
-              <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-4">
+              <div className="p-4 pm-inner space-y-4">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor={imageUrlInputId}
                       className="text-xs font-semibold text-[var(--text)]"
                     >
-                      Image URL <span className="text-[var(--status-danger)]">*</span>
+                      Image URL <span className="text-[var(--bad)]">*</span>
                     </label>
                     <span className="text-[11px] text-[var(--text-subtle)]">
                       {BANNER_RECOMMENDED_HINT}
@@ -500,7 +500,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                       onBlur={() => markTouched('imageUrl')}
                       placeholder="https://cdn.parkmitra.co.in/banners/festive-offer.jpg"
                       aria-invalid={Boolean(showFieldError('imageUrl'))}
-                      className="flex-1 min-h-[44px] px-3 py-2 bg-[var(--surface)] border border-[var(--border)] focus:border-[var(--accent)] rounded-lg text-base sm:text-xs font-mono text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none transition-colors disabled:opacity-60"
+                      className={`pm-input flex-1 font-mono disabled:opacity-60 ${showFieldError('imageUrl') ? 'pm-input--error' : ''}`}
                     />
 
                     {BANNER_UPLOAD_ENABLED && !isReadOnly && (
@@ -516,7 +516,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
                           disabled={isSaving || isUploading}
-                          className="min-h-[44px] px-3.5 bg-[var(--surface)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg text-xs font-semibold text-[var(--text)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                          className="pm-btn-secondary-pill shrink-0"
                         >
                           {isUploading ? (
                             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -530,12 +530,12 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   </div>
 
                   {uploadError && (
-                    <p className="text-[11px] text-[var(--status-danger)]" role="alert">
+                    <p className="pm-field-error" role="alert">
                       {uploadError}
                     </p>
                   )}
                   {showFieldError('imageUrl') && (
-                    <p className="text-[11px] text-[var(--status-danger)]" role="alert">
+                    <p className="pm-field-error" role="alert">
                       {showFieldError('imageUrl')}
                     </p>
                   )}
@@ -546,7 +546,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   <span className="block text-[11px] font-medium text-[var(--text-muted)]">
                     Image preview (16:9)
                   </span>
-                  <div className="aspect-video w-full max-w-md rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center">
+                  <div className="aspect-video w-full max-w-md rounded-[18px] overflow-hidden border border-[var(--hairline)] bg-[var(--card-solid)] flex items-center justify-center">
                     {isImagePreviewAvailable ? (
                       <img
                         src={trimmedImageUrl}
@@ -575,7 +575,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                       htmlFor={altTextInputId}
                       className="text-xs font-semibold text-[var(--text)]"
                     >
-                      Alt text <span className="text-[var(--status-danger)]">*</span>
+                      Alt text <span className="text-[var(--bad)]">*</span>
                     </label>
                     <span className="text-[11px] font-mono text-[var(--text-subtle)] tabular-nums">
                       {form.altText.length}/{BANNER_ALT_MAX_LENGTH}
@@ -593,13 +593,13 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                     onBlur={() => markTouched('altText')}
                     placeholder="e.g. Electric car charging at a covered ParkMitra bay with 20% off pass text"
                     aria-invalid={Boolean(showFieldError('altText'))}
-                    className="w-full min-h-[44px] px-3 py-2 bg-[var(--surface)] border border-[var(--border)] focus:border-[var(--accent)] rounded-lg text-base sm:text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none transition-colors disabled:opacity-60"
+                    className={`pm-input disabled:opacity-60 ${showFieldError('altText') ? 'pm-input--error' : ''}`}
                   />
                   <p className="text-[11px] text-[var(--text-muted)]">
                     Describe the image for screen readers
                   </p>
                   {showFieldError('altText') && (
-                    <p className="text-[11px] text-[var(--status-danger)]" role="alert">
+                    <p className="pm-field-error" role="alert">
                       {showFieldError('altText')}
                     </p>
                   )}
@@ -627,10 +627,10 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   onBlur={() => markTouched('linkUrl')}
                   placeholder="/search or https://parkmitra.co.in/offers"
                   aria-invalid={Boolean(showFieldError('linkUrl'))}
-                  className="w-full min-h-[44px] px-3 py-2 bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--accent)] rounded-lg text-base sm:text-xs font-mono text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none transition-colors disabled:opacity-60"
+                  className={`pm-input font-mono disabled:opacity-60 ${showFieldError('linkUrl') ? 'pm-input--error' : ''}`}
                 />
                 {showFieldError('linkUrl') && (
-                  <p className="text-[11px] text-[var(--status-danger)]" role="alert">
+                  <p className="pm-field-error" role="alert">
                     {showFieldError('linkUrl')}
                   </p>
                 )}
@@ -654,11 +654,11 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   onChange={(e) => handleOrderChange(e.target.value)}
                   onBlur={() => markTouched('displayOrder')}
                   aria-invalid={Boolean(showFieldError('displayOrder'))}
-                  className="w-full min-h-[44px] px-3 py-2 bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--accent)] rounded-lg text-base sm:text-xs font-mono tabular-nums text-[var(--text)] focus:outline-none transition-colors disabled:opacity-60"
+                  className={`pm-input font-mono tabular-nums disabled:opacity-60 ${showFieldError('displayOrder') ? 'pm-input--error' : ''}`}
                 />
                 <p className="text-[11px] text-[var(--text-muted)]">Lower numbers appear first</p>
                 {showFieldError('displayOrder') && (
-                  <p className="text-[11px] text-[var(--status-danger)]" role="alert">
+                  <p className="pm-field-error" role="alert">
                     {showFieldError('displayOrder')}
                   </p>
                 )}
@@ -684,13 +684,13 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   }}
                   onBlur={() => markTouched('startDate')}
                   aria-invalid={Boolean(showFieldError('startDate'))}
-                  className="w-full min-h-[44px] px-3 py-2 bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--accent)] rounded-lg text-base sm:text-xs font-mono text-[var(--text)] focus:outline-none transition-colors disabled:opacity-60"
+                  className={`pm-input font-mono disabled:opacity-60 ${showFieldError('startDate') ? 'pm-input--error' : ''}`}
                 />
                 <p className="text-[11px] text-[var(--text-muted)]">
                   Leave empty to start right away (IST).
                 </p>
                 {showFieldError('startDate') && (
-                  <p className="text-[11px] text-[var(--status-danger)]" role="alert">
+                  <p className="pm-field-error" role="alert">
                     {showFieldError('startDate')}
                   </p>
                 )}
@@ -701,7 +701,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   htmlFor={endInputId}
                   className="block text-xs font-semibold text-[var(--text)]"
                 >
-                  Ends (IST) <span className="text-[var(--status-danger)]">*</span>
+                  Ends (IST) <span className="text-[var(--bad)]">*</span>
                 </label>
                 <input
                   id={endInputId}
@@ -714,13 +714,13 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   }}
                   onBlur={() => markTouched('endDate')}
                   aria-invalid={Boolean(showFieldError('endDate'))}
-                  className="w-full min-h-[44px] px-3 py-2 bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--accent)] rounded-lg text-base sm:text-xs font-mono text-[var(--text)] focus:outline-none transition-colors disabled:opacity-60"
+                  className={`pm-input font-mono disabled:opacity-60 ${showFieldError('endDate') ? 'pm-input--error' : ''}`}
                 />
                 <p className="text-[11px] text-[var(--text-muted)]">
                   Must be after Starts and in the future (IST).
                 </p>
                 {showFieldError('endDate') && (
-                  <p className="text-[11px] text-[var(--status-danger)]" role="alert">
+                  <p className="pm-field-error" role="alert">
                     {showFieldError('endDate')}
                   </p>
                 )}
@@ -728,7 +728,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
             </div>
 
             {/* Visible Switch */}
-            <div className="p-3.5 bg-[var(--surface-2)] border border-[var(--border)] rounded-xl flex items-center justify-between gap-3">
+            <div className="p-3.5 pm-inner flex items-center justify-between gap-3">
               <div>
                 <label
                   htmlFor={activeSwitchId}
@@ -751,7 +751,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   }
                   className="sr-only peer"
                 />
-                <div className="relative w-11 h-6 bg-[var(--border-strong)] rounded-full peer peer-focus:ring-2 peer-focus:ring-[var(--focus-ring)] peer-checked:bg-[var(--accent)] after:content-[''] after:absolute after:top-0.5 after:right-[22px] peer-checked:after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:shadow-xs after:transition-all" />
+                <div className="relative w-11 h-6 bg-[var(--track)] border border-[var(--hairline)] rounded-full peer peer-focus:ring-2 peer-focus:ring-[var(--focus-ring)] peer-checked:bg-[var(--ink)] after:content-[''] after:absolute after:top-0.5 after:right-[22px] peer-checked:after:right-[2px] after:bg-[var(--on-ink)] after:rounded-full after:h-5 after:w-5 after:shadow-xs after:transition-all" />
               </label>
             </div>
 
@@ -759,13 +759,13 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
             <div className="space-y-2 pt-1">
               <span className="block text-xs font-semibold text-[var(--text)]">Preview</span>
               {form.bannerType === 'maintenance' ? (
-                <div className="p-3.5 rounded-xl bg-[var(--status-warning-bg)]/80 backdrop-blur-md border border-[var(--status-warning-border)] flex items-start gap-2.5 text-xs">
+                <div className="p-3.5 pm-alert-warn flex items-start gap-2.5 text-xs">
                   <AlertTriangle
-                    className="w-4 h-4 text-[var(--status-warning)] shrink-0 mt-0.5"
+                    className="w-4 h-4 shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--status-warning)]">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider">
                       {formatBannerTypeLabel(form.bannerType)}
                     </span>
                     <p className="text-xs font-medium text-[var(--text)] mt-0.5 break-words">
@@ -774,7 +774,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="aspect-video w-full max-w-md relative rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--sidebar-bg)]">
+                <div className="aspect-video w-full max-w-md relative rounded-[18px] overflow-hidden border border-[var(--hairline)] bg-[var(--sidebar-bg)]">
                   {isImagePreviewAvailable ? (
                     <img
                       src={trimmedImageUrl}
@@ -787,11 +787,11 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                       <span>16:9 Banner Card</span>
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent flex flex-col justify-end p-4">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-white/80">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[var(--sidebar-bg)]/90 via-[var(--sidebar-bg)]/45 to-transparent flex flex-col justify-end p-4">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--sidebar-fg)]/80">
                       {formatBannerTypeLabel(form.bannerType)}
                     </span>
-                    <p className="text-sm font-bold text-white mt-0.5 line-clamp-2 break-words">
+                    <p className="text-sm font-bold text-[var(--sidebar-fg)] mt-0.5 line-clamp-2 break-words">
                       {form.title.trim() || 'Banner title preview'}
                     </p>
                   </div>
@@ -802,7 +802,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
 
           {/* Sticky Footer */}
           <div
-            className="px-4 sm:px-6 pt-3 pb-4 border-t border-[var(--border)] bg-[var(--surface)] flex items-center justify-end gap-3 shrink-0"
+            className="px-4 sm:px-6 pt-3 pb-4 border-t border-[var(--hairline)] flex items-center justify-end gap-3 shrink-0"
             style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
           >
             {isReadOnly ? (
@@ -810,7 +810,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[var(--surface-2)] hover:bg-[var(--border)] text-[var(--text)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer"
+                  className="pm-btn-secondary-pill"
                 >
                   Close
                 </button>
@@ -818,7 +818,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   <button
                     type="button"
                     onClick={() => onSwitchToDuplicate(banner)}
-                    className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] rounded-lg shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                    className="pm-btn-primary-pill"
                   >
                     <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Duplicate</span>
@@ -831,7 +831,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   type="button"
                   onClick={requestClose}
                   disabled={isSaving || isUploading}
-                  className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[var(--surface-2)] hover:bg-[var(--border)] text-[var(--text)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                  className="pm-btn-secondary-pill"
                 >
                   Cancel
                 </button>
@@ -839,7 +839,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
                   type="submit"
                   form="admin-banner-form"
                   disabled={!isFormValid || isSaving || isUploading}
-                  className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] rounded-lg shadow-xs transition-colors cursor-pointer inline-flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="pm-btn-primary"
                 >
                   {isSaving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                   <span>{submitButtonLabel}</span>

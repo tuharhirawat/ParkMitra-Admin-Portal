@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Search,
@@ -56,6 +57,8 @@ import { RealCancelBookingDialog } from './RealCancelBookingDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { EmptyState } from './common/EmptyState';
 import { ErrorState } from './common/ErrorState';
+import { Avatar } from './common/Avatar';
+import { StatusIndicator } from './common/StatusIndicator';
 import { TableSkeleton, CardListSkeleton, DrawerSkeleton } from './common/Skeletons';
 
 interface BookingsManagerProps {
@@ -517,18 +520,6 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
     }
   };
 
-  useEffect(() => {
-    if (!selectedBookingId || realCancelTarget) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedBookingId(null);
-        setSelectedBookingForDetail(null);
-      }
-    };
-    document.addEventListener('keydown', handleEsc);
-    return () => document.removeEventListener('keydown', handleEsc);
-  }, [selectedBookingId, realCancelTarget, setSelectedBookingForDetail]);
-
   const hasWriteRole =
     currentUser?.role === 'superadmin' ||
     currentUser?.role === 'operations' ||
@@ -593,9 +584,9 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
   // Helpers for rendering icons & badges
   const getVehicleIcon = (type: string) => {
     if (type === 'bike' || type === '2_wheeler') {
-      return <Bike className="w-3.5 h-3.5 text-[var(--status-warning)] shrink-0" aria-hidden="true" />;
+      return <Bike className="w-3.5 h-3.5 text-[var(--warn)] shrink-0" aria-hidden="true" />;
     }
-    return <Car className="w-3.5 h-3.5 text-[var(--status-info)] shrink-0" aria-hidden="true" />;
+    return <Car className="w-3.5 h-3.5 text-[var(--info)] shrink-0" aria-hidden="true" />;
   };
 
   const getVehicleLabel = (type: string) => {
@@ -606,33 +597,13 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
   const getStatusBadge = (status: AdminBookingStatus) => {
     switch (status) {
       case 'active':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)] whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)] shrink-0" aria-hidden="true" />
-            <span>Parked Now</span>
-          </span>
-        );
+        return <StatusIndicator label="Parked Now" tone="ok" />;
       case 'upcoming':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--status-info-bg)] text-[var(--status-info)] border border-[var(--status-info-border)] whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-info)] shrink-0" aria-hidden="true" />
-            <span>Upcoming</span>
-          </span>
-        );
+        return <StatusIndicator label="Upcoming" tone="info" />;
       case 'completed':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)] whitespace-nowrap">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Completed</span>
-          </span>
-        );
+        return <StatusIndicator label="Completed" tone="neutral" />;
       case 'cancelled':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] whitespace-nowrap">
-            <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Cancelled</span>
-          </span>
-        );
+        return <StatusIndicator label="Cancelled" tone="bad" />;
     }
   };
 
@@ -641,9 +612,9 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
       return <ArrowUpDown className="w-3 h-3 opacity-40 shrink-0" aria-hidden="true" />;
     }
     return sortOrder === 'asc' ? (
-      <ArrowUp className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+      <ArrowUp className="w-3.5 h-3.5 text-[var(--text)] shrink-0" aria-hidden="true" />
     ) : (
-      <ArrowDown className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+      <ArrowDown className="w-3.5 h-3.5 text-[var(--text)] shrink-0" aria-hidden="true" />
     );
   };
 
@@ -726,7 +697,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
         <button
           type="button"
           onClick={onOpenNewBooking}
-          className="flex items-center justify-center gap-1.5 min-h-[44px] px-4.5 text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] rounded-full transition-colors card-elevated whitespace-nowrap cursor-pointer touch-manipulation self-start sm:self-auto"
+          className="pm-btn-primary-pill touch-manipulation self-start sm:self-auto"
         >
           <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>New Booking</span>
@@ -738,15 +709,15 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-4 right-4 z-50 flex items-center gap-2 glass-popover text-[var(--text)] border px-4 py-3 rounded-2xl animate-in slide-in-from-top-2 duration-200 text-sm"
+          className="fixed top-4 right-4 z-50 flex items-center gap-2 pm-popover text-[var(--text)] px-4 py-3 animate-in slide-in-from-top-2 duration-200 text-sm"
         >
-          <CheckCircle2 className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />
+          <CheckCircle2 className="w-4 h-4 text-[var(--ok)] shrink-0" aria-hidden="true" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Search, Filter Grid, Sort Controls, Status Tabs & Count Row */}
-      <div className="p-4 sm:p-5 rounded-2xl liquid-glass border space-y-3.5 w-full min-w-0">
+      <div className="p-5 sm:p-6 pm-card-solid space-y-4 w-full min-w-0">
         {/* Search Input */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
           <div className="relative flex-1 min-w-0">
@@ -760,14 +731,14 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search by booking ref, driver, phone, vehicle, host or parking hub"
               aria-label="Search bookings"
-              className="w-full h-[44px] min-h-[44px] pl-10 pr-10 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)] transition-colors"
+              className="pm-input pl-10 pr-10"
             />
             {searchInput && (
               <button
                 type="button"
                 onClick={() => setSearchInput('')}
                 aria-label="Clear search input"
-                className="absolute right-1 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] hover:text-[var(--text)] min-w-[44px] min-h-[44px] flex items-center justify-center rounded cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] hover:text-[var(--text)] min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -779,13 +750,13 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
               ref={filtersButtonRef}
               type="button"
               onClick={openMobileSheet}
-              className="w-full sm:w-auto min-h-[44px] px-4 rounded-full liquid-glass-subtle border text-xs font-semibold text-[var(--text)] flex items-center justify-center gap-2 hover:bg-[var(--surface)] transition-colors cursor-pointer touch-manipulation shrink-0"
+              className="pm-btn-secondary-pill w-full sm:w-auto touch-manipulation shrink-0"
               aria-label="Open filter options"
             >
-              <SlidersHorizontal className="w-4 h-4 text-[var(--accent-text)]" aria-hidden="true" />
+              <SlidersHorizontal className="w-4 h-4 text-[var(--text-subtle)]" aria-hidden="true" />
               <span>Filters</span>
               {activeFilterChipsCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--accent)] text-[var(--on-accent)]">
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--ink)] text-[var(--on-ink)]">
                   {activeFilterChipsCount}
                 </span>
               )}
@@ -809,7 +780,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                 value={cityFilter}
                 onChange={(e) => setCityFilter(e.target.value)}
                 aria-label="Filter by City"
-                className="w-full min-w-0 h-[44px] min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                className="pm-select text-base sm:text-xs"
               >
                 <option value="all">All Cities</option>
                 {cityOptions.map((c) => (
@@ -833,7 +804,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                 value={vehicleFilter}
                 onChange={(e) => setVehicleFilter(e.target.value as 'all' | AdminBookingVehicleType)}
                 aria-label="Filter by Vehicle"
-                className="w-full min-w-0 h-[44px] min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                className="pm-select text-base sm:text-xs"
               >
                 <option value="all">All Vehicles</option>
                 <option value="car">Car</option>
@@ -855,7 +826,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
                 aria-label="From date"
-                className="w-full min-w-0 h-[44px] min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                className="pm-input text-base sm:text-xs"
               />
             </div>
 
@@ -873,7 +844,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
                 aria-label="To date"
-                className="w-full min-w-0 h-[44px] min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                className="pm-input text-base sm:text-xs"
               />
             </div>
           </div>
@@ -881,7 +852,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
 
         {/* Inline date validation error */}
         {dateValidationError && (
-          <p role="alert" className="text-xs text-[var(--status-danger)] font-medium">
+          <p role="alert" className="pm-field-error">
             &apos;From&apos; date must be on or before &apos;To&apos; date.
           </p>
         )}
@@ -890,7 +861,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
         <div
           role="tablist"
           aria-label="Booking status filter"
-          className="flex items-center gap-1.5 p-1 liquid-glass-track border rounded-full overflow-x-auto no-scrollbar snap-x max-w-full"
+          className="pm-tabs-track no-scrollbar snap-x max-w-full"
         >
           {[
             { id: 'all' as const, label: 'All Bookings', count: counts.all },
@@ -907,20 +878,12 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleStatusTabChange(tab.id)}
-                className={`min-h-[40px] px-3.5 py-1.5 text-xs font-medium rounded-full transition-all flex items-center gap-1.5 whitespace-nowrap snap-start cursor-pointer touch-manipulation shrink-0 ${
-                  isActive
-                    ? 'bg-[var(--surface)] text-[var(--text)] font-semibold card-elevated border border-[var(--glass-border)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
+                className={`pm-tab snap-start touch-manipulation ${
+                  isActive ? 'pm-tab--active' : ''
                 }`}
               >
                 <span>{tab.label}</span>
-                <span
-                  className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                    isActive
-                      ? 'bg-[var(--surface-2)] text-[var(--text)]'
-                      : 'text-[var(--text-subtle)]'
-                  }`}
-                >
+                <span className="pm-tab-count">
                   {tab.count}
                 </span>
               </button>
@@ -929,7 +892,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
         </div>
 
         {/* Count, Refresh, Clear filters, and Universal "Sort by" Dropdown + Direction */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[var(--border)] text-xs w-full min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[var(--hairline)] text-xs w-full min-w-0">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="text-[var(--text-muted)] font-medium">
               Showing{' '}
@@ -941,7 +904,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
 
             {isListFetching && !isInitialSkeleton && (
               <span
-                className="inline-block w-3.5 h-3.5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin"
+                className="inline-block w-3.5 h-3.5 border-2 border-[var(--ink)] border-t-transparent rounded-full animate-spin"
                 aria-hidden="true"
                 title="Updating bookings..."
               />
@@ -953,10 +916,10 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
               disabled={isListFetching}
               aria-label="Refresh bookings"
               title="Refresh bookings"
-              className="min-h-[44px] min-w-[44px] rounded-lg text-[var(--text-subtle)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
+              className="pm-btn-ghost-pill !min-w-[44px] !px-0"
             >
               <RotateCcw
-                className={`w-4 h-4 ${isListFetching ? 'animate-spin text-[var(--accent-text)]' : ''}`}
+                className={`w-4 h-4 ${isListFetching ? 'animate-spin text-[var(--ink)]' : ''}`}
                 aria-hidden="true"
               />
             </button>
@@ -965,7 +928,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="min-h-[44px] px-3 rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                className="pm-btn-ghost-pill hover:!text-[var(--bad)]"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Clear filters</span>
@@ -986,7 +949,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
               value={sortBy}
               onChange={(e) => handleDropdownSortFieldChange(e.target.value as AdminBookingSortBy)}
               aria-label="Sort bookings by"
-              className="flex-1 sm:flex-none sm:w-44 h-[44px] min-h-[44px] px-3 liquid-glass-subtle border rounded-xl text-base sm:text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+              className="pm-select flex-1 sm:flex-none sm:w-44 text-base sm:text-xs"
             >
               {SORT_DROPDOWN_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -1000,7 +963,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
               onClick={handleToggleSortOrder}
               aria-label={`Toggle sort order (currently ${sortOrder === 'asc' ? 'ascending' : 'descending'})`}
               title={sortOrder === 'asc' ? 'Ascending' : 'Descending'}
-              className="h-[44px] w-[44px] min-h-[44px] min-w-[44px] rounded-xl liquid-glass-subtle border text-[var(--text)] flex items-center justify-center hover:bg-[var(--surface)] transition-colors cursor-pointer shrink-0"
+              className="pm-btn-secondary-pill !w-[44px] !px-0 shrink-0"
             >
               {sortOrder === 'asc' ? (
                 <ArrowUp className="w-4 h-4" aria-hidden="true" />
@@ -1055,10 +1018,8 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                   return (
                     <div
                       key={b.id}
-                      className={`p-4 liquid-glass border rounded-2xl space-y-3 w-full min-w-0 ${
-                        b.status === 'active'
-                          ? 'border-[var(--status-success-border)]'
-                          : ''
+                      className={`p-5 pm-card-solid space-y-3 w-full min-w-0 ${
+                        b.status === 'active' ? 'pm-card-action' : ''
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -1067,26 +1028,29 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             <span className="font-mono text-xs font-bold text-[var(--text)]">
                               {displayRef}
                             </span>
-                            <span className="font-mono text-xs font-semibold text-[var(--text)] px-2 py-0.5 rounded-lg liquid-glass-subtle border inline-flex items-center gap-1.5 whitespace-nowrap">
+                            <span className="font-mono text-xs font-semibold text-[var(--text)] px-2 py-0.5 rounded-full bg-[var(--input)] border border-[var(--hairline)] inline-flex items-center gap-1.5 whitespace-nowrap">
                               {getVehicleIcon(b.vehicleType)}
                               <span>{b.vehicleNumber || '-'}</span>
                             </span>
                             {b.isCreatedByAdmin && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium liquid-glass-subtle text-[var(--text-muted)] border whitespace-nowrap">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--input)] text-[var(--text-muted)] border border-[var(--hairline)] whitespace-nowrap">
                                 Admin booking
                               </span>
                             )}
                           </div>
-                          <p className="type-body font-semibold text-[var(--text)] mt-1.5 truncate">
-                            {b.driverName} · <span className="font-mono font-normal text-[var(--text-muted)]">{b.driverMobile || '-'}</span>
-                          </p>
+                          <div className="flex items-center gap-2 mt-2 min-w-0">
+                            <Avatar id={b.driverName || b.id} name={b.driverName} size="sm" />
+                            <p className="type-body font-semibold text-[var(--text)] truncate">
+                              {b.driverName} · <span className="font-mono font-normal text-[var(--text-muted)]">{b.driverMobile || '-'}</span>
+                            </p>
+                          </div>
                         </div>
                         <div className="shrink-0">{getStatusBadge(b.status)}</div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2.5 text-xs py-2.5 border-y border-[var(--border)] text-[var(--text-muted)]">
+                      <div className="grid grid-cols-2 gap-2.5 text-xs py-2.5 border-y border-[var(--hairline)] text-[var(--text-muted)]">
                         <div className="min-w-0">
-                          <span className="text-[var(--text-subtle)] block text-[11px]">Parking Hub &amp; Slot</span>
+                          <span className="text-[var(--text-muted)] block text-[11px]">Parking Hub &amp; Slot</span>
                           <span className="font-semibold text-[var(--text)] truncate block">{b.spaceTitle}</span>
                           <span className="text-[11px] text-[var(--text-muted)] block truncate">
                             {b.city} · Host: {b.ownerName}
@@ -1096,7 +1060,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                           </span>
                         </div>
                         <div className="text-right min-w-0">
-                          <span className="text-[var(--text-subtle)] block text-[11px]">Total Amount</span>
+                          <span className="text-[var(--text-muted)] block text-[11px]">Total Amount</span>
                           <span className="font-bold text-sm text-[var(--text)] tabular-nums block">
                             {formatINR(b.totalAmount)}
                           </span>
@@ -1111,7 +1075,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                        <span className="text-[11px] text-[var(--text-subtle)] tabular-nums">
+                        <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
                           Booked on {formatUtcToIst(b.createdAt)}
                         </span>
 
@@ -1121,7 +1085,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             <button
                               type="button"
                               onClick={() => handleStartReschedule(b)}
-                              className="min-h-[44px] px-3 text-xs font-medium text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-xl transition-colors cursor-pointer inline-flex items-center justify-center"
+                              className="pm-btn-secondary-pill"
                             >
                               Reschedule
                             </button>
@@ -1130,15 +1094,16 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             <button
                               type="button"
                               onClick={() => handleStartCancel(b)}
-                              className="min-h-[44px] px-3 text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-xl transition-colors cursor-pointer inline-flex items-center justify-center"
+                              className="pm-btn-destructive-pill"
                             >
-                              Cancel
+                              <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Cancel</span>
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => setSelectedBookingId(b.id)}
-                            className="min-h-[44px] px-3.5 text-xs font-semibold text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--surface)] border border-[var(--border)] rounded-xl transition-colors cursor-pointer touch-manipulation inline-flex items-center gap-1 justify-center"
+                            className="pm-btn-secondary-pill touch-manipulation"
                           >
                             <span>View</span>
                             <ChevronRight className="w-3.5 h-3.5 text-[var(--text-subtle)]" aria-hidden="true" />
@@ -1152,30 +1117,30 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
             </div>
           ) : (
             /* 2. Desktop / Tablet High-Density Table (>= 768px content width) */
-            <div className="liquid-glass border rounded-2xl overflow-hidden w-full min-w-0">
+            <div className="pm-table-card w-full min-w-0">
               {isInitialSkeleton ? (
                 <TableSkeleton rows={5} cols={7} />
               ) : (
                 <div className="overflow-x-auto w-full max-w-full">
                   <table
-                    className={`w-full text-left border-collapse text-xs min-w-[780px] ${
+                    className={`pm-table min-w-[780px] ${
                       isListFetching && !isInitialSkeleton ? 'opacity-60 transition-opacity' : ''
                     }`}
                     aria-busy={isListFetching}
                   >
                     <caption className="sr-only">Customer bookings and parking sessions</caption>
                     <thead>
-                      <tr className="bg-[var(--glass-bg-subtle)] border-b border-[var(--border)] text-[11px] font-semibold text-[var(--text-subtle)] uppercase tracking-wider sticky top-0 z-20">
+                      <tr className="sticky top-0 z-20">
                         {/* Col 1: Sticky Booking ID -> createdAt */}
                         <th
                           scope="col"
                           aria-sort={getHeaderAriaSort(['createdAt'])}
-                          className="py-1.5 pl-3.5 pr-2.5 sticky left-0 z-30 bg-[var(--surface-solid)] shadow-[1px_0_0_0_var(--border)] whitespace-nowrap"
+                          className="py-1.5 pl-3.5 pr-2.5 sticky left-0 z-30 bg-[var(--card-solid)] shadow-[1px_0_0_0_var(--hairline)] whitespace-nowrap"
                         >
                           <button
                             type="button"
                             onClick={() => handleHeaderSort('createdAt')}
-                            className="min-h-[44px] inline-flex items-center gap-1 uppercase tracking-wider font-semibold hover:text-[var(--text)] transition-colors cursor-pointer"
+                            className="min-h-[44px] inline-flex items-center gap-1 font-medium hover:text-[var(--text)] transition-colors cursor-pointer"
                           >
                             <span>Booking ID</span>
                             {renderSortIndicator('createdAt')}
@@ -1192,7 +1157,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             <button
                               type="button"
                               onClick={() => handleHeaderSort('vehicle')}
-                              className={`min-h-[44px] px-0.5 rounded inline-flex items-center gap-0.5 uppercase tracking-wider font-semibold hover:text-[var(--text)] transition-colors cursor-pointer ${
+                              className={`min-h-[44px] px-0.5 rounded inline-flex items-center gap-0.5 font-medium hover:text-[var(--text)] transition-colors cursor-pointer ${
                                 sortBy === 'vehicle' ? 'text-[var(--text)]' : ''
                               }`}
                             >
@@ -1203,7 +1168,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             <button
                               type="button"
                               onClick={() => handleHeaderSort('driver')}
-                              className={`min-h-[44px] px-0.5 rounded inline-flex items-center gap-0.5 uppercase tracking-wider font-semibold hover:text-[var(--text)] transition-colors cursor-pointer ${
+                              className={`min-h-[44px] px-0.5 rounded inline-flex items-center gap-0.5 font-medium hover:text-[var(--text)] transition-colors cursor-pointer ${
                                 sortBy === 'driver' ? 'text-[var(--text)]' : ''
                               }`}
                             >
@@ -1223,7 +1188,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             <button
                               type="button"
                               onClick={() => handleHeaderSort('space')}
-                              className={`min-h-[44px] px-0.5 rounded inline-flex items-center gap-0.5 uppercase tracking-wider font-semibold hover:text-[var(--text)] transition-colors cursor-pointer ${
+                              className={`min-h-[44px] px-0.5 rounded inline-flex items-center gap-0.5 font-medium hover:text-[var(--text)] transition-colors cursor-pointer ${
                                 sortBy === 'space' ? 'text-[var(--text)]' : ''
                               }`}
                             >
@@ -1234,7 +1199,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             <button
                               type="button"
                               onClick={() => handleHeaderSort('owner')}
-                              className={`min-h-[44px] px-0.5 rounded inline-flex items-center gap-0.5 uppercase tracking-wider font-semibold hover:text-[var(--text)] transition-colors cursor-pointer ${
+                              className={`min-h-[44px] px-0.5 rounded inline-flex items-center gap-0.5 font-medium hover:text-[var(--text)] transition-colors cursor-pointer ${
                                 sortBy === 'owner' ? 'text-[var(--text)]' : ''
                               }`}
                             >
@@ -1245,7 +1210,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             <button
                               type="button"
                               onClick={() => handleHeaderSort('slot')}
-                              className={`min-h-[44px] px-0.5 rounded inline-flex items-center gap-0.5 uppercase tracking-wider font-semibold hover:text-[var(--text)] transition-colors cursor-pointer ${
+                              className={`min-h-[44px] px-0.5 rounded inline-flex items-center gap-0.5 font-medium hover:text-[var(--text)] transition-colors cursor-pointer ${
                                 sortBy === 'slot' ? 'text-[var(--text)]' : ''
                               }`}
                             >
@@ -1264,7 +1229,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                           <button
                             type="button"
                             onClick={() => handleHeaderSort('startTime')}
-                            className="min-h-[44px] inline-flex items-center gap-1 uppercase tracking-wider font-semibold hover:text-[var(--text)] transition-colors cursor-pointer"
+                            className="min-h-[44px] inline-flex items-center gap-1 font-medium hover:text-[var(--text)] transition-colors cursor-pointer"
                           >
                             <span>Time Window</span>
                             {renderSortIndicator('startTime')}
@@ -1280,7 +1245,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                           <button
                             type="button"
                             onClick={() => handleHeaderSort('amount')}
-                            className="min-h-[44px] inline-flex items-center justify-end gap-1 uppercase tracking-wider font-semibold hover:text-[var(--text)] transition-colors cursor-pointer ml-auto"
+                            className="min-h-[44px] inline-flex items-center justify-end gap-1 font-medium hover:text-[var(--text)] transition-colors cursor-pointer ml-auto"
                           >
                             <span>Amount</span>
                             {renderSortIndicator('amount')}
@@ -1296,7 +1261,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                           <button
                             type="button"
                             onClick={() => handleHeaderSort('status')}
-                            className="min-h-[44px] inline-flex items-center gap-1 uppercase tracking-wider font-semibold hover:text-[var(--text)] transition-colors cursor-pointer"
+                            className="min-h-[44px] inline-flex items-center gap-1 font-medium hover:text-[var(--text)] transition-colors cursor-pointer"
                           >
                             <span>Status</span>
                             {renderSortIndicator('status')}
@@ -1336,21 +1301,19 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             <tr
                               key={b.id}
                               className={`transition-colors group ${
-                                b.status === 'active'
-                                  ? 'bg-[var(--status-success-bg)]/20 hover:bg-[var(--status-success-bg)]/35'
-                                  : 'hover:bg-[var(--glass-bg-subtle)]'
+                                b.status === 'active' ? 'pm-row-action' : ''
                               }`}
                             >
                               {/* Sticky First Column: Booking ID + IST CreatedAt */}
-                              <td className="py-3.5 pl-3.5 pr-2.5 sticky left-0 z-10 bg-[var(--surface-solid)] shadow-[1px_0_0_0_var(--border)] transition-colors whitespace-nowrap">
+                              <td className="py-3.5 pl-3.5 pr-2.5 pm-sticky-col whitespace-nowrap">
                                 <div className="font-mono font-bold text-[var(--text)]">
                                   {displayRef}
                                 </div>
-                                <div className="text-[11px] text-[var(--text-subtle)] mt-0.5 tabular-nums">
+                                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums">
                                   {formatUtcToIst(b.createdAt)}
                                 </div>
                                 {b.isCreatedByAdmin && (
-                                  <span className="mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium liquid-glass-subtle text-[var(--text-muted)] border">
+                                  <span className="mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--input)] text-[var(--text-muted)] border border-[var(--hairline)]">
                                     Admin booking
                                   </span>
                                 )}
@@ -1359,7 +1322,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                               {/* Vehicle & Driver */}
                               <td className="py-3.5 px-2.5">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-mono text-xs font-bold text-[var(--text)] liquid-glass-subtle px-2 py-0.5 rounded-lg border whitespace-nowrap">
+                                  <span className="font-mono text-xs font-bold text-[var(--text)] bg-[var(--input)] px-2 py-0.5 rounded-lg border border-[var(--hairline)] whitespace-nowrap">
                                     {b.vehicleNumber || '-'}
                                   </span>
                                   {getVehicleIcon(b.vehicleType)}
@@ -1367,10 +1330,13 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                                     {getVehicleLabel(b.vehicleType)}
                                   </span>
                                 </div>
-                                <div className="text-[11px] text-[var(--text-muted)] mt-1 truncate max-w-[165px]">
-                                  <span className="font-medium text-[var(--text)]">{b.driverName}</span>
-                                  {' · '}
-                                  <span className="font-mono">{b.driverMobile || '-'}</span>
+                                <div className="flex items-center gap-2 mt-1.5 min-w-0 max-w-[180px]">
+                                  <Avatar id={b.driverName || b.id} name={b.driverName} size="sm" />
+                                  <div className="text-[11px] text-[var(--text-muted)] truncate">
+                                    <span className="font-medium text-[var(--text)]">{b.driverName}</span>
+                                    {' · '}
+                                    <span className="font-mono">{b.driverMobile || '-'}</span>
+                                  </div>
                                 </div>
                               </td>
 
@@ -1399,7 +1365,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                                   {formatWallClockDate(b.bookingDate)} · {formatWallClockTime(b.startTime)} –{' '}
                                   {formatWallClockTime(b.endTime)}
                                 </div>
-                                <div className="text-[11px] text-[var(--text-subtle)] mt-0.5">
+                                <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
                                   Duration: {formatDurationMinutes(b.durationMinutes, b.startTime, b.endTime)}
                                 </div>
                               </td>
@@ -1424,7 +1390,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleStartReschedule(b)}
-                                      className="min-h-[44px] px-3 text-xs font-medium text-[var(--text)] rounded-lg border border-[var(--border)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+                                      className="pm-btn-secondary-pill"
                                       title="Reschedule time or duration"
                                     >
                                       Reschedule
@@ -1434,17 +1400,18 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleStartCancel(b)}
-                                      className="min-h-[44px] px-3 text-xs font-medium text-[var(--status-danger)] rounded-lg border border-[var(--status-danger-border)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer"
+                                      className="pm-btn-destructive-pill"
                                       title="Cancel reservation"
                                     >
-                                      Cancel
+                                      <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Cancel</span>
                                     </button>
                                   )}
                                   <button
                                     type="button"
                                     onClick={() => setSelectedBookingId(b.id)}
                                     aria-label={`View booking ${displayRef}`}
-                                    className="min-h-[44px] px-2.5 text-xs font-semibold text-[var(--text)] rounded-lg border border-[var(--border)] bg-[var(--surface-2)] hover:bg-[var(--surface)] transition-colors cursor-pointer inline-flex items-center gap-1"
+                                    className="pm-btn-secondary-pill"
                                   >
                                     <span>View</span>
                                     <ChevronRight className="w-3.5 h-3.5 text-[var(--text-subtle)]" aria-hidden="true" />
@@ -1464,12 +1431,12 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
 
           {/* Pagination */}
           {!isInitialSkeleton && totalCount > 0 && (
-            <div className="p-3.5 border rounded-2xl liquid-glass flex items-center justify-between gap-2 text-xs w-full min-w-0">
+            <div className="p-3.5 pm-card-solid flex items-center justify-between gap-2 text-xs w-full min-w-0">
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="min-h-[44px] px-4 rounded-full liquid-glass-subtle border text-[var(--text)] font-semibold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--surface)] transition-colors cursor-pointer inline-flex items-center justify-center touch-manipulation shrink-0"
+                className="pm-btn-secondary-pill touch-manipulation shrink-0"
                 aria-label="Go to previous page"
               >
                 Previous
@@ -1491,8 +1458,8 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                           onClick={() => setCurrentPage(pg)}
                           className={`min-h-[44px] min-w-[44px] rounded-full text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center justify-center tabular-nums touch-manipulation ${
                             pg === currentPage
-                              ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)] font-bold'
-                              : 'liquid-glass-subtle text-[var(--text)] hover:bg-[var(--surface)]'
+                              ? 'bg-[var(--ink)] text-[var(--on-ink)] border-[var(--ink)] font-bold'
+                              : 'bg-[var(--card-solid)] border-[var(--hairline)] text-[var(--text)] hover:border-[var(--border-strong)]'
                           }`}
                           aria-label={`Page ${pg}`}
                           aria-current={pg === currentPage ? 'page' : undefined}
@@ -1512,7 +1479,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage >= totalPages}
-                  className="min-h-[44px] px-4 rounded-full liquid-glass-subtle border text-[var(--text)] font-semibold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--surface)] transition-colors cursor-pointer inline-flex items-center justify-center touch-manipulation shrink-0"
+                  className="pm-btn-secondary-pill touch-manipulation shrink-0"
                   aria-label="Go to next page"
                 >
                   Next
@@ -1524,30 +1491,31 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
       )}
 
       {/* Mobile Draft Filter Sheet */}
-      {isMobileFilterSheetOpen && mobileDraft && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4 transition-opacity"
-          onClick={closeMobileSheet}
-          aria-hidden="true"
-        >
+      {isMobileFilterSheetOpen && mobileDraft && (() => {
+        const sheet = (
           <div
-            ref={sheetRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="bookings-filter-dialog-title"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[calc(100vw-1rem)] sm:w-[min(calc(100vw-2rem),520px)] sm:max-w-[520px] glass-popover border-t sm:border rounded-t-2xl sm:rounded-2xl max-h-[90dvh] sm:max-h-[85dvh] flex flex-col overflow-hidden focus:outline-none animate-in fade-in slide-in-from-bottom-4 duration-200"
+            className="fixed inset-0 z-50 pm-overlay flex items-end sm:items-center justify-center p-2 sm:p-4 transition-opacity"
+            onClick={closeMobileSheet}
+            aria-hidden="true"
           >
+            <div
+              ref={sheetRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="bookings-filter-dialog-title"
+              onClick={(e) => e.stopPropagation()}
+              className="pm-dialog w-full max-w-[calc(100vw-1rem)] sm:w-[min(calc(100vw-2rem),520px)] sm:max-w-[520px] rounded-t-3xl sm:rounded-3xl max-h-[90dvh] sm:max-h-[85dvh] flex flex-col overflow-hidden focus:outline-none"
+            >
             {/* Sticky Header */}
-            <div className="h-14 px-4 sm:px-5 border-b border-[var(--border)] flex items-center justify-between shrink-0 sticky top-0 z-10">
+            <div className="h-14 px-4 sm:px-5 border-b border-[var(--hairline)] flex items-center justify-between shrink-0 sticky top-0 z-10">
               <h2
                 id="bookings-filter-dialog-title"
                 className="text-sm font-bold text-[var(--text)] flex items-center gap-2"
               >
-                <SlidersHorizontal className="w-4 h-4 text-[var(--accent-text)]" aria-hidden="true" />
+                <SlidersHorizontal className="w-4 h-4 text-[var(--text-subtle)]" aria-hidden="true" />
                 <span>Filter Bookings</span>
                 {activeFilterChipsCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[var(--accent)] text-[var(--on-accent)]">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[var(--ink)] text-[var(--on-ink)]">
                     {activeFilterChipsCount}
                   </span>
                 )}
@@ -1555,7 +1523,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
               <button
                 type="button"
                 onClick={closeMobileSheet}
-                className="min-h-[44px] min-w-[44px] rounded-lg hover:bg-[var(--surface-2)] text-[var(--text-subtle)] hover:text-[var(--text)] flex items-center justify-center cursor-pointer"
+                className="pm-btn-ghost-pill !min-w-[44px] !px-0"
                 aria-label="Close filters sheet"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
@@ -1575,7 +1543,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                   id="mobile-booking-filter-city"
                   value={mobileDraft.city}
                   onChange={(e) => setMobileDraft({ ...mobileDraft, city: e.target.value })}
-                  className="w-full h-[44px] min-h-[44px] px-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs font-medium text-[var(--text)]"
+                  className="pm-select text-base sm:text-xs font-medium"
                 >
                   <option value="all">All Cities</option>
                   {cityOptions.map((c) => (
@@ -1602,7 +1570,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                       vehicleType: e.target.value as 'all' | AdminBookingVehicleType,
                     })
                   }
-                  className="w-full h-[44px] min-h-[44px] px-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs font-medium text-[var(--text)]"
+                  className="pm-select text-base sm:text-xs font-medium"
                 >
                   <option value="all">All Vehicles</option>
                   <option value="car">Car</option>
@@ -1624,7 +1592,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                       type="date"
                       value={mobileDraft.dateFrom}
                       onChange={(e) => setMobileDraft({ ...mobileDraft, dateFrom: e.target.value })}
-                      className="w-full h-[44px] min-h-[44px] px-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)]"
+                      className="pm-input text-base sm:text-xs"
                     />
                   </div>
                   <div>
@@ -1636,12 +1604,12 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                       type="date"
                       value={mobileDraft.dateTo}
                       onChange={(e) => setMobileDraft({ ...mobileDraft, dateTo: e.target.value })}
-                      className="w-full h-[44px] min-h-[44px] px-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-base sm:text-xs text-[var(--text)]"
+                      className="pm-input text-base sm:text-xs"
                     />
                   </div>
                 </div>
                 {draftDateError && (
-                  <p className="text-[11px] text-[var(--status-danger)] mt-1.5">
+                  <p className="pm-field-error mt-1.5">
                     &apos;From&apos; date must be on or before &apos;To&apos; date.
                   </p>
                 )}
@@ -1650,7 +1618,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
 
             {/* Sticky Footer */}
             <div
-              className="px-4 sm:px-5 pt-3 border-t border-[var(--border)] bg-[var(--surface)] shrink-0 flex items-center gap-3 sticky bottom-0"
+              className="px-4 sm:px-5 pt-3 border-t border-[var(--hairline)] bg-[var(--card-solid)] shrink-0 flex items-center gap-3 sticky bottom-0"
               style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
             >
               <button
@@ -1659,7 +1627,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                   resetAllFilters();
                   closeMobileSheet();
                 }}
-                className="flex-1 h-[44px] min-h-[44px] rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer flex items-center justify-center"
+                className="pm-btn-secondary-pill flex-1"
               >
                 Clear all
               </button>
@@ -1667,30 +1635,32 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                 type="button"
                 onClick={handleApplyMobileFilters}
                 disabled={draftDateError}
-                className="flex-1 h-[44px] min-h-[44px] rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center shadow-xs"
+                className="pm-btn-primary flex-1"
               >
                 Apply Filters
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+        return typeof document !== 'undefined' ? createPortal(sheet, document.body) : sheet;
+      })()}
 
       {/* Booking Detail Modal (GET /admin/bookings/{id}) */}
-      {selectedBookingId && (
-        <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
-          onClick={closeDetailModal}
-        >
+      {selectedBookingId && (() => {
+        const detailModal = (
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="booking-detail-title"
-            onClick={(e) => e.stopPropagation()}
-            className="glass-popover border rounded-t-2xl sm:rounded-2xl max-w-xl w-full max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:fade-in-50 duration-200"
+            className="fixed inset-0 z-50 pm-overlay flex items-center justify-center p-4 sm:p-6"
+            role="presentation"
           >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="booking-detail-title"
+              className="pm-dialog rounded-3xl max-w-xl w-full max-h-[min(90vh,calc(100dvh-2rem))] sm:max-h-[min(90vh,calc(100dvh-3rem))] flex flex-col overflow-hidden"
+            >
             {/* Modal Header */}
-            <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+            <div className="px-5 py-4 border-b border-[var(--hairline)] flex items-center justify-between shrink-0">
               <div className="min-w-0 pr-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 id="booking-detail-title" className="text-sm font-bold text-[var(--text)] truncate font-mono">
@@ -1707,7 +1677,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
               <button
                 type="button"
                 onClick={closeDetailModal}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--surface-2)] transition-colors cursor-pointer shrink-0"
+                className="pm-btn-ghost-pill !min-w-[44px] !px-0 shrink-0"
                 aria-label="Close booking details"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
@@ -1729,7 +1699,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                 <>
                   {/* Admin-created booking notice */}
                   {bookingDetail.isCreatedByAdmin && (
-                    <div className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] flex items-center justify-between gap-2">
+                    <div className="pm-inner p-3 text-xs text-[var(--text)] flex items-center justify-between gap-2">
                       <span className="font-medium">Booked by admin on behalf of the customer</span>
                       {bookingDetail.createdByAdminName && (
                         <span className="text-[11px] text-[var(--text-muted)] font-mono">
@@ -1740,10 +1710,13 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                   )}
 
                   {/* Customer & Vehicle */}
-                  <div className="p-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-2">
+                  <div className="pm-inner p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--text)]">Customer &amp; Vehicle</span>
-                      <span className="font-mono text-xs font-bold text-[var(--text)] bg-[var(--surface)] px-2 py-0.5 rounded border border-[var(--border-strong)] inline-flex items-center gap-1.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Avatar id={bookingDetail.driverName || bookingDetail.id} name={bookingDetail.driverName} size="sm" />
+                        <span className="font-semibold text-[var(--text)]">Customer &amp; Vehicle</span>
+                      </div>
+                      <span className="font-mono text-xs font-bold text-[var(--text)] bg-[var(--card-solid)] px-2 py-0.5 rounded border border-[var(--hairline)] inline-flex items-center gap-1.5">
                         {getVehicleIcon(bookingDetail.vehicleType)}
                         <span>{bookingDetail.vehicleNumber || '-'}</span>
                       </span>
@@ -1775,10 +1748,10 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                   </div>
 
                   {/* Parking Space & Host */}
-                  <div className="p-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-2">
+                  <div className="pm-inner p-3.5 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-[var(--text)]">Parking Space &amp; Host</span>
-                      <span className="font-mono font-bold text-[var(--text)] text-xs px-2 py-0.5 bg-[var(--surface)] border border-[var(--border)] rounded">
+                      <span className="font-mono font-bold text-[var(--text)] text-xs px-2 py-0.5 bg-[var(--card-solid)] border border-[var(--hairline)] rounded">
                         {bookingDetail.slotLabel ? `Slot ${bookingDetail.slotLabel}` : '-'}
                       </span>
                     </div>
@@ -1786,13 +1759,16 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                     <p className="text-[11px] text-[var(--text-muted)]">
                       {bookingDetail.spaceAddress || '-'} · {bookingDetail.city}
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[var(--text-muted)] pt-2 border-t border-[var(--border)]">
-                      <div>
-                        <span className="text-[var(--text-subtle)]">Host:</span>{' '}
-                        <span className="text-[var(--text)] font-medium">{bookingDetail.ownerName}</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[var(--text-muted)] pt-2 border-t border-[var(--hairline)]">
+                      <div className="flex items-center gap-2">
+                        <Avatar id={bookingDetail.ownerName || bookingDetail.id} name={bookingDetail.ownerName} size="sm" />
+                        <div>
+                          <span className="text-[var(--text-subtle)]">Host:</span>{' '}
+                          <span className="text-[var(--text)] font-medium">{bookingDetail.ownerName}</span>
+                        </div>
                       </div>
-                      <div>
-                        <span className="text-[var(--text-subtle)]">Host Mobile:</span>{' '}
+                      <div className="flex items-center">
+                        <span className="text-[var(--text-subtle)] mr-1">Host Mobile:</span>
                         <span className="font-mono text-[var(--text)]">
                           {bookingDetail.ownerMobile || '-'}
                         </span>
@@ -1808,7 +1784,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
 
                   {/* Scheduled Time Window (wall-clock) */}
                   <div className="grid grid-cols-3 gap-2.5 text-xs">
-                    <div className="p-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]">
+                    <div className="pm-inner p-3">
                       <span className="text-[10px] text-[var(--text-subtle)] uppercase tracking-wide block">
                         Date
                       </span>
@@ -1816,7 +1792,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                         {formatWallClockDate(bookingDetail.bookingDate)}
                       </p>
                     </div>
-                    <div className="p-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]">
+                    <div className="pm-inner p-3">
                       <span className="text-[10px] text-[var(--text-subtle)] uppercase tracking-wide block">
                         Window
                       </span>
@@ -1825,7 +1801,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                         {formatWallClockTime(bookingDetail.endTime)}
                       </p>
                     </div>
-                    <div className="p-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]">
+                    <div className="pm-inner p-3">
                       <span className="text-[10px] text-[var(--text-subtle)] uppercase tracking-wide block">
                         Duration
                       </span>
@@ -1841,8 +1817,8 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
 
                   {/* Cancellation details (only shown when cancelledAt is present) */}
                   {bookingDetail.status === 'cancelled' && bookingDetail.cancelledAt && (
-                    <div className="p-3.5 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] space-y-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold text-[var(--status-danger)]">
+                    <div className="pm-alert-bad flex-col items-stretch space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold">
                         <span>Cancelled on {formatUtcToIst(bookingDetail.cancelledAt)}</span>
                         <span>
                           {(bookingDetail.isCancelledByAdmin ?? Boolean(bookingDetail.cancelledByAdminName))
@@ -1851,7 +1827,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                         </span>
                       </div>
                       {bookingDetail.cancellationReason && (
-                        <p className="text-xs text-[var(--status-danger)]">
+                        <p className="text-xs">
                           {bookingDetail.cancellationReason}
                         </p>
                       )}
@@ -1859,8 +1835,8 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                   )}
 
                   {/* Booking Total & Payments Breakdown */}
-                  <div className="p-3.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] space-y-3 text-xs">
-                    <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+                  <div className="pm-inner p-3.5 space-y-3 text-xs">
+                    <div className="flex items-center justify-between pb-2 border-b border-[var(--hairline)]">
                       <span className="font-semibold text-[var(--text)]">Booking Total</span>
                       <span className="tabular-nums font-mono text-sm font-bold text-[var(--text)]">
                         {formatINR(bookingDetail.totalAmount)}
@@ -1870,92 +1846,105 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                     <div className="space-y-2.5">
                       <span className="font-semibold text-[var(--text)] block">Payments</span>
                       {bookingDetail.payments && bookingDetail.payments.length > 0 ? (
-                        bookingDetail.payments.map((pay) => (
-                          <div
-                            key={pay.id}
-                            className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-1.5"
-                          >
-                            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border)]">
-                              <div className="min-w-0">
-                                <span className="font-mono font-semibold text-[var(--text)] capitalize">
-                                  {pay.type}
-                                </span>
-                                <span className="text-[11px] text-[var(--text-subtle)] ml-2 font-mono">
-                                  {pay.id}
-                                </span>
+                        bookingDetail.payments.map((pay) => {
+                          const pStatus = String(pay.status || '').toLowerCase();
+                          const payTone =
+                            pStatus.includes('paid') || pStatus.includes('captured') || pStatus.includes('verified') || pStatus.includes('success') || pStatus.includes('completed')
+                              ? 'ok'
+                              : pStatus.includes('fail') || pStatus.includes('refund') || pStatus.includes('cancel')
+                              ? 'bad'
+                              : pStatus.includes('pending') || pStatus.includes('hold')
+                              ? 'warn'
+                              : 'neutral';
+                          return (
+                            <div
+                              key={pay.id}
+                              className="p-3 rounded-[14px] bg-[var(--card-solid)] border border-[var(--hairline)] space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--hairline)]">
+                                <div className="min-w-0">
+                                  <span className="font-mono font-semibold text-[var(--text)] capitalize">
+                                    {pay.type}
+                                  </span>
+                                  <span className="text-[11px] text-[var(--text-subtle)] ml-2 font-mono">
+                                    {pay.id}
+                                  </span>
+                                </div>
+                                <StatusIndicator
+                                  label={pay.status}
+                                  tone={payTone}
+                                  className="uppercase text-[11px]"
+                                />
                               </div>
-                              <span className="px-2 py-0.5 rounded text-[11px] font-semibold uppercase bg-[var(--surface)] border border-[var(--border)] text-[var(--text)]">
-                                {pay.status}
-                              </span>
-                            </div>
 
-                            <div className="space-y-1 text-[11px]">
-                              {pay.basePrice !== null && (
-                                <div className="flex justify-between text-[var(--text-muted)]">
-                                  <span>Base tariff</span>
-                                  <span className="tabular-nums font-mono text-[var(--text)]">
-                                    {formatINR(pay.basePrice)}
-                                  </span>
-                                </div>
-                              )}
-                              {pay.hostCommission !== null && (
-                                <div className="flex justify-between text-[var(--text-muted)]">
-                                  <span>Host commission</span>
-                                  <span className="tabular-nums font-mono text-[var(--text)]">
-                                    {formatINR(pay.hostCommission)}
-                                  </span>
-                                </div>
-                              )}
-                              {pay.platformFee !== null && (
-                                <div className="flex justify-between text-[var(--text-muted)]">
-                                  <span>Platform fee</span>
-                                  <span className="tabular-nums font-mono text-[var(--text)]">
-                                    {formatINR(pay.platformFee)}
-                                  </span>
-                                </div>
-                              )}
-                              {pay.gst !== null && (
-                                <div className="flex justify-between text-[var(--text-muted)]">
-                                  <span>GST</span>
-                                  <span className="tabular-nums font-mono text-[var(--text)]">
-                                    {formatINR(pay.gst)}
-                                  </span>
-                                </div>
-                              )}
-                              {pay.hostPayout !== null && (
-                                <div className="flex justify-between text-[var(--text-muted)]">
-                                  <span>Host payout</span>
-                                  <span className="tabular-nums font-mono font-semibold text-[var(--text)]">
-                                    {formatINR(pay.hostPayout)}
-                                  </span>
-                                </div>
-                              )}
-                              {pay.totalPayable !== null && (
-                                <div className="flex justify-between font-semibold text-[var(--text)] pt-1 border-t border-[var(--border)]">
-                                  <span>Total payable</span>
-                                  <span className="tabular-nums font-mono">
-                                    {formatINR(pay.totalPayable)}
-                                  </span>
-                                </div>
-                              )}
-                              {pay.refundAmount !== null && (
-                                <div className="flex justify-between font-semibold text-[var(--status-danger)] pt-1 border-t border-[var(--border)]">
-                                  <span>Refund amount</span>
-                                  <span className="tabular-nums font-mono">
-                                    {formatINR(pay.refundAmount)}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
+                              <div className="space-y-1 text-[11px]">
+                                {pay.basePrice !== null && (
+                                  <div className="flex justify-between text-[var(--text-muted)]">
+                                    <span>Base tariff</span>
+                                    <span className="tabular-nums font-mono text-[var(--text)]">
+                                      {formatINR(pay.basePrice)}
+                                    </span>
+                                  </div>
+                                )}
+                                {pay.hostCommission !== null && (
+                                  <div className="flex justify-between text-[var(--text-muted)]">
+                                    <span>Host commission</span>
+                                    <span className="tabular-nums font-mono text-[var(--text)]">
+                                      {formatINR(pay.hostCommission)}
+                                    </span>
+                                  </div>
+                                )}
+                                {pay.platformFee !== null && (
+                                  <div className="flex justify-between text-[var(--text-muted)]">
+                                    <span>Platform fee</span>
+                                    <span className="tabular-nums font-mono text-[var(--text)]">
+                                      {formatINR(pay.platformFee)}
+                                    </span>
+                                  </div>
+                                )}
+                                {pay.gst !== null && (
+                                  <div className="flex justify-between text-[var(--text-muted)]">
+                                    <span>GST</span>
+                                    <span className="tabular-nums font-mono text-[var(--text)]">
+                                      {formatINR(pay.gst)}
+                                    </span>
+                                  </div>
+                                )}
+                                {pay.hostPayout !== null && (
+                                  <div className="flex justify-between text-[var(--text-muted)]">
+                                    <span>Host payout</span>
+                                    <span className="tabular-nums font-mono font-semibold text-[var(--text)]">
+                                      {formatINR(pay.hostPayout)}
+                                    </span>
+                                  </div>
+                                )}
+                                {pay.totalPayable !== null && (
+                                  <div className="flex justify-between font-semibold text-[var(--text)] pt-1 border-t border-[var(--hairline)]">
+                                    <span>Total payable</span>
+                                    <span className="tabular-nums font-mono">
+                                      {formatINR(pay.totalPayable)}
+                                    </span>
+                                  </div>
+                                )}
+                                {pay.refundAmount !== null && (
+                                  <div className="flex justify-between font-semibold text-[var(--bad)] pt-1 border-t border-[var(--hairline)]">
+                                    <span>Refund amount</span>
+                                    <span className="tabular-nums font-mono">
+                                      {formatINR(pay.refundAmount)}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
 
-                            <div className="text-[10px] text-[var(--text-subtle)] font-mono pt-1 flex flex-wrap justify-between gap-2">
-                              <span>Created: {formatUtcToIst(pay.createdAt)}</span>
-                              {pay.verifiedAt && (
-                                <span>Verified: {formatUtcToIst(pay.verifiedAt)}</span>
-                              )}
+                              <div className="text-[10px] text-[var(--text-subtle)] font-mono pt-1 flex flex-wrap justify-between gap-2">
+                                <span>Created: {formatUtcToIst(pay.createdAt)}</span>
+                                {pay.verifiedAt && (
+                                  <span>Verified: {formatUtcToIst(pay.verifiedAt)}</span>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        ))
+                          );
+                        })
                       ) : (
                         <p className="text-[11px] text-[var(--text-muted)]">
                           No payment records found for this booking.
@@ -1968,7 +1957,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 border-t border-[var(--border)] bg-[var(--surface)] flex items-center justify-between shrink-0 gap-2">
+            <div className="p-4 border-t border-[var(--hairline)] bg-[var(--card-solid)] flex items-center justify-between shrink-0 gap-2">
               <div>
                 {bookingDetail &&
                   (bookingDetail.status === 'upcoming' || bookingDetail.status === 'active') && (
@@ -1982,7 +1971,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             closeDetailModal();
                             if (target) setRescheduleTarget(target);
                           }}
-                          className="min-h-[44px] px-3 text-xs font-medium text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer"
+                          className="pm-btn-secondary-pill"
                         >
                           Reschedule
                         </button>
@@ -1997,9 +1986,10 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             }
                             handleStartCancel(target);
                           }}
-                          className="min-h-[44px] px-3 text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg transition-colors cursor-pointer"
+                          className="pm-btn-destructive-pill"
                         >
-                          Cancel booking
+                          <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Cancel booking</span>
                         </button>
                       )}
                     </div>
@@ -2008,14 +1998,16 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
               <button
                 type="button"
                 onClick={closeDetailModal}
-                className="min-h-[44px] px-5 bg-[var(--surface-2)] hover:bg-[var(--border)] text-[var(--text)] border border-[var(--border)] rounded-lg text-xs font-semibold transition-colors cursor-pointer ml-auto"
+                className="pm-btn-secondary-pill ml-auto"
               >
                 Close
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+        return typeof document !== 'undefined' ? createPortal(detailModal, document.body) : detailModal;
+      })()}
 
       {/* Real-Mode Cancellation Dialog */}
       {realMode && (
@@ -2045,76 +2037,96 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
             }}
           />
 
-          {showCancelPrompt && cancelTarget && (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-              role="presentation"
-            >
+          {showCancelPrompt && cancelTarget && (() => {
+            const closeMockCancel = () => {
+              setShowCancelPrompt(false);
+              setCancelTarget(null);
+            };
+            const mockCancelModal = (
               <div
-                role="dialog"
-                aria-modal="true"
-                className="w-full max-w-md bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-xl shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150"
+                className="fixed inset-0 z-[60] pm-overlay flex items-center justify-center p-4 sm:p-6"
+                role="presentation"
               >
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] flex items-center justify-center shrink-0">
-                    <Ban className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-semibold text-[var(--text)]">Cancel Reservation</h3>
-                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                      Booking #{cancelTarget.id} • {cancelTarget.vehicleNumber} ({cancelTarget.customerName})
-                    </p>
-                  </div>
-                </div>
-
-                {cancelTarget.status === 'active' && (
-                  <div className="p-3 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] rounded-lg text-xs text-[var(--status-warning)] flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span className="font-semibold">Notice: This vehicle is currently parked on-site.</span>
-                  </div>
-                )}
-
-                <form onSubmit={handlePromptSubmit} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label htmlFor="cancel-reason" className="block text-xs font-medium text-[var(--text-muted)]">
-                      Reason for Cancellation <span className="text-[var(--status-danger)]">*</span> (min 10 characters)
-                    </label>
-                    <textarea
-                      id="cancel-reason"
-                      rows={3}
-                      required
-                      value={cancelReason}
-                      onChange={(e) => setCancelReason(e.target.value)}
-                      placeholder="e.g. Driver emergency / Facility waterlogging in Bay B1"
-                      className="w-full p-2.5 text-xs bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--focus-ring)] rounded-lg focus:outline-none transition-colors"
-                    />
-                    {cancelReasonError && (
-                      <p className="text-[11px] text-[var(--status-danger)]">{cancelReasonError}</p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-end gap-3 pt-2 border-t border-[var(--border)]">
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="mock-cancel-booking-title"
+                  className="pm-dialog w-full max-w-md max-h-[min(90vh,calc(100dvh-2rem))] sm:max-h-[min(90vh,calc(100dvh-3rem))] rounded-3xl flex flex-col overflow-hidden"
+                >
+                  <div className="px-5 py-4 border-b border-[var(--hairline)] flex items-start justify-between gap-3 shrink-0">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-[14px] bg-[var(--bad-bg)] text-[var(--bad)] flex items-center justify-center shrink-0">
+                        <Ban className="w-5 h-5" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 id="mock-cancel-booking-title" className="text-base font-semibold text-[var(--text)]">
+                          Cancel Reservation
+                        </h3>
+                        <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
+                          Booking #{cancelTarget.id} • {cancelTarget.vehicleNumber} ({cancelTarget.customerName})
+                        </p>
+                      </div>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setShowCancelPrompt(false);
-                        setCancelTarget(null);
-                      }}
-                      className="min-h-[44px] px-4 py-2 text-xs font-medium bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer"
+                      onClick={closeMockCancel}
+                      aria-label="Close cancel dialog"
+                      className="pm-btn-ghost-pill !p-0 !w-[44px] !min-h-[44px] -mr-2 -mt-1 shrink-0"
                     >
-                      Go Back
-                    </button>
-                    <button
-                      type="submit"
-                      className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[var(--status-danger)] text-white rounded-lg shadow-xs transition-colors cursor-pointer"
-                    >
-                      Continue to Confirm
+                      <X className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
-                </form>
+
+                  <form onSubmit={handlePromptSubmit} className="flex flex-col flex-1 min-h-0">
+                    <div className="p-5 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                      {cancelTarget.status === 'active' && (
+                        <div className="pm-alert-warn">
+                          <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span className="font-semibold">Notice: This vehicle is currently parked on-site.</span>
+                        </div>
+                      )}
+
+                      <div className="space-y-1.5">
+                        <label htmlFor="cancel-reason" className="block text-xs font-medium text-[var(--text-muted)]">
+                          Reason for Cancellation <span className="text-[var(--bad)]">*</span> (min 10 characters)
+                        </label>
+                        <textarea
+                          id="cancel-reason"
+                          rows={3}
+                          required
+                          value={cancelReason}
+                          onChange={(e) => setCancelReason(e.target.value)}
+                          placeholder="e.g. Driver emergency / Facility waterlogging in Bay B1"
+                          className={`pm-textarea ${cancelReasonError ? 'pm-input--error' : ''}`}
+                        />
+                        {cancelReasonError && (
+                          <p className="pm-field-error">{cancelReasonError}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="px-5 py-4 flex items-center justify-end gap-3 border-t border-[var(--hairline)] bg-[var(--card-solid)] shrink-0">
+                      <button
+                        type="button"
+                        onClick={closeMockCancel}
+                        className="pm-btn-ghost-pill"
+                      >
+                        Go Back
+                      </button>
+                      <button
+                        type="submit"
+                        className="pm-btn-destructive"
+                      >
+                        <Ban className="w-4 h-4" aria-hidden="true" />
+                        <span>Continue to Confirm</span>
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
-            </div>
-          )}
+            );
+            return typeof document !== 'undefined' ? createPortal(mockCancelModal, document.body) : mockCancelModal;
+          })()}
 
           <ConfirmDialog
             isOpen={showCancelConfirmDialog}

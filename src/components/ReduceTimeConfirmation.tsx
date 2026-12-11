@@ -28,7 +28,7 @@ export const ReduceTimeConfirmation: React.FC<ReduceTimeConfirmationProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+      className="fixed inset-0 z-60 flex items-center justify-center p-4 pm-overlay"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -37,22 +37,22 @@ export const ReduceTimeConfirmation: React.FC<ReduceTimeConfirmationProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-xl shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150"
+        className="w-full max-w-md pm-dialog text-[var(--text)] p-6 space-y-4 animate-in zoom-in-95 duration-150"
       >
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-full bg-[var(--warn-bg)] text-[var(--warn)] border border-[color-mix(in_srgb,var(--warn)_24%,transparent)] flex items-center justify-center shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-[var(--text)]">Reduce Booking Duration?</h3>
+            <h3 className="type-section-title text-[var(--text)]">Reduce Booking Duration?</h3>
             <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
               You are reducing this reservation by <span className="font-semibold text-[var(--text)]">{reductionText}</span>.
             </p>
           </div>
         </div>
 
-        <div className="p-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-xs space-y-1.5">
-          <p className="font-semibold text-rose-500">No refund will be issued for reduced time.</p>
+        <div className="p-3.5 pm-inner text-xs space-y-1.5">
+          <p className="font-semibold text-[var(--bad)]">No refund will be issued for reduced time.</p>
           <p className="text-[var(--text-muted)]">
             Per ParkMitra policy, time released earlier than originally scheduled is non-refundable. The spot will be freed for other drivers.
           </p>
@@ -62,7 +62,7 @@ export const ReduceTimeConfirmation: React.FC<ReduceTimeConfirmationProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer"
+            className="pm-btn-secondary-pill"
           >
             Go Back
           </button>
@@ -72,7 +72,7 @@ export const ReduceTimeConfirmation: React.FC<ReduceTimeConfirmationProps> = ({
               onConfirm();
               onClose();
             }}
-            className="px-4 py-2 text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] rounded-lg shadow-xs transition-colors cursor-pointer"
+            className="pm-btn-primary"
           >
             Accept & Continue
           </button>

@@ -222,10 +222,14 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [palette, setPaletteState] = useState<PaletteType>(() => {
     try {
       const saved = localStorage.getItem('parkmitra_palette');
-      if (saved === 'mono' || saved === 'teal' || saved === 'amber') return saved;
-      return 'mono';
+      if (saved === 'teal' || saved === 'amber') {
+        localStorage.setItem('parkmitra_palette', 'sage');
+        return 'sage';
+      }
+      if (saved === 'sage' || saved === 'ocean' || saved === 'mono') return saved;
+      return 'sage';
     } catch {
-      return 'mono';
+      return 'sage';
     }
   });
 
@@ -235,6 +239,17 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (theme === 'light') return false;
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
+
+  const syncMetaThemeColor = useCallback(() => {
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (!metaTheme) return;
+    const bgFrom = getComputedStyle(document.documentElement)
+      .getPropertyValue('--bg-from')
+      .trim();
+    if (bgFrom) {
+      metaTheme.setAttribute('content', bgFrom);
+    }
+  }, []);
 
   const applyTheme = useCallback((targetTheme: ThemeMode) => {
     const isDark =
@@ -251,11 +266,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       document.documentElement.style.colorScheme = 'light';
     }
 
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute('content', isDark ? '#0B0D0E' : '#F3F3F0');
-    }
-  }, []);
+    syncMetaThemeColor();
+  }, [syncMetaThemeColor]);
 
   const setTheme = (newTheme: ThemeMode) => {
     setThemeState(newTheme);
@@ -267,6 +279,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setPaletteState(newPalette);
     localStorage.setItem('parkmitra_palette', newPalette);
     document.documentElement.setAttribute('data-palette', newPalette);
+    syncMetaThemeColor();
   };
 
   useEffect(() => {
@@ -284,7 +297,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Initial palette setup
   useEffect(() => {
     document.documentElement.setAttribute('data-palette', palette);
-  }, [palette]);
+    syncMetaThemeColor();
+  }, [palette, syncMetaThemeColor]);
 
   // Persistent Collections State
   const [spots, setSpots] = useState<ParkingSpot[]>(() => {

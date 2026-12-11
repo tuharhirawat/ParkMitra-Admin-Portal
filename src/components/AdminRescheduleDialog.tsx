@@ -166,7 +166,7 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 pm-overlay"
         role="presentation"
         onClick={(e) => {
           if (e.target === e.currentTarget && !isSubmitting) onClose();
@@ -175,12 +175,12 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          className="w-full max-w-lg bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-xl shadow-2xl p-6 space-y-5 animate-in zoom-in-95 duration-150 overflow-hidden"
+          className="w-full max-w-lg pm-dialog text-[var(--text)] p-6 space-y-5 animate-in zoom-in-95 duration-150 overflow-hidden"
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--hairline)]">
             <div>
-              <h2 className="text-base font-semibold text-[var(--text)]">
+              <h2 className="type-section-title text-[var(--text)]">
                 Reschedule Booking #{booking.id}
               </h2>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -191,25 +191,26 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+              aria-label="Close reschedule dialog"
+              className="pm-btn-ghost-pill !p-0 !w-9 !min-h-9"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Booking Context Pill */}
-          <div className="p-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg text-xs flex items-center justify-between">
+          <div className="p-3.5 pm-inner text-xs flex items-center justify-between">
             <div>
               <span className="font-semibold text-[var(--text)]">{booking.customerName}</span>
               <span className="text-[var(--text-muted)]"> • {booking.vehicleNumber} ({booking.vehicleModel})</span>
             </div>
-            <span className="font-mono font-semibold px-2 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)]">
+            <span className="font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[var(--card-solid)] border border-[var(--hairline)]">
               Slot {booking.slotNumber}
             </span>
           </div>
 
           {error && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-xs text-rose-500 flex items-start gap-2">
+            <div className="p-3 pm-alert-bad text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -231,8 +232,8 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
                     setDate(e.target.value);
                     setHasConfirmedReduction(false);
                   }}
-                  className={`w-full px-3 py-2 text-sm bg-[var(--bg)] border border-[var(--border)] rounded-lg transition-colors ${
-                    isActiveBooking ? 'opacity-60 cursor-not-allowed bg-[var(--surface-2)]' : 'focus:border-[var(--focus-ring)]'
+                  className={`pm-input ${
+                    isActiveBooking ? 'opacity-60 cursor-not-allowed' : ''
                   }`}
                 />
               </div>
@@ -261,8 +262,8 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
                       setStartTime(e.target.value);
                       setHasConfirmedReduction(false);
                     }}
-                    className={`w-full px-3 py-2 text-sm bg-[var(--bg)] border border-[var(--border)] rounded-lg transition-colors ${
-                      isActiveBooking ? 'opacity-60 cursor-not-allowed bg-[var(--surface-2)]' : 'focus:border-[var(--focus-ring)]'
+                    className={`pm-input ${
+                      isActiveBooking ? 'opacity-60 cursor-not-allowed' : ''
                     }`}
                   />
                 </div>
@@ -283,18 +284,18 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
                     type="button"
                     onClick={() => handleDurationStep('decrease')}
                     disabled={durationMinutes <= 30 || isSubmitting}
-                    className="w-10 h-9 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] text-sm font-bold flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                    className="w-10 h-9 rounded-full bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--hairline)] text-sm font-bold flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
                   >
                     -
                   </button>
-                  <div className="flex-1 py-1.5 px-3 bg-[var(--bg)] border border-[var(--border)] rounded-lg text-center font-mono text-sm font-semibold">
+                  <div className="flex-1 py-1.5 px-3 bg-[var(--input)] border border-[var(--hairline)] rounded-[14px] text-center font-mono text-sm font-semibold">
                     {durationDisplay}
                   </div>
                   <button
                     type="button"
                     onClick={() => handleDurationStep('increase')}
                     disabled={durationMinutes >= 1440 || isSubmitting}
-                    className="w-10 h-9 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] text-sm font-bold flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                    className="w-10 h-9 rounded-full bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--hairline)] text-sm font-bold flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
                   >
                     +
                   </button>
@@ -313,10 +314,10 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="e.g. Administrative reschedule requested by customer"
-                className="w-full px-3 py-2 text-xs bg-[var(--bg)] border border-[var(--border)] rounded-lg focus:border-[var(--focus-ring)]"
+                className={`pm-input ${reason.trim().length < 10 ? 'pm-input--error' : ''}`}
               />
               {reason.trim().length < 10 && (
-                <p className="text-[11px] text-rose-500">Reason must be at least 10 characters.</p>
+                <p className="pm-field-error">Reason must be at least 10 characters.</p>
               )}
             </div>
 
@@ -333,12 +334,12 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
           </div>
 
           {/* Action buttons */}
-          <div className="pt-3 border-t border-[var(--border)] flex items-center justify-end gap-3">
+          <div className="pt-3 border-t border-[var(--hairline)] flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-medium bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer"
+              className="pm-btn-secondary-pill"
             >
               Cancel
             </button>
@@ -346,7 +347,7 @@ const AdminRescheduleDialogInner: React.FC<AdminRescheduleDialogInnerProps> = ({
               type="button"
               onClick={handleConfirmClick}
               disabled={isConfirmDisabled}
-              className="px-4 py-2 text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] rounded-lg shadow-xs transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="pm-btn-primary"
             >
               {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Confirm Reschedule

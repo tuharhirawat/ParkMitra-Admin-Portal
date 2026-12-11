@@ -27,7 +27,7 @@ export const DemoPaymentModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-60 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in-50 duration-150"
+      className="fixed inset-0 z-60 pm-overlay flex items-center justify-center p-4 animate-in fade-in-50 duration-150"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSaving) {
@@ -39,20 +39,20 @@ export const DemoPaymentModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="demo-payment-title"
-        className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col animate-in zoom-in-95 duration-150"
+        className="pm-dialog max-w-md w-full overflow-hidden flex flex-col animate-in zoom-in-95 duration-150"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between shrink-0 bg-[var(--surface)]">
+        <div className="px-5 py-4 border-b border-[var(--hairline)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[var(--accent-subtle)] border border-[var(--border)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[var(--tint-1)] border border-[var(--hairline)] text-[var(--on-tint-1)] flex items-center justify-center shrink-0">
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 id="demo-payment-title" className="text-sm font-bold text-[var(--text)]">
+                <h3 id="demo-payment-title" className="type-section-title text-[var(--text)]">
                   Payment Verification
                 </h3>
-                <span className="text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
+                <span className="text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--hairline)]">
                   Demo
                 </span>
               </div>
@@ -65,7 +65,7 @@ export const DemoPaymentModal: React.FC = () => {
             type="button"
             onClick={handleCancel}
             disabled={isSaving}
-            className="w-8 h-8 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--surface-2)] transition-colors cursor-pointer disabled:opacity-40"
+            className="pm-btn-ghost-pill !p-0 !w-9 !min-h-9"
             aria-label="Cancel payment"
           >
             <X className="w-4 h-4" />
@@ -75,7 +75,7 @@ export const DemoPaymentModal: React.FC = () => {
         {/* Content */}
         <div className="p-5 space-y-4 overflow-y-auto text-xs">
           {/* Reservation Summary Card */}
-          <div className="p-3.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-2.5">
+          <div className="p-3.5 pm-inner space-y-2.5">
             <span className="text-[10px] uppercase font-bold text-[var(--text-subtle)] tracking-wider block">
               Reservation Summary
             </span>
@@ -133,7 +133,7 @@ export const DemoPaymentModal: React.FC = () => {
           </div>
 
           {/* Amount Breakdown Card */}
-          <div className="p-3.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-2.5">
+          <div className="p-3.5 pm-inner space-y-2.5">
             <span className="text-[10px] uppercase font-bold text-[var(--text-subtle)] tracking-wider block">
               Fee Breakdown
             </span>
@@ -157,7 +157,7 @@ export const DemoPaymentModal: React.FC = () => {
                   {formatINR(draft.taxAmount)}
                 </span>
               </div>
-              <div className="pt-2 border-t border-[var(--border)] flex justify-between items-center">
+              <div className="pt-2 border-t border-[var(--hairline)] flex justify-between items-center">
                 <span className="font-bold text-xs text-[var(--text)]">Total Payable</span>
                 <span className="text-base font-bold font-mono text-[var(--text)] tabular-nums">
                   {formatINR(draft.totalAmount)}
@@ -167,8 +167,8 @@ export const DemoPaymentModal: React.FC = () => {
           </div>
 
           {/* Gateway Simulation Notice */}
-          <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[11px] text-[var(--text-subtle)] flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[var(--status-info)] shrink-0" />
+          <div className="p-3 pm-inner text-[11px] text-[var(--text-subtle)] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[var(--info)] shrink-0" />
             <span>
               Demo settlement: Clicking "Mark as fully paid" records payment status as paid via demo channel.
             </span>
@@ -176,12 +176,12 @@ export const DemoPaymentModal: React.FC = () => {
         </div>
 
         {/* Footer Actions */}
-        <div className="px-5 py-3.5 border-t border-[var(--border)] flex items-center justify-end gap-2.5 bg-[var(--surface)] shrink-0">
+        <div className="px-5 py-3.5 border-t border-[var(--hairline)] flex items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={handleCancel}
             disabled={isSaving}
-            className="min-h-[40px] px-4 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="pm-btn-ghost-pill"
           >
             Cancel payment
           </button>
@@ -189,7 +189,7 @@ export const DemoPaymentModal: React.FC = () => {
             type="button"
             onClick={handleConfirm}
             disabled={isSaving}
-            className="min-h-[40px] px-5 text-xs font-semibold text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-colors cursor-pointer touch-manipulation shadow-xs flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="pm-btn-primary touch-manipulation"
           >
             {isSaving ? (
               <>

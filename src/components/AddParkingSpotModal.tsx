@@ -495,7 +495,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 pm-overlay transition-opacity"
         role="presentation"
         onClick={(e) => {
           if (e.target === e.currentTarget && !isSubmitting) {
@@ -507,12 +507,12 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-spot-title"
-          className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-3xl bg-[var(--surface)] border-0 sm:border border-[var(--border)] rounded-none sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[var(--text)] transition-all animate-in fade-in zoom-in-95 duration-150"
+          className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-3xl pm-dialog border-0 sm:border max-sm:rounded-none flex flex-col overflow-hidden text-[var(--text)] transition-all animate-in fade-in zoom-in-95 duration-150"
         >
           {/* Sticky Header */}
-          <header className="sticky top-0 z-20 px-5 sm:px-6 py-4 bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-between shrink-0">
+          <header className="sticky top-0 z-20 px-5 sm:px-6 py-4 border-b border-[var(--hairline)] flex items-center justify-between shrink-0">
             <div>
-              <h2 id="add-spot-title" className="text-base sm:text-lg font-bold text-[var(--text)]">
+              <h2 id="add-spot-title" className="type-section-title text-[var(--text)]">
                 Add Parking Space
               </h2>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -523,7 +523,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
               type="button"
               onClick={handleAttemptClose}
               disabled={isSubmitting}
-              className="w-9 h-9 rounded-lg hover:bg-[var(--surface-2)] text-[var(--text-subtle)] hover:text-[var(--text)] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+              className="pm-btn-ghost-pill !p-0 !w-9 !min-h-9"
               aria-label="Close dialog"
             >
               <X className="w-5 h-5" />
@@ -537,7 +537,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
             className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-7 text-xs"
           >
             {submitError && (
-              <div className="p-3 rounded-lg bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] text-xs flex items-start gap-2">
+              <div className="p-3 pm-alert-bad text-xs flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span className="flex-1">{submitError}</span>
               </div>
@@ -566,7 +566,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                       value={userQuery}
                       onChange={(e) => setUserQuery(e.target.value)}
                       placeholder="Type at least 3 characters to search host by name, mobile, email, or ID..."
-                      className="w-full h-11 pl-10 pr-10 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)]"
+                      className="pm-input !pl-10 !pr-10"
                     />
                     {isSearchingUsers && (
                       <Loader2 className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] animate-spin" />
@@ -581,7 +581,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
 
                   {/* Combobox Dropdown Results */}
                   {isUserSearchOpen && userQuery.trim().length >= 3 && (
-                    <div className="absolute left-0 right-0 top-full mt-1 z-30 max-h-56 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-xl divide-y divide-[var(--border)]">
+                    <div className="absolute left-0 right-0 top-full mt-1 z-30 max-h-56 overflow-y-auto pm-popover divide-y divide-[var(--hairline)]">
                       {userResults.length === 0 ? (
                         <div className="p-3 text-center text-[var(--text-muted)]">
                           No registered users found matching "{userQuery}"
@@ -607,7 +607,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                                     {u.name}
                                   </span>
                                   {isBlocked && (
-                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-500 font-semibold border border-rose-500/20">
+                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--bad-bg)] text-[var(--bad)] font-semibold border border-[color-mix(in_srgb,var(--bad)_24%,transparent)]">
                                       Blocked
                                     </span>
                                   )}
@@ -630,16 +630,16 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                   )}
 
                   {errors.hostUserId && (
-                    <p className="text-[11px] text-[var(--status-danger)] mt-1 font-medium">
+                    <p className="pm-field-error font-medium">
                       {errors.hostUserId.message}
                     </p>
                   )}
                 </div>
               ) : (
                 /* Selected Host Read-Only Summary Card */
-                <div className="p-3.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-3.5 pm-inner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[var(--accent-subtle)] border border-[var(--border)] text-[var(--accent)] font-bold flex items-center justify-center text-sm shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-[var(--tint-1)] border border-[var(--hairline)] text-[var(--on-tint-1)] font-bold flex items-center justify-center text-sm shrink-0">
                       {selectedUser.name.charAt(0)}
                     </div>
                     <div>
@@ -648,11 +648,11 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                           {selectedUser.name}
                         </span>
                         {selectedUser.role === 'host' || selectedUser.role === 'both' ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--ok-bg)] text-[var(--ok)] border border-[color-mix(in_srgb,var(--ok)_24%,transparent)]">
                             Already a host
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent)] border border-[var(--border)]">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--tint-2)] text-[var(--on-tint)] border border-[var(--hairline)]">
                             Will become a host
                           </span>
                         )}
@@ -666,7 +666,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                   <button
                     type="button"
                     onClick={handleClearUser}
-                    className="self-end sm:self-center px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] text-xs font-medium cursor-pointer transition-colors"
+                    className="pm-btn-secondary-pill self-end sm:self-center !min-h-[36px]"
                   >
                     Change Host
                   </button>
@@ -695,10 +695,10 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                   type="text"
                   {...register('title')}
                   placeholder="e.g. Nexus Koramangala Basement Parking Bay 4"
-                  className="w-full h-11 px-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)]"
+                  className={`pm-input ${errors.title ? 'pm-input--error' : ''}`}
                 />
                 {errors.title && (
-                  <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                  <p className="pm-field-error font-medium">
                     {errors.title.message}
                   </p>
                 )}
@@ -713,10 +713,10 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                   rows={2}
                   {...register('description')}
                   placeholder="Provide access directions, landmark details, ceiling height limits, or gate entry notes..."
-                  className="w-full p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)] resize-none"
+                  className={`pm-textarea resize-none ${errors.description ? 'pm-input--error' : ''}`}
                 />
                 {errors.description && (
-                  <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                  <p className="pm-field-error font-medium">
                     {errors.description.message}
                   </p>
                 )}
@@ -739,10 +739,10 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                   type="text"
                   {...register('address')}
                   placeholder="e.g. Plot 42, 7th Block, Koramangala Industrial Layout"
-                  className="w-full h-11 px-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)]"
+                  className={`pm-input ${errors.address ? 'pm-input--error' : ''}`}
                 />
                 {errors.address && (
-                  <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                  <p className="pm-field-error font-medium">
                     {errors.address.message}
                   </p>
                 )}
@@ -756,20 +756,20 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsStateDropdownOpen((prev) => !prev)}
-                    className="w-full h-11 px-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-left text-[var(--text)] flex items-center justify-between focus:outline-none cursor-pointer"
+                    className="pm-input text-left flex items-center justify-between cursor-pointer"
                   >
                     <span>{selectedStateObj ? selectedStateObj.name : 'Select State...'}</span>
                     <span className="text-[10px] text-[var(--text-subtle)]">▼</span>
                   </button>
 
                   {isStateDropdownOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1 z-30 max-h-52 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-xl p-2 space-y-1">
+                    <div className="absolute left-0 right-0 top-full mt-1 z-30 max-h-52 overflow-y-auto pm-popover p-2 space-y-1">
                       <input
                         type="text"
                         value={stateSearch}
                         onChange={(e) => setStateSearch(e.target.value)}
                         placeholder="Search state..."
-                        className="w-full h-8 px-2 rounded bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] mb-1 focus:outline-none"
+                        className="pm-input !h-9 !min-h-9 mb-1"
                       />
                       {filteredStates.map((s) => (
                         <div
@@ -779,14 +779,14 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                             setIsStateDropdownOpen(false);
                             setStateSearch('');
                           }}
-                          className={`p-2 rounded text-xs cursor-pointer flex items-center justify-between ${
+                          className={`p-2 rounded-[14px] text-xs cursor-pointer flex items-center justify-between ${
                             watchStateCode === s.code
-                              ? 'bg-[var(--accent-subtle)] text-[var(--accent)] font-semibold'
+                              ? 'bg-[var(--tint-1)] text-[var(--on-tint-1)] font-semibold'
                               : 'hover:bg-[var(--surface-2)] text-[var(--text)]'
                           }`}
                         >
                           <span>{s.name}</span>
-                          <span className="text-[10px] font-mono text-[var(--text-subtle)]">
+                          <span className="text-[10px] font-mono opacity-75">
                             {s.code}
                           </span>
                         </div>
@@ -794,7 +794,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                     </div>
                   )}
                   {errors.stateCode && (
-                    <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                    <p className="pm-field-error font-medium">
                       {errors.stateCode.message}
                     </p>
                   )}
@@ -807,7 +807,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                     type="button"
                     disabled={!watchStateCode || availableCities.length === 0}
                     onClick={() => setIsCityDropdownOpen((prev) => !prev)}
-                    className="w-full h-11 px-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-left text-[var(--text)] flex items-center justify-between focus:outline-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="pm-input text-left flex items-center justify-between cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <span>
                       {!watchStateCode
@@ -820,13 +820,13 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                   </button>
 
                   {isCityDropdownOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1 z-30 max-h-52 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-xl p-2 space-y-1">
+                    <div className="absolute left-0 right-0 top-full mt-1 z-30 max-h-52 overflow-y-auto pm-popover p-2 space-y-1">
                       <input
                         type="text"
                         value={citySearch}
                         onChange={(e) => setCitySearch(e.target.value)}
                         placeholder="Search city..."
-                        className="w-full h-8 px-2 rounded bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] mb-1 focus:outline-none"
+                        className="pm-input !h-9 !min-h-9 mb-1"
                       />
                       {filteredCities.map((c) => (
                         <div
@@ -836,14 +836,14 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                             setIsCityDropdownOpen(false);
                             setCitySearch('');
                           }}
-                          className={`p-2 rounded text-xs cursor-pointer flex items-center justify-between ${
+                          className={`p-2 rounded-[14px] text-xs cursor-pointer flex items-center justify-between ${
                             watchCityId === c.id
-                              ? 'bg-[var(--accent-subtle)] text-[var(--accent)] font-semibold'
+                              ? 'bg-[var(--tint-1)] text-[var(--on-tint-1)] font-semibold'
                               : 'hover:bg-[var(--surface-2)] text-[var(--text)]'
                           }`}
                         >
                           <span>{c.name}</span>
-                          <span className="text-[10px] font-mono text-[var(--text-subtle)]">
+                          <span className="text-[10px] font-mono opacity-75">
                             {c.id}
                           </span>
                         </div>
@@ -851,7 +851,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                     </div>
                   )}
                   {errors.cityId && (
-                    <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                    <p className="pm-field-error font-medium">
                       {errors.cityId.message}
                     </p>
                   )}
@@ -870,10 +870,10 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                     step="0.0001"
                     {...register('latitude', { valueAsNumber: true })}
                     placeholder="e.g. 12.9352"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] font-mono placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)]"
+                    className={`pm-input font-mono ${errors.latitude ? 'pm-input--error' : ''}`}
                   />
                   {errors.latitude && (
-                    <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                    <p className="pm-field-error font-medium">
                       {errors.latitude.message}
                     </p>
                   )}
@@ -889,10 +889,10 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                     step="0.0001"
                     {...register('longitude', { valueAsNumber: true })}
                     placeholder="e.g. 77.6245"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] font-mono placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)]"
+                    className={`pm-input font-mono ${errors.longitude ? 'pm-input--error' : ''}`}
                   />
                   {errors.longitude && (
-                    <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                    <p className="pm-field-error font-medium">
                       {errors.longitude.message}
                     </p>
                   )}
@@ -923,7 +923,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                     min="0"
                     max="500"
                     {...register('fourWheelerBays', { valueAsNumber: true })}
-                    className="w-full h-11 px-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-[var(--focus-ring)]"
+                    className="w-full h-11 px-3.5 rounded-[14px] bg-[var(--input)] border border-[var(--hairline)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-[var(--focus-ring)]"
                   />
                 </div>
 
@@ -938,7 +938,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                     min="0"
                     max="500"
                     {...register('twoWheelerBays', { valueAsNumber: true })}
-                    className="w-full h-11 px-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-[var(--focus-ring)]"
+                    className="w-full h-11 px-3.5 rounded-[14px] bg-[var(--input)] border border-[var(--hairline)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-[var(--focus-ring)]"
                   />
                 </div>
 
@@ -953,19 +953,19 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                     min="0"
                     max="500"
                     {...register('evBays', { valueAsNumber: true })}
-                    className="w-full h-11 px-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-[var(--focus-ring)]"
+                    className="w-full h-11 px-3.5 rounded-[14px] bg-[var(--input)] border border-[var(--hairline)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-[var(--focus-ring)]"
                   />
                 </div>
               </div>
 
               {errors.fourWheelerBays && (
-                <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                <p className="pm-field-error font-medium">
                   {errors.fourWheelerBays.message}
                 </p>
               )}
 
               {/* Slot Generation Preview Line */}
-              <div className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] flex items-start gap-2">
+              <div className="p-3 pm-inner flex items-start gap-2">
                 <Info className="w-4 h-4 text-[var(--accent-text)] shrink-0 mt-0.5" />
                 <div className="min-w-0">
                   <span className="font-semibold text-[var(--text)] block text-[11px]">
@@ -991,11 +991,11 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                       min="1"
                       {...register('hourlyRate', { valueAsNumber: true })}
                       placeholder="50"
-                      className="w-full h-11 pl-10 pr-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-[var(--focus-ring)]"
+                      className={`pm-input !pl-10 font-mono ${errors.hourlyRate ? 'pm-input--error' : ''}`}
                     />
                   </div>
                   {errors.hourlyRate && (
-                    <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                    <p className="pm-field-error font-medium">
                       {errors.hourlyRate.message}
                     </p>
                   )}
@@ -1013,11 +1013,11 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                       min="1"
                       {...register('dailyRate', { valueAsNumber: true })}
                       placeholder="350"
-                      className="w-full h-11 pl-10 pr-3.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-[var(--focus-ring)]"
+                      className={`pm-input !pl-10 font-mono ${errors.dailyRate ? 'pm-input--error' : ''}`}
                     />
                   </div>
                   {errors.dailyRate && (
-                    <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                    <p className="pm-field-error font-medium">
                       {errors.dailyRate.message}
                     </p>
                   )}
@@ -1040,10 +1040,8 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                     <label
                       key={amenity.value}
                       aria-checked={isChecked}
-                      className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[var(--focus-ring)] ${
-                        isChecked
-                          ? 'bg-[var(--accent-subtle)] text-[var(--accent)] border-[var(--accent)] font-semibold shadow-2xs'
-                          : 'bg-[var(--surface-2)] text-[var(--text)] border-[var(--border)] hover:bg-[var(--surface)]'
+                      className={`pm-chip focus-within:ring-2 focus-within:ring-[var(--focus-ring)] ${
+                        isChecked ? 'pm-chip--selected' : ''
                       }`}
                     >
                       <input
@@ -1053,7 +1051,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                         className="sr-only"
                       />
                       {isChecked ? (
-                        <Check className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+                        <Check className="w-4 h-4" aria-hidden="true" />
                       ) : (
                         <Icon className="w-4 h-4 text-[var(--text-subtle)]" aria-hidden="true" />
                       )}
@@ -1087,7 +1085,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                   e.preventDefault();
                   handlePhotoUpload(e.dataTransfer.files);
                 }}
-                className="p-6 rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--accent)] text-center transition-colors cursor-pointer"
+                className="p-6 rounded-[18px] border-2 border-dashed border-[var(--hairline)] bg-[var(--surface-2)] hover:border-[var(--accent)] text-center transition-colors cursor-pointer"
                 onClick={() => fileInputRef.current?.click()}
               >
                 <input
@@ -1099,7 +1097,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                   onChange={(e) => handlePhotoUpload(e.target.files)}
                 />
                 <div className="flex flex-col items-center gap-1.5">
-                  <div className="w-10 h-10 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--accent)]">
+                  <div className="w-10 h-10 rounded-full bg-[var(--card-solid)] border border-[var(--hairline)] flex items-center justify-center text-[var(--accent)]">
                     <Upload className="w-5 h-5" />
                   </div>
                   <span className="font-semibold text-xs text-[var(--text)]">
@@ -1112,12 +1110,12 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
               </div>
 
               {photoError && (
-                <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                <p className="pm-field-error font-medium">
                   {photoError}
                 </p>
               )}
               {errors.imageUrls && (
-                <p className="text-[11px] text-[var(--status-danger)] font-medium">
+                <p className="pm-field-error font-medium">
                   {errors.imageUrls.message}
                 </p>
               )}
@@ -1128,7 +1126,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                   {photos.map((item, idx) => (
                     <div
                       key={item.id}
-                      className="relative rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--surface-2)] aspect-4/3 group"
+                      className="relative rounded-[14px] overflow-hidden border border-[var(--hairline)] bg-[var(--surface-2)] aspect-4/3 group"
                     >
                       <img
                         src={item.dataUrl}
@@ -1136,7 +1134,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                         className="w-full h-full object-cover"
                       />
                       {idx === 0 && (
-                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-black/70 text-white uppercase tracking-wider backdrop-blur-2xs">
+                        <span className="absolute top-1 left-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-[var(--sidebar-bg)]/85 text-[var(--sidebar-fg)] uppercase tracking-wider backdrop-blur-2xs">
                           Cover
                         </span>
                       )}
@@ -1146,7 +1144,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
                           e.stopPropagation();
                           handleRemovePhoto(item.id);
                         }}
-                        className="absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white flex items-center justify-center transition-opacity cursor-pointer shadow-xs"
+                        className="absolute top-1 right-1 w-6 h-6 rounded-full bg-[var(--bad)] hover:opacity-90 text-[var(--on-ink)] flex items-center justify-center transition-opacity cursor-pointer shadow-xs"
                         aria-label={`Remove photo ${idx + 1}`}
                       >
                         <Trash2 className="w-3 h-3" />
@@ -1159,12 +1157,12 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
           </form>
 
           {/* Sticky Footer */}
-          <footer className="sticky bottom-0 z-20 px-5 sm:px-6 py-3.5 bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-end gap-3 shrink-0">
+          <footer className="sticky bottom-0 z-20 px-5 sm:px-6 py-3.5 border-t border-[var(--hairline)] flex items-center justify-end gap-3 shrink-0">
             <button
               type="button"
               onClick={handleAttemptClose}
               disabled={isSubmitting}
-              className="px-4 py-2 min-h-[44px] rounded-lg bg-[var(--surface-2)] hover:bg-[var(--border)] text-[var(--text)] font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="pm-btn-secondary-pill"
             >
               Cancel
             </button>
@@ -1172,7 +1170,7 @@ export const AddParkingSpotModal: React.FC<AddParkingSpotModalProps> = ({
               type="submit"
               form="add-spot-form"
               disabled={isSubmitting || isProcessingPhotos}
-              className="px-5 py-2 min-h-[44px] rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="pm-btn-primary"
             >
               {isSubmitting ? (
                 <>

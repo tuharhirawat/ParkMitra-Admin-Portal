@@ -147,7 +147,7 @@ const ReviewCard: React.FC<{ review: AdminSpaceReview }> = ({ review }) => {
         <div className="flex items-center gap-2.5 min-w-0">
           <div
             aria-hidden="true"
-            className="w-9 h-9 rounded-full bg-[var(--accent-subtle)] text-[var(--accent-text)] border border-[var(--border)] flex items-center justify-center font-semibold text-xs shrink-0"
+            className="w-9 h-9 rounded-full bg-[var(--tint-1)] text-[var(--on-tint-1)] border border-[var(--hairline)] flex items-center justify-center font-semibold text-xs shrink-0"
           >
             {initial}
           </div>
@@ -260,13 +260,13 @@ export const SpaceReviewsTab: React.FC<SpaceReviewsTabProps> = ({
       {Boolean(error) && (
         <div
           role="alert"
-          className="p-3 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-xs text-[var(--status-danger)] flex items-center justify-between gap-2"
+          className="p-3 pm-alert-bad text-xs flex items-center justify-between gap-2"
         >
           <span>{formatSpaceReviewsErrorMessage(error)}</span>
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-[36px] px-3 py-1 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] font-semibold cursor-pointer"
+            className="pm-btn-secondary-pill !min-h-[36px] shrink-0"
           >
             Retry
           </button>
@@ -319,9 +319,9 @@ export const SpaceReviewsTab: React.FC<SpaceReviewsTabProps> = ({
                 <span className="w-6 font-mono font-semibold text-[var(--text)] shrink-0">
                   {row.label}
                 </span>
-                <div className="flex-1 h-2 rounded-full bg-[var(--surface)] border border-[var(--border)] overflow-hidden">
+                <div className="pm-progress-track flex-1">
                   <div
-                    className="h-full bg-[var(--accent)] rounded-full transition-[width] duration-200"
+                    className="pm-progress-fill"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -372,7 +372,7 @@ export const SpaceReviewsTab: React.FC<SpaceReviewsTabProps> = ({
               type="button"
               disabled={effectivePage <= 1 || isBackgroundRefetching}
               onClick={() => onPageChange(Math.max(1, effectivePage - 1))}
-              className="min-h-[44px] px-3.5 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] hover:bg-[var(--surface)] text-[var(--text)] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed touch-manipulation"
+              className="pm-btn-secondary-pill touch-manipulation"
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               <span>Previous</span>
@@ -381,7 +381,7 @@ export const SpaceReviewsTab: React.FC<SpaceReviewsTabProps> = ({
               type="button"
               disabled={effectivePage >= totalPages || isBackgroundRefetching}
               onClick={() => onPageChange(Math.min(totalPages, effectivePage + 1))}
-              className="min-h-[44px] px-3.5 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] hover:bg-[var(--surface)] text-[var(--text)] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed touch-manipulation"
+              className="pm-btn-secondary-pill touch-manipulation"
             >
               <span>Next</span>
               <ChevronRight className="w-4 h-4" aria-hidden="true" />

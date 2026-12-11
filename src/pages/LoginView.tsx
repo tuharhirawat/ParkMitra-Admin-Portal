@@ -43,11 +43,11 @@ export const LoginView: React.FC = () => {
 
   return (
     <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-transparent text-[var(--text)] transition-colors select-none">
-      <div className="relative w-full max-w-md liquid-glass border rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div className="relative w-full max-w-[420px] pm-card p-6 sm:p-8">
 
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-14 h-14 rounded-2xl liquid-glass-subtle border border-[var(--border-strong)] flex items-center justify-center text-[var(--text)] mb-3.5">
+          <div className="w-14 h-14 pm-inner border border-[var(--hairline)] flex items-center justify-center text-[var(--text)] mb-3.5">
             <Car className="w-7 h-7 text-[var(--text)]" />
           </div>
 
@@ -55,7 +55,7 @@ export const LoginView: React.FC = () => {
             <h1 className="type-page-title text-[var(--text)]">
               ParkMitra
             </h1>
-            <span className="text-[10px] font-mono uppercase tracking-wider liquid-glass-subtle text-[var(--text-muted)] px-2.5 py-0.5 rounded-full font-semibold border border-[var(--border-strong)]">
+            <span className="text-[10px] font-mono uppercase tracking-wider bg-[var(--input)] text-[var(--text-muted)] px-2.5 py-0.5 rounded-full font-semibold border border-[var(--hairline)]">
               ADMIN CONSOLE
             </span>
           </div>
@@ -63,14 +63,14 @@ export const LoginView: React.FC = () => {
           <p className="type-page-subtitle text-[var(--text-muted)] mt-1.5 max-w-xs">
             Centralized operations &amp; financial management command center
           </p>
-          <div className="mt-3 px-3.5 py-1.5 rounded-full liquid-glass-subtle border type-meta text-[var(--text-subtle)] font-medium">
+          <div className="mt-3 px-3.5 py-1.5 rounded-full bg-[var(--input)] border border-[var(--hairline)] type-meta text-[var(--text-muted)] font-medium">
             Sign in with your existing ParkMitra user account
           </div>
         </div>
 
         {/* Error message */}
         {error && (
-          <div className="mb-5 p-3 rounded-xl bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] type-meta flex items-center gap-2">
+          <div className="mb-5 p-3 pm-alert-bad type-meta flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -84,7 +84,7 @@ export const LoginView: React.FC = () => {
             </label>
 
             <div className="relative">
-              <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
+              <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none" />
 
               <input
                 type="email"
@@ -92,7 +92,7 @@ export const LoginView: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@parkmitra.in"
-                className="w-full h-11 pl-10 pr-3.5 rounded-xl liquid-glass-subtle border type-body text-[var(--text)] placeholder-[var(--text-subtle)] focus:outline-none focus:bg-[var(--surface)] focus:border-[var(--focus-ring)] focus:ring-1 focus:ring-[var(--focus-ring)] transition-colors"
+                className="pm-input pl-10 pr-3.5"
               />
             </div>
           </div>
@@ -103,7 +103,7 @@ export const LoginView: React.FC = () => {
             </label>
 
             <div className="relative">
-              <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
+              <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none" />
 
               <input
                 type="password"
@@ -111,7 +111,7 @@ export const LoginView: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder=""
-                className="w-full h-11 pl-10 pr-3.5 rounded-xl liquid-glass-subtle border type-body text-[var(--text)] placeholder-[var(--text-subtle)] focus:outline-none focus:bg-[var(--surface)] focus:border-[var(--focus-ring)] focus:ring-1 focus:ring-[var(--focus-ring)] transition-colors"
+                className="pm-input pl-10 pr-3.5"
               />
             </div>
           </div>
@@ -119,7 +119,7 @@ export const LoginView: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full h-11 mt-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] type-body font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer disabled:opacity-50"
+            className="pm-btn-primary w-full mt-2"
           >
             {isLoading ? (
               <span className="inline-block w-4 h-4 border-2 border-current/30 border-t-current rounded-full animate-spin" />

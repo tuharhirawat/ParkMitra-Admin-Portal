@@ -7,10 +7,6 @@ import {
   Zap,
   CheckCircle2,
   RefreshCw,
-  Info,
-  TrendingUp,
-  TrendingDown,
-  Minus,
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { isRealApi } from '../config/integration';
@@ -34,77 +30,50 @@ import { SafeImage } from './common/SafeImage';
 import { EmptyState } from './common/EmptyState';
 import { ErrorState } from './common/ErrorState';
 import { Skeleton } from './common/Skeletons';
+import { Avatar } from './common/Avatar';
+import { DeltaChip } from './common/DeltaChip';
+import { LiveChip } from './common/LiveChip';
+import { InfoTip } from './common/InfoTip';
+import { HatchedProgress } from './common/HatchedProgress';
 
 const OccupancyRing: React.FC<{ percent: number }> = ({ percent }) => {
-  const radius = 17;
+  const radius = 23;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - percent / 100);
 
   return (
     <div
-      aria-hidden="true"
-      className="relative w-12 h-12 shrink-0 flex items-center justify-center"
+      role="img"
+      aria-label={`${percent}% of bays in use`}
+      className="relative w-14 h-14 shrink-0 flex items-center justify-center"
     >
-      <svg viewBox="0 0 44 44" className="w-full h-full -rotate-90">
+      <svg viewBox="0 0 56 56" className="w-full h-full -rotate-90" aria-hidden="true">
         <circle
-          cx="22"
-          cy="22"
+          cx="28"
+          cy="28"
           r={radius}
           fill="none"
-          stroke="var(--border-strong)"
-          strokeWidth="4"
+          className="pm-ring-track"
+          strokeWidth="6"
         />
         <circle
-          cx="22"
-          cy="22"
+          cx="28"
+          cy="28"
           r={radius}
           fill="none"
-          stroke="var(--accent)"
-          strokeWidth="4"
+          className="pm-ring-arc transition-all duration-300"
+          strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
-          className="transition-all duration-300"
         />
       </svg>
-      <span className="absolute text-[10px] font-bold tabular-nums text-[var(--text)]">
+      <span
+        aria-hidden="true"
+        className="absolute text-[11px] font-semibold leading-none tabular-nums"
+      >
         {percent}%
       </span>
-    </div>
-  );
-};
-
-const HeroMiniBars: React.FC = () => (
-  <div aria-hidden="true" className="flex items-end gap-1.5 h-9 shrink-0">
-    <span
-      className="w-2.5 h-5 rounded-full"
-      style={{ backgroundColor: 'var(--hero-track)' }}
-    />
-    <span
-      className="w-2.5 h-7 rounded-full opacity-55"
-      style={{ backgroundColor: 'var(--on-surface-contrast)' }}
-    />
-    <span
-      className="w-2.5 h-9 rounded-full"
-      style={{ backgroundColor: 'var(--on-surface-contrast)' }}
-    />
-  </div>
-);
-
-const QueueMiniBars: React.FC = () => {
-  const heights = ['h-3', 'h-5', 'h-4', 'h-6', 'h-5', 'h-7'];
-  return (
-    <div aria-hidden="true" className="flex items-end gap-1 h-8 shrink-0">
-      {heights.map((h, i) => (
-        <span
-          key={i}
-          className={`w-1.5 rounded-full ${h} ${
-            i === heights.length - 1
-              ? 'bg-[var(--accent)]'
-              : 'bg-[var(--border-strong)]'
-          }`}
-        />
-      ))}
     </div>
   );
 };
@@ -112,20 +81,20 @@ const QueueMiniBars: React.FC = () => {
 const OverviewSkeleton: React.FC = () => (
   <div className="space-y-6" aria-busy="true" aria-label="Loading operations overview">
     {/* Action banner skeleton */}
-    <div className="p-4 rounded-2xl liquid-glass border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="p-4 sm:p-5 pm-card-solid flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-center gap-3 flex-1">
         <Skeleton className="w-9 h-9 rounded-xl shrink-0" />
         <Skeleton className="h-4 w-64 max-w-full" />
       </div>
-      <Skeleton className="h-10 w-32 rounded-xl shrink-0" />
+      <Skeleton className="h-10 w-32 rounded-full shrink-0" />
     </div>
 
     {/* 4 KPI card skeletons */}
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
       {Array.from({ length: 4 }).map((_, i) => (
         <div
           key={i}
-          className="p-5 sm:p-6 rounded-2xl liquid-glass border space-y-3"
+          className="p-5 sm:p-6 pm-card space-y-3"
         >
           <Skeleton className="h-3.5 w-36" />
           <Skeleton className="h-8 w-28" />
@@ -135,37 +104,37 @@ const OverviewSkeleton: React.FC = () => (
     </div>
 
     {/* 3 list card skeletons (2 side-by-side + 1 wide) */}
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
       {Array.from({ length: 2 }).map((_, cardIdx) => (
         <div
           key={cardIdx}
-          className="liquid-glass border rounded-2xl overflow-hidden"
+          className="pm-card-solid overflow-hidden"
         >
-          <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
+          <div className="p-5 sm:px-6 border-b border-[var(--border)] flex items-center justify-between gap-3">
             <div className="space-y-1.5">
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-3 w-44" />
             </div>
             <Skeleton className="h-4 w-16" />
           </div>
-          <div className="p-4 space-y-3">
+          <div className="p-5 sm:p-6 space-y-3">
             {Array.from({ length: 3 }).map((__, rowIdx) => (
               <div
                 key={rowIdx}
-                className="p-3.5 rounded-xl border liquid-glass-subtle flex items-center justify-between gap-3"
+                className="p-3.5 pm-inner flex items-center justify-between gap-3"
               >
                 <div className="space-y-2 flex-1">
                   <Skeleton className="h-4 w-40" />
                   <Skeleton className="h-3 w-56 max-w-full" />
                 </div>
-                <Skeleton className="h-8 w-16 rounded-xl shrink-0" />
+                <Skeleton className="h-8 w-16 rounded-full shrink-0" />
               </div>
             ))}
           </div>
         </div>
       ))}
 
-      <div className="liquid-glass border rounded-2xl p-6 lg:col-span-2 space-y-4">
+      <div className="pm-card-solid p-5 sm:p-6 lg:col-span-2 space-y-4">
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-40" />
           <Skeleton className="h-3 w-24" />
@@ -242,39 +211,6 @@ const RealDashboardOverview: React.FC = () => {
     }
   };
 
-  // Info tooltip state for Gross bookings (supports hover, keyboard focus, tap/click, Escape, outside click)
-  const [isGbvClickOpen, setIsGbvClickOpen] = useState(false);
-  const [isGbvHoverOpen, setIsGbvHoverOpen] = useState(false);
-  const [isGbvFocusOpen, setIsGbvFocusOpen] = useState(false);
-  const isGbvInfoOpen = isGbvClickOpen || isGbvHoverOpen || isGbvFocusOpen;
-  const gbvInfoRef = useRef<HTMLDivElement>(null);
-
-  const closeGbvInfo = () => {
-    setIsGbvClickOpen(false);
-    setIsGbvHoverOpen(false);
-    setIsGbvFocusOpen(false);
-  };
-
-  useEffect(() => {
-    if (!isGbvInfoOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (gbvInfoRef.current && !gbvInfoRef.current.contains(e.target as Node)) {
-        closeGbvInfo();
-      }
-    };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeGbvInfo();
-      }
-    };
-    document.addEventListener('mousedown', handleOutside);
-    window.addEventListener('keydown', handleEsc);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      window.removeEventListener('keydown', handleEsc);
-    };
-  }, [isGbvInfoOpen]);
-
   const {
     data,
     isLoading,
@@ -317,6 +253,8 @@ const RealDashboardOverview: React.FC = () => {
   const growthDeltaToken = growthInfo.text.split(' vs ')[0];
   const topCities = (revenue?.topCities || []).slice(0, 5);
   const maxCityGbv = topCities.reduce((max, c) => (c.gbv > max ? c.gbv : max), 0);
+  const totalCitiesGbv = topCities.reduce((sum, c) => sum + c.gbv, 0);
+  const cityShareBase = revenue && revenue.gbv > 0 ? revenue.gbv : totalCitiesGbv;
   const occupancyPct = operations
     ? computeOccupancyPercent(operations.parkedNowCount, operations.totalBays)
     : 0;
@@ -343,7 +281,7 @@ const RealDashboardOverview: React.FC = () => {
               id="dashboard-month-select"
               value={selectedMonth}
               onChange={(e) => handleMonthChange(e.target.value)}
-              className="min-h-[44px] pl-4 pr-8 py-2 type-body font-medium rounded-full liquid-glass-subtle text-[var(--text)] border hover:border-[var(--border-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)] transition-colors cursor-pointer"
+              className="pm-select !rounded-full !w-auto min-w-[160px] pr-8 font-medium cursor-pointer"
             >
               {monthOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -358,19 +296,17 @@ const RealDashboardOverview: React.FC = () => {
             onClick={() => refetch()}
             disabled={isFetching}
             aria-label="Refresh overview data"
-            className="min-h-[44px] px-4 py-2 type-body font-medium rounded-full liquid-glass-subtle text-[var(--text)] border hover:border-[var(--border-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)] disabled:opacity-60 transition-colors cursor-pointer inline-flex items-center gap-2 touch-manipulation whitespace-nowrap"
+            title="Refresh"
+            className="pm-btn-secondary-pill !w-[44px] !min-h-[44px] !px-0 shrink-0 touch-manipulation"
           >
             <RefreshCw
               className={`w-4 h-4 text-[var(--text-muted)] ${isFetching ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            <span>Refresh</span>
           </button>
 
           {data?.generatedAt && !isError && (
-            <span className="type-meta text-[var(--text-muted)] tabular-nums">
-              Updated {formatDashboardIstTime(data.generatedAt)}
-            </span>
+            <LiveChip label={`Updated ${formatDashboardIstTime(data.generatedAt)}`} />
           )}
         </div>
       </div>
@@ -391,14 +327,14 @@ const RealDashboardOverview: React.FC = () => {
       {!isLoading && isError && errorInfo && data && !isPlaceholderData && (
         <div
           role="alert"
-          className="p-4 rounded-2xl liquid-glass border border-[var(--status-danger-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="p-4 pm-alert-bad flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
-          <p className="type-body text-[var(--text)]">{errorInfo.message}</p>
+          <p className="type-body">{errorInfo.message}</p>
           {!errorInfo.isForbidden && (
             <button
               type="button"
               onClick={() => refetch()}
-              className="min-h-[44px] px-4 py-2 type-body font-semibold rounded-full liquid-glass-subtle hover:border-[var(--border-strong)] text-[var(--text)] border transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
+              className="pm-btn-secondary-pill shrink-0"
             >
               Retry
             </button>
@@ -410,7 +346,7 @@ const RealDashboardOverview: React.FC = () => {
       {!isLoading && !(isError && (!data || isPlaceholderData)) && allSectionsNull && (
         <section
           aria-labelledby="overview-empty-role-heading"
-          className="p-8 rounded-2xl liquid-glass border text-center max-w-lg mx-auto my-8"
+          className="p-6 sm:p-8 pm-card-solid text-center max-w-lg mx-auto my-8"
         >
           <h2
             id="overview-empty-role-heading"
@@ -439,14 +375,14 @@ const RealDashboardOverview: React.FC = () => {
             {verification && verification.pendingCount > 0 && (
               <section
                 aria-labelledby="overview-action-banner-heading"
-                className="p-4 sm:px-5 rounded-2xl liquid-glass border border-[var(--status-warning-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[var(--text)] transition-colors"
+                className="p-4 sm:px-6 pm-card border-l-[3px] border-l-[var(--dot-warn)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[var(--text)] transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     aria-hidden="true"
-                    className="w-9 h-9 rounded-xl bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] flex items-center justify-center shrink-0"
+                    className="w-9 h-9 rounded-full bg-[var(--warn-bg)] flex items-center justify-center shrink-0"
                   >
-                    <AlertTriangle className="w-4 h-4 text-[var(--status-warning)]" />
+                    <AlertTriangle className="w-4 h-4 text-[var(--warn)]" />
                   </div>
                   <div className="type-body text-[var(--text)] min-w-0">
                     <h2 id="overview-action-banner-heading" className="sr-only">
@@ -462,7 +398,7 @@ const RealDashboardOverview: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate('/parking-spaces?status=pending')}
-                    className="min-h-[44px] px-4 py-2 type-body font-semibold text-[var(--text)] liquid-glass-subtle hover:border-[var(--border-strong)] border rounded-full transition-colors cursor-pointer touch-manipulation inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)] whitespace-nowrap"
+                    className="pm-btn-secondary-pill touch-manipulation"
                   >
                     Review spaces
                   </button>
@@ -476,252 +412,208 @@ const RealDashboardOverview: React.FC = () => {
                 <h2 id="overview-kpi-heading" className="sr-only">
                   Key metrics
                 </h2>
-                <div className={`grid ${kpiGridColsClass} gap-4 sm:gap-5`}>
-                  {/* KPI 1: Gross bookings (Inverted Contrast Hero Anchor) */}
+                <div className={`grid ${kpiGridColsClass} gap-4 lg:gap-5`}>
+                  {/* KPI 1: Gross bookings (--tint-1 / --on-tint-1) */}
                   {revenue && (
                     <div
                       data-testid="overview-hero-kpi"
-                      className="p-5 sm:p-6 rounded-2xl bg-[var(--surface-contrast)] text-[var(--on-surface-contrast)] liquid-glass-contrast flex flex-col justify-between transition-colors"
+                      className="p-[22px] min-h-[188px] rounded-[24px] bg-[var(--tint-1)] text-[var(--on-tint-1)] shadow-[var(--shadow-card)] border-0 dark:border dark:border-[var(--hairline)] flex flex-col justify-between transition-colors"
                     >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 type-meta">
-                          <span
-                            className="font-medium"
-                            style={{ color: 'var(--hero-muted)' }}
-                          >
-                            Gross bookings ({selectedMonthLabel})
-                          </span>
-                          <div
-                            ref={gbvInfoRef}
-                            className="relative shrink-0"
-                            onMouseEnter={() => setIsGbvHoverOpen(true)}
-                            onMouseLeave={() => setIsGbvHoverOpen(false)}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (isGbvClickOpen) {
-                                  closeGbvInfo();
-                                } else {
-                                  setIsGbvClickOpen(true);
-                                }
-                              }}
-                              onFocus={() => setIsGbvFocusOpen(true)}
-                              onBlur={() => setIsGbvFocusOpen(false)}
-                              aria-label="About gross bookings"
-                              aria-expanded={isGbvInfoOpen}
-                              aria-describedby={isGbvInfoOpen ? 'gbv-info-tooltip' : undefined}
-                              style={{ color: 'var(--hero-muted)' }}
-                              className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center rounded-xl hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--on-surface-contrast)] cursor-pointer"
-                            >
-                              <Info className="w-4 h-4" aria-hidden="true" />
-                            </button>
+                      <div className="min-h-[36px] flex items-start justify-between gap-2 text-[13px] font-medium leading-[1.35]">
+                        <span style={{ color: 'var(--on-tint-1-muted)' }}>
+                          Gross bookings ({selectedMonthLabel})
+                        </span>
+                        <InfoTip
+                          label="About gross bookings"
+                          content="Total paid by customers in this month, including fees and taxes. Bookings cancelled later are not deducted until refunds are processed."
+                          align="right"
+                          tone="tint1"
+                        />
+                      </div>
 
-                            {isGbvInfoOpen && (
-                              <div
-                                id="gbv-info-tooltip"
-                                role="tooltip"
-                                className="absolute right-0 top-full mt-1.5 z-30 w-64 max-w-[80vw] p-3.5 rounded-2xl glass-popover border text-xs text-[var(--text)] leading-relaxed"
-                              >
-                                Total paid by customers in this month, including fees and taxes. Bookings cancelled later are not deducted until refunds are processed.
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                      <div className="min-h-[56px] flex items-center justify-between gap-3">
+                        <span className="text-[34px] leading-[1.08] font-[650] tabular-nums tracking-[-0.02em] block">
+                          {formatINR(revenue.gbv)}
+                        </span>
+                      </div>
 
-                        <div className="mt-3 flex items-end justify-between gap-3">
-                          <div className="min-w-0">
-                            <span className="type-kpi-hero text-[var(--on-surface-contrast)] block">
-                              {formatINR(revenue.gbv)}
+                      <div className="min-h-[24px] mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                        {growthInfo.direction !== 'none' ? (
+                          <>
+                            <DeltaChip
+                              value={growthDeltaToken}
+                              direction={growthInfo.direction}
+                              variant="kpi1"
+                            />
+                            <span style={{ color: 'var(--on-tint-1-muted)' }}>
+                              vs previous month
                             </span>
-
-                            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 type-meta">
-                              {growthInfo.direction === 'up' && (
-                                <>
-                                  <span
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums"
-                                    style={{
-                                      backgroundColor: 'var(--hero-up-bg)',
-                                      color: 'var(--hero-up)',
-                                    }}
-                                  >
-                                    <TrendingUp className="w-3 h-3 shrink-0" aria-hidden="true" />
-                                    <span>{growthDeltaToken}</span>
-                                  </span>
-                                  <span
-                                    className="text-[11px]"
-                                    style={{ color: 'var(--hero-muted)' }}
-                                  >
-                                    vs previous month
-                                  </span>
-                                </>
-                              )}
-
-                              {growthInfo.direction === 'down' && (
-                                <>
-                                  <span
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums"
-                                    style={{
-                                      backgroundColor: 'var(--hero-down-bg)',
-                                      color: 'var(--hero-down)',
-                                    }}
-                                  >
-                                    <TrendingDown className="w-3 h-3 shrink-0" aria-hidden="true" />
-                                    <span>{growthDeltaToken}</span>
-                                  </span>
-                                  <span
-                                    className="text-[11px]"
-                                    style={{ color: 'var(--hero-muted)' }}
-                                  >
-                                    vs previous month
-                                  </span>
-                                </>
-                              )}
-
-                              {growthInfo.direction === 'flat' && (
-                                <>
-                                  <span
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums"
-                                    style={{
-                                      backgroundColor: 'var(--hero-track)',
-                                      color: 'var(--on-surface-contrast)',
-                                    }}
-                                  >
-                                    <Minus className="w-3 h-3 shrink-0" aria-hidden="true" />
-                                    <span>{growthDeltaToken}</span>
-                                  </span>
-                                  <span
-                                    className="text-[11px]"
-                                    style={{ color: 'var(--hero-muted)' }}
-                                  >
-                                    vs previous month
-                                  </span>
-                                </>
-                              )}
-
-                              {growthInfo.direction === 'none' && (
-                                <span
-                                  className="inline-flex items-center gap-1 text-[11px]"
-                                  style={{ color: 'var(--hero-muted)' }}
-                                >
-                                  <Minus className="w-3 h-3 shrink-0" aria-hidden="true" />
-                                  <span>{growthInfo.text}</span>
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          <HeroMiniBars />
-                        </div>
+                          </>
+                        ) : (
+                          <span style={{ color: 'var(--on-tint-1-muted)' }}>
+                            {growthInfo.text}
+                          </span>
+                        )}
                       </div>
 
                       <div
-                        className="mt-4 pt-3 border-t type-meta tabular-nums"
-                        style={{
-                          borderColor: 'var(--hero-track)',
-                          color: 'var(--hero-muted)',
-                        }}
+                        className="mt-3 pt-3 border-t border-dashed border-[color-mix(in_srgb,currentColor_18%,transparent)] min-h-[34px] flex items-center text-[13px] font-medium tabular-nums"
+                        style={{ color: 'var(--on-tint-1-muted)' }}
                       >
-                        Bookings this month:{' '}
-                        <span className="font-semibold text-[var(--on-surface-contrast)]">
-                          {revenue.bookingsCount.toLocaleString('en-IN')}
+                        <span>
+                          Bookings this month:{' '}
+                          <span className="font-semibold text-[var(--on-tint-1)]">
+                            {revenue.bookingsCount.toLocaleString('en-IN')}
+                          </span>
                         </span>
                       </div>
                     </div>
                   )}
 
-                  {/* KPI 2: Platform commission */}
+                  {/* KPI 2: Platform commission (--tint-2 / --on-tint) */}
                   {revenue && (
-                    <div className="p-5 sm:p-6 rounded-2xl liquid-glass border flex flex-col justify-between transition-colors">
-                      <div>
-                        <div className="flex items-center justify-between text-[var(--text-muted)] type-meta">
-                          <span className="font-medium">Platform commission</span>
-                        </div>
-                        <div className="mt-3">
-                          <span className="type-kpi text-[var(--text)]">
-                            {formatINR(revenue.platformCommission)}
-                          </span>
-                        </div>
-                        <div className="mt-2.5 type-meta text-[var(--text-muted)] tabular-nums">
-                          <span>Host payouts </span>
-                          <span className="font-semibold text-[var(--text)]">
-                            {formatINR(revenue.hostPayouts)}
-                          </span>
-                        </div>
+                    <div className="p-[22px] min-h-[188px] rounded-[24px] bg-[var(--tint-2)] text-[var(--on-tint)] shadow-[var(--shadow-card)] border-0 dark:border dark:border-[var(--hairline)] flex flex-col justify-between transition-colors">
+                      <div className="min-h-[36px] flex items-start justify-between gap-2 text-[13px] font-medium leading-[1.35]">
+                        <span style={{ color: 'var(--on-tint-muted)' }}>
+                          Platform commission
+                        </span>
+                        <InfoTip
+                          label="About platform commission"
+                          content="Net commission retained by ParkMitra alongside host payouts and collected taxes."
+                          align="right"
+                          tone="tint"
+                        />
                       </div>
 
-                      {(revenue.serviceFee > 0 || revenue.gst > 0) && (
-                        <div className="mt-4 pt-3 border-t border-[var(--border)] type-meta text-[var(--text-muted)] tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                          <span className="whitespace-nowrap">
-                            Service fee {formatINR(revenue.serviceFee)}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="whitespace-nowrap">
-                            GST {formatINR(revenue.gst)}
-                          </span>
-                        </div>
-                      )}
+                      <div className="min-h-[56px] flex items-center justify-between gap-3">
+                        <span className="text-[34px] leading-[1.08] font-[650] tabular-nums tracking-[-0.02em] block">
+                          {formatINR(revenue.platformCommission)}
+                        </span>
+                      </div>
+
+                      <div
+                        className="min-h-[24px] mt-2 flex items-center gap-1.5 text-xs tabular-nums"
+                        style={{ color: 'var(--on-tint-muted)' }}
+                      >
+                        <span>Host payouts</span>
+                        <span className="font-semibold text-[var(--on-tint)]">
+                          {formatINR(revenue.hostPayouts)}
+                        </span>
+                      </div>
+
+                      <div
+                        className="mt-3 pt-3 border-t border-dashed border-[color-mix(in_srgb,currentColor_18%,transparent)] min-h-[34px] flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] font-medium tabular-nums"
+                        style={{ color: 'var(--on-tint-muted)' }}
+                      >
+                        <span className="whitespace-nowrap">
+                          Service fee {formatINR(revenue.serviceFee)}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="whitespace-nowrap">
+                          GST {formatINR(revenue.gst)}
+                        </span>
+                      </div>
                     </div>
                   )}
 
-                  {/* KPI 3: Parked now (with circular utilization ring) */}
+                  {/* KPI 3: Parked now (--tint-3 / --on-tint + 56px utilization ring) */}
                   {operations && (
-                    <div className="p-5 sm:p-6 rounded-2xl liquid-glass border flex flex-col justify-between transition-colors">
-                      <div>
-                        <div className="flex items-center justify-between text-[var(--text-muted)] type-meta">
-                          <span className="font-medium">Parked now</span>
-                        </div>
-                        <div className="mt-3 flex items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <span className="type-kpi text-[var(--text)] block">
-                              {operations.parkedNowCount.toLocaleString('en-IN')}
-                            </span>
-                            <span className="type-meta text-[var(--text-muted)] tabular-nums mt-1 block">
-                              in {operations.liveSpaces.toLocaleString('en-IN')} live spaces
-                            </span>
-                          </div>
-                          <OccupancyRing percent={occupancyPct} />
-                        </div>
+                    <div className="p-[22px] min-h-[188px] rounded-[24px] bg-[var(--tint-3)] text-[var(--on-tint)] shadow-[var(--shadow-card)] border-0 dark:border dark:border-[var(--hairline)] flex flex-col justify-between transition-colors">
+                      <div className="min-h-[36px] flex items-start justify-between gap-2 text-[13px] font-medium leading-[1.35]">
+                        <span style={{ color: 'var(--on-tint-muted)' }}>Parked now</span>
+                        <InfoTip
+                          label="About parked now"
+                          content="Vehicles currently parked inside an active reservation window."
+                          align="right"
+                          tone="tint"
+                        />
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-[var(--border)] type-meta text-[var(--text-muted)] tabular-nums">
-                        <span className="font-semibold text-[var(--text)]">
-                          {operations.totalBays.toLocaleString('en-IN')}
-                        </span>{' '}
-                        bays in total
+                      <div className="min-h-[56px] flex items-center justify-between gap-3">
+                        <span className="text-[34px] leading-[1.08] font-[650] tabular-nums tracking-[-0.02em] block">
+                          {operations.parkedNowCount.toLocaleString('en-IN')}
+                        </span>
+                        {operations.totalBays > 0 && (
+                          <OccupancyRing percent={occupancyPct} />
+                        )}
+                      </div>
+
+                      <div
+                        className="min-h-[24px] mt-2 flex items-center text-xs tabular-nums"
+                        style={{ color: 'var(--on-tint-muted)' }}
+                      >
+                        in {operations.liveSpaces.toLocaleString('en-IN')} live spaces
+                      </div>
+
+                      <div
+                        className="mt-3 pt-3 border-t border-dashed border-[color-mix(in_srgb,currentColor_18%,transparent)] min-h-[34px] flex items-center text-[13px] font-medium tabular-nums"
+                        style={{ color: 'var(--on-tint-muted)' }}
+                      >
+                        <span>
+                          <span className="font-semibold text-[var(--on-tint)]">
+                            {operations.totalBays.toLocaleString('en-IN')}
+                          </span>{' '}
+                          bays in total
+                        </span>
                       </div>
                     </div>
                   )}
 
-                  {/* KPI 4: Verification queue */}
+                  {/* KPI 4: Verification queue (--tint-4 when pendingCount > 0, else .pm-card) */}
                   {verification && (
-                    <div className="p-5 sm:p-6 rounded-2xl liquid-glass border flex flex-col justify-between transition-colors">
-                      <div>
-                        <div className="flex items-center justify-between text-[var(--text-muted)] type-meta">
-                          <span className="font-medium">Verification queue</span>
-                        </div>
-                        <div className="mt-3 flex items-end justify-between gap-3">
-                          <div className="min-w-0">
-                            <span className="type-kpi text-[var(--text)] block">
-                              {verification.pendingCount.toLocaleString('en-IN')}
-                            </span>
-                            <span className="type-meta text-[var(--text-muted)] mt-1 block">
-                              spaces awaiting review
-                            </span>
-                          </div>
-                          <QueueMiniBars />
-                        </div>
+                    <div
+                      className={`p-[22px] min-h-[188px] rounded-[24px] flex flex-col justify-between transition-colors ${
+                        verification.pendingCount > 0
+                          ? 'bg-[var(--tint-4)] text-[var(--on-tint)] shadow-[var(--shadow-card)] border-0 dark:border dark:border-[var(--hairline)]'
+                          : 'pm-card text-[var(--text)]'
+                      }`}
+                    >
+                      <div className="min-h-[36px] flex items-start justify-between gap-2 text-[13px] font-medium leading-[1.35]">
+                        <span
+                          style={{
+                            color:
+                              verification.pendingCount > 0
+                                ? 'var(--on-tint-muted)'
+                                : 'var(--text-muted)',
+                          }}
+                        >
+                          Verification queue
+                        </span>
+                        <InfoTip
+                          label="About verification queue"
+                          content="Host parking spaces submitted and waiting for verification approval."
+                          align="right"
+                          tone={verification.pendingCount > 0 ? 'tint' : 'default'}
+                        />
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center type-meta">
+                      <div className="min-h-[56px] flex items-center justify-between gap-3">
+                        <span className="text-[34px] leading-[1.08] font-[650] tabular-nums tracking-[-0.02em] block">
+                          {verification.pendingCount.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+
+                      <div
+                        className="min-h-[24px] mt-2 flex items-center text-xs"
+                        style={{
+                          color:
+                            verification.pendingCount > 0
+                              ? 'var(--on-tint-muted)'
+                              : 'var(--text-muted)',
+                        }}
+                      >
+                        spaces awaiting review
+                      </div>
+
+                      <div className="mt-3 pt-3 border-t border-dashed border-[color-mix(in_srgb,currentColor_18%,transparent)] min-h-[34px] flex items-center">
                         <button
                           type="button"
                           onClick={() => navigate('/parking-spaces?status=pending')}
-                          className="min-h-[44px] -my-2.5 text-[var(--text)] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)] rounded"
+                          className="inline-flex items-center gap-1 text-[13px] font-medium underline underline-offset-3 hover:opacity-78 cursor-pointer"
                         >
                           <span>Review spaces</span>
                           <ArrowRight
-                            className="w-3.5 h-3.5 text-[var(--text-subtle)]"
+                            className="w-3.5 h-3.5"
                             aria-hidden="true"
                           />
                         </button>
@@ -734,39 +626,46 @@ const RealDashboardOverview: React.FC = () => {
 
             {/* 3. Lists & Top Cities */}
             {visibleListCount > 0 && (
-              <div className={`grid ${listGridColsClass} gap-6`}>
+              <div className={`grid ${listGridColsClass} gap-4 lg:gap-5`}>
                 {/* Parked now list (operations) */}
                 {operations && (
                   <section
                     aria-labelledby="overview-parked-now-heading"
-                    className="liquid-glass border rounded-2xl overflow-hidden flex flex-col transition-colors"
+                    className="pm-card-solid overflow-hidden flex flex-col"
                   >
-                    <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
+                    <div className="p-5 sm:px-6 border-b border-[var(--border)] flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <h2
-                          id="overview-parked-now-heading"
-                          className="type-card-title text-[var(--text)]"
-                        >
-                          Parked now
-                        </h2>
-                        <p className="type-meta text-[var(--text-muted)]">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h2
+                            id="overview-parked-now-heading"
+                            className="type-card-title text-[var(--text)]"
+                          >
+                            Parked now
+                          </h2>
+                          <LiveChip label="Live" />
+                          <InfoTip
+                            label="About live parked list"
+                            content="Active reservations currently inside their parking time window."
+                          />
+                        </div>
+                        <p className="type-meta text-[var(--text-muted)] mt-0.5">
                           Live vehicles inside their booking window
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => navigate('/bookings?status=active')}
-                        className="min-h-[44px] px-2.5 type-meta text-[var(--text)] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)] rounded"
+                        className="pm-link-more shrink-0"
                       >
                         <span>View all</span>
                         <ArrowRight
-                          className="w-3.5 h-3.5 text-[var(--text-subtle)]"
+                          className="w-3.5 h-3.5"
                           aria-hidden="true"
                         />
                       </button>
                     </div>
 
-                    <div className="p-4 flex-1 space-y-2.5">
+                    <div className="p-5 sm:p-6 flex-1 space-y-2.5">
                       {operations.parkedNow.length === 0 ? (
                         <div className="py-8 text-center">
                           <Car
@@ -792,44 +691,51 @@ const RealDashboardOverview: React.FC = () => {
                                 e.preventDefault();
                                 navigate(targetHref);
                               }}
-                              className="min-h-[44px] p-3.5 rounded-xl border hover:border-[var(--border-strong)] liquid-glass-subtle transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
+                              className="min-h-[44px] p-3.5 rounded-[18px] transition-colors hover:bg-[color-mix(in_srgb,var(--text)_4%,transparent)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
                             >
-                              <div className="space-y-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--text)] px-2.5 py-0.5 rounded-lg liquid-glass-subtle border border-[var(--border-strong)] whitespace-nowrap">
-                                    {isBike ? (
-                                      <Bike
-                                        className="w-3.5 h-3.5 text-[var(--text-muted)]"
-                                        aria-hidden="true"
-                                      />
-                                    ) : (
-                                      <Car
-                                        className="w-3.5 h-3.5 text-[var(--text-muted)]"
-                                        aria-hidden="true"
-                                      />
+                              <div className="flex items-center gap-3 min-w-0">
+                                <Avatar
+                                  id={item.bookingId || item.driverName}
+                                  name={item.driverName}
+                                  size="sm"
+                                />
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--text)] px-2.5 py-0.5 rounded-full bg-[var(--input)] whitespace-nowrap">
+                                      {isBike ? (
+                                        <Bike
+                                          className="w-3.5 h-3.5 text-[var(--text-muted)]"
+                                          aria-hidden="true"
+                                        />
+                                      ) : (
+                                        <Car
+                                          className="w-3.5 h-3.5 text-[var(--text-muted)]"
+                                          aria-hidden="true"
+                                        />
+                                      )}
+                                      <span>{item.vehicleNumber || 'No plate'}</span>
+                                    </span>
+                                    <span className="type-body font-semibold text-[var(--text)] truncate">
+                                      {item.driverName}
+                                    </span>
+                                  </div>
+                                  <div className="type-meta text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
+                                    <span className="truncate">{item.spaceTitle}</span>
+                                    {item.spaceCity && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span>{item.spaceCity}</span>
+                                      </>
                                     )}
-                                    <span>{item.vehicleNumber || 'No plate'}</span>
-                                  </span>
-                                  <span className="type-body font-semibold text-[var(--text)] truncate">
-                                    {item.driverName}
-                                  </span>
-                                </div>
-                                <div className="type-meta text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
-                                  <span className="truncate">{item.spaceTitle}</span>
-                                  {item.spaceCity && (
-                                    <>
-                                      <span aria-hidden="true">·</span>
-                                      <span>{item.spaceCity}</span>
-                                    </>
-                                  )}
-                                  {item.slotLabel && (
-                                    <>
-                                      <span aria-hidden="true">·</span>
-                                      <span className="font-mono font-medium text-[var(--text)]">
-                                        Slot {item.slotLabel}
-                                      </span>
-                                    </>
-                                  )}
+                                    {item.slotLabel && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="font-mono font-medium text-[var(--text)]">
+                                          Slot {item.slotLabel}
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
 
@@ -848,16 +754,22 @@ const RealDashboardOverview: React.FC = () => {
                 {verification && (
                   <section
                     aria-labelledby="overview-verification-queue-heading"
-                    className="liquid-glass border rounded-2xl overflow-hidden flex flex-col transition-colors"
+                    className="pm-card-solid overflow-hidden flex flex-col"
                   >
-                    <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
+                    <div className="p-5 sm:px-6 border-b border-[var(--border)] flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <h2
-                          id="overview-verification-queue-heading"
-                          className="type-card-title text-[var(--text)]"
-                        >
-                          Verification queue
-                        </h2>
+                        <div className="flex items-center gap-2">
+                          <h2
+                            id="overview-verification-queue-heading"
+                            className="type-card-title text-[var(--text)]"
+                          >
+                            Verification queue
+                          </h2>
+                          <InfoTip
+                            label="About verification queue list"
+                            content="Pending parking space submissions waiting for checklist review."
+                          />
+                        </div>
                         <p className="type-meta text-[var(--text-muted)]">
                           Submissions awaiting approval
                         </p>
@@ -865,17 +777,17 @@ const RealDashboardOverview: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => navigate('/parking-spaces?status=pending')}
-                        className="min-h-[44px] px-2.5 type-meta text-[var(--text)] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)] rounded"
+                        className="pm-link-more shrink-0"
                       >
                         <span>Open queue</span>
                         <ArrowRight
-                          className="w-3.5 h-3.5 text-[var(--text-subtle)]"
+                          className="w-3.5 h-3.5"
                           aria-hidden="true"
                         />
                       </button>
                     </div>
 
-                    <div className="p-4 flex-1 space-y-3">
+                    <div className="p-5 sm:p-6 flex-1 space-y-3">
                       {verification.pendingSpaces.length === 0 ? (
                         <div className="py-8 text-center">
                           <CheckCircle2
@@ -900,14 +812,14 @@ const RealDashboardOverview: React.FC = () => {
                           return (
                             <div
                               key={space.id}
-                              className="p-3.5 rounded-xl border hover:border-[var(--border-strong)] liquid-glass-subtle transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                              className="p-3.5 rounded-[18px] transition-colors hover:bg-[color-mix(in_srgb,var(--text)_4%,transparent)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                             >
                               <div className="flex items-center gap-3 min-w-0">
                                 <SafeImage
                                   src={space.imageUrl || undefined}
                                   alt={`Photo of ${space.title}`}
                                   hideFallbackText
-                                  className="w-12 h-10 sm:w-14 sm:h-12 rounded-lg object-cover border border-[var(--border)] shrink-0 bg-[var(--surface)]"
+                                  className="w-12 h-10 sm:w-14 sm:h-12 rounded-xl object-cover shrink-0 bg-[var(--input)]"
                                   loading="lazy"
                                 />
                                 <div className="space-y-0.5 min-w-0">
@@ -920,6 +832,7 @@ const RealDashboardOverview: React.FC = () => {
                                     </div>
                                   )}
                                   <div className="type-meta text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
+                                    <Avatar id={space.hostName} name={space.hostName} size="sm" className="!w-5 !h-5 !text-[9px]" />
                                     <span>Host: {space.hostName}</span>
                                     <span aria-hidden="true">·</span>
                                     <span>
@@ -932,7 +845,7 @@ const RealDashboardOverview: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => navigate(reviewTarget)}
-                                className="min-h-[44px] px-4 py-2 type-meta font-semibold text-[var(--text)] liquid-glass-subtle hover:border-[var(--border-strong)] border rounded-full transition-colors shrink-0 cursor-pointer touch-manipulation inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
+                                className="pm-btn-secondary-pill shrink-0 touch-manipulation"
                               >
                                 Review
                               </button>
@@ -944,59 +857,70 @@ const RealDashboardOverview: React.FC = () => {
                   </section>
                 )}
 
-                {/* Top cities this month (revenue) */}
+                {/* Top cities this month (Hero tone) */}
                 {revenue && (
                   <section
                     aria-labelledby="overview-top-cities-heading"
-                    className={`p-6 rounded-2xl liquid-glass border transition-colors ${
+                    className={`p-5 sm:p-6 rounded-[24px] bg-[var(--hero)] text-[var(--on-hero)] shadow-[var(--shadow-card)] border-0 dark:border dark:border-[var(--hairline)] transition-colors ${
                       visibleListCount === 3 ? 'lg:col-span-2' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3 mb-5">
                       <div>
-                        <h2
-                          id="overview-top-cities-heading"
-                          className="type-card-title text-[var(--text)]"
-                        >
-                          Top cities this month
-                        </h2>
-                        <p className="type-meta text-[var(--text-muted)] mt-0.5">
+                        <div className="flex items-center gap-2">
+                          <h2
+                            id="overview-top-cities-heading"
+                            className="type-card-title text-[var(--on-hero)]"
+                          >
+                            Top cities this month
+                          </h2>
+                          <InfoTip
+                            label="About top cities"
+                            content="Top 5 cities ranked by gross booking value for the selected billing month."
+                            onHero
+                          />
+                        </div>
+                        <p className="type-meta text-[var(--on-hero-muted)] mt-0.5">
                           Gross booking share compared against the leading city
                         </p>
                       </div>
-                      <span className="type-meta font-medium text-[var(--text-muted)] tabular-nums">
+                      <span className="type-meta font-medium text-[var(--on-hero-muted)] tabular-nums">
                         {selectedMonthLabel}
                       </span>
                     </div>
 
                     <div className="space-y-4">
                       {topCities.length === 0 ? (
-                        <p className="text-xs sm:text-sm text-[var(--text-muted)] py-4 text-center">
+                        <p className="text-xs sm:text-sm text-[var(--on-hero-muted)] py-4 text-center">
                           No paid bookings in this month yet.
                         </p>
                       ) : (
                         topCities.map((city, idx) => {
                           const percent = computeCityBarPercent(city.gbv, maxCityGbv);
+                          const sharePercent =
+                            cityShareBase > 0
+                              ? Math.min(100, Math.max(0, Math.round((city.gbv / cityShareBase) * 100)))
+                              : 0;
                           const isTopCity = idx === 0 && percent > 0;
 
                           return (
                             <div key={city.city} className="group space-y-1.5">
                               <div className="flex items-center justify-between gap-2 text-xs">
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="font-semibold text-[var(--text)] truncate">
+                                  <span className="font-semibold text-[var(--on-hero)] truncate">
                                     {city.city}
                                   </span>
                                   {isTopCity && (
-                                    <span className="text-[11px] font-medium text-[var(--text-subtle)] shrink-0">
+                                    <span className="text-[11px] font-medium text-[var(--on-hero-muted)] shrink-0">
                                       · Peak city
                                     </span>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-3 tabular-nums shrink-0">
-                                  <span className="text-[var(--text-muted)]">
+                                  <span className="text-[var(--on-hero-muted)]">
                                     {city.bookings.toLocaleString('en-IN')} bookings
                                   </span>
-                                  <span className="font-bold text-[var(--text)]">
+                                  <span className="font-bold text-[var(--on-hero)]">
                                     {formatINR(city.gbv)}
                                   </span>
                                 </div>
@@ -1006,30 +930,18 @@ const RealDashboardOverview: React.FC = () => {
                                 {/* Floating detail tooltip on row hover */}
                                 <div
                                   aria-hidden="true"
-                                  className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[var(--surface-contrast)] text-[var(--on-surface-contrast)] border border-[var(--border-strong)] text-[11px] font-medium float-elevated pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 z-20 whitespace-nowrap"
+                                  className="pm-tooltip hidden sm:flex items-center gap-2 !py-1.5 !px-3 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 z-20 whitespace-nowrap"
                                 >
                                   <span>{city.city}</span>
-                                  <span style={{ color: 'var(--hero-muted)' }}>·</span>
-                                  <span className="tabular-nums">{percent}% of peak</span>
+                                  <span className="opacity-65">·</span>
+                                  <span className="tabular-nums">{sharePercent}% of total</span>
                                 </div>
 
-                                <div
-                                  className="w-full bg-[var(--surface-2)] h-3.5 rounded-full overflow-hidden border border-[var(--border)] p-0.5"
-                                  role="progressbar"
-                                  aria-valuenow={percent}
-                                  aria-valuemin={0}
-                                  aria-valuemax={100}
-                                  aria-label={`${city.city}: ${formatINR(city.gbv)} (${percent}% of top city)`}
-                                >
-                                  <div
-                                    className={`h-full rounded-full transition-all duration-300 ${
-                                      isTopCity
-                                        ? 'bar-peak'
-                                        : 'bar-hatched border border-dashed border-[var(--border-strong)]'
-                                    }`}
-                                    style={{ width: `${percent}%` }}
-                                  />
-                                </div>
+                                <HatchedProgress
+                                  variant="hero"
+                                  percent={percent}
+                                  ariaLabel={`${city.city}: ${formatINR(city.gbv)} (${sharePercent}% of total)`}
+                                />
                               </div>
                             </div>
                           );
@@ -1093,13 +1005,13 @@ const MockDashboardOverview: React.FC = () => {
 
       {/* Top Banner Alert */}
       {pendingSpots.length > 0 && (
-        <div className="p-4 sm:px-5 rounded-2xl liquid-glass border border-[var(--status-warning-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[var(--text)] transition-colors">
+        <div className="p-4 sm:px-6 pm-card border-l-[3px] border-l-[var(--dot-warn)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[var(--text)] transition-colors">
           <div className="flex items-center gap-3">
             <div
               aria-hidden="true"
-              className="w-9 h-9 rounded-xl bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] flex items-center justify-center shrink-0"
+              className="w-9 h-9 rounded-full bg-[var(--warn-bg)] flex items-center justify-center shrink-0"
             >
-              <AlertTriangle className="w-4 h-4 text-[var(--status-warning)]" />
+              <AlertTriangle className="w-4 h-4 text-[var(--warn)]" />
             </div>
             <div className="type-body text-[var(--text)]">
               <span className="font-semibold text-[var(--text)]">Action Required: </span>
@@ -1111,7 +1023,7 @@ const MockDashboardOverview: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => navigate('/parking-spaces?status=pending')}
-              className="min-h-[44px] px-4 py-1.5 type-body font-semibold text-[var(--text)] liquid-glass-subtle hover:border-[var(--border-strong)] border rounded-full transition-colors cursor-pointer touch-manipulation inline-flex items-center justify-center whitespace-nowrap"
+              className="pm-btn-secondary-pill touch-manipulation"
             >
               Inspect Spots
             </button>
@@ -1120,145 +1032,185 @@ const MockDashboardOverview: React.FC = () => {
       )}
 
       {/* KPI Cards Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        <div className="p-5 sm:p-6 rounded-2xl bg-[var(--surface-contrast)] text-[var(--on-surface-contrast)] liquid-glass-contrast flex flex-col justify-between transition-colors">
-          <div>
-            <div className="flex items-center justify-between type-meta">
-              <span className="font-medium" style={{ color: 'var(--hero-muted)' }}>
-                Gross Bookings (Nov 2026)
-              </span>
-            </div>
-            <div className="mt-3 flex items-end justify-between gap-3">
-              <div>
-                <span className="type-kpi-hero text-[var(--on-surface-contrast)] block">
-                  {formatINR(currentStats.grossBookingValueINR)}
-                </span>
-                <div className="mt-2.5 flex items-center gap-1.5 type-meta">
-                  <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums"
-                    style={{
-                      backgroundColor: 'var(--hero-up-bg)',
-                      color: 'var(--hero-up)',
-                    }}
-                  >
-                    <TrendingUp className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>+24.8%</span>
-                  </span>
-                  <span className="text-[11px]" style={{ color: 'var(--hero-muted)' }}>
-                    vs last month
-                  </span>
-                </div>
-              </div>
-              <HeroMiniBars />
-            </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
+        <div className="p-[22px] min-h-[188px] rounded-[24px] bg-[var(--tint-1)] text-[var(--on-tint-1)] shadow-[var(--shadow-card)] border-0 dark:border dark:border-[var(--hairline)] flex flex-col justify-between transition-colors">
+          <div className="min-h-[36px] flex items-start justify-between gap-2 text-[13px] font-medium leading-[1.35]">
+            <span style={{ color: 'var(--on-tint-1-muted)' }}>
+              Gross Bookings (Nov 2026)
+            </span>
+            <InfoTip
+              label="About gross bookings"
+              content="Total paid by customers in this billing period including fees and taxes."
+              align="right"
+              tone="tint1"
+            />
+          </div>
+          <div className="min-h-[56px] flex items-center justify-between gap-3">
+            <span className="text-[34px] leading-[1.08] font-[650] tabular-nums tracking-[-0.02em] block">
+              {formatINR(currentStats.grossBookingValueINR)}
+            </span>
+          </div>
+          <div className="min-h-[24px] mt-2 flex items-center gap-1.5 text-xs">
+            <DeltaChip value="+24.8%" direction="up" variant="kpi1" />
+            <span style={{ color: 'var(--on-tint-1-muted)' }}>
+              vs previous month
+            </span>
           </div>
           <div
-            className="mt-4 pt-3 border-t type-meta tabular-nums"
+            className="mt-3 pt-3 border-t border-dashed border-[color-mix(in_srgb,currentColor_18%,transparent)] min-h-[34px] flex items-center text-[13px] font-medium tabular-nums"
+            style={{ color: 'var(--on-tint-1-muted)' }}
+          >
+            <span>
+              Bookings recorded:{' '}
+              <span className="font-semibold text-[var(--on-tint-1)]">
+                {bookings.length}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div className="p-[22px] min-h-[188px] rounded-[24px] bg-[var(--tint-2)] text-[var(--on-tint)] shadow-[var(--shadow-card)] border-0 dark:border dark:border-[var(--hairline)] flex flex-col justify-between transition-colors">
+          <div className="min-h-[36px] flex items-start justify-between gap-2 text-[13px] font-medium leading-[1.35]">
+            <span style={{ color: 'var(--on-tint-muted)' }}>Platform Commission (15%)</span>
+            <InfoTip
+              label="About platform commission"
+              content="Commission retained by ParkMitra alongside GST collected on intermediary fees."
+              align="right"
+              tone="tint"
+            />
+          </div>
+          <div className="min-h-[56px] flex items-center justify-between gap-3">
+            <span className="text-[34px] leading-[1.08] font-[650] tabular-nums tracking-[-0.02em]">
+              {formatINR(currentStats.platformCommissionINR)}
+            </span>
+          </div>
+          <div
+            className="min-h-[24px] mt-2 flex items-center text-xs tabular-nums"
+            style={{ color: 'var(--on-tint-muted)' }}
+          >
+            Host payouts{' '}
+            <span className="ml-1 font-semibold text-[var(--on-tint)]">
+              {formatINR(currentStats.hostPayoutsTotalINR)}
+            </span>
+          </div>
+          <div
+            className="mt-3 pt-3 border-t border-dashed border-[color-mix(in_srgb,currentColor_18%,transparent)] min-h-[34px] flex items-center text-[13px] font-medium"
+            style={{ color: 'var(--on-tint-muted)' }}
+          >
+            <span>
+              GST (18% on fee):{' '}
+              <span className="tabular-nums font-semibold text-[var(--on-tint)]">
+                {formatINR(currentStats.gstCollectedINR)}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div className="p-[22px] min-h-[188px] rounded-[24px] bg-[var(--tint-3)] text-[var(--on-tint)] shadow-[var(--shadow-card)] border-0 dark:border dark:border-[var(--hairline)] flex flex-col justify-between transition-colors">
+          <div className="min-h-[36px] flex items-start justify-between gap-2 text-[13px] font-medium leading-[1.35]">
+            <span style={{ color: 'var(--on-tint-muted)' }}>Active Parked Vehicles</span>
+            <InfoTip
+              label="About active parked vehicles"
+              content="Vehicles currently checked in across live registered parking bays."
+              align="right"
+              tone="tint"
+            />
+          </div>
+          <div className="min-h-[56px] flex items-center justify-between gap-3">
+            <span className="text-[34px] leading-[1.08] font-[650] tabular-nums tracking-[-0.02em] block">
+              {activeBookings.length}
+            </span>
+            {totalSlotsCount > 0 && <OccupancyRing percent={occupancyPct} />}
+          </div>
+          <div
+            className="min-h-[24px] mt-2 flex items-center text-xs tabular-nums"
+            style={{ color: 'var(--on-tint-muted)' }}
+          >
+            in {spots.filter((s) => s.isLive).length} live hubs
+          </div>
+          <div
+            className="mt-3 pt-3 border-t border-dashed border-[color-mix(in_srgb,currentColor_18%,transparent)] min-h-[34px] flex items-center text-[13px] font-medium"
+            style={{ color: 'var(--on-tint-muted)' }}
+          >
+            <span>
+              Total slots:{' '}
+              <span className="font-semibold text-[var(--on-tint)] tabular-nums">
+                {totalSlotsCount} bays
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`p-[22px] min-h-[188px] rounded-[24px] flex flex-col justify-between transition-colors ${
+            pendingSpots.length > 0
+              ? 'bg-[var(--tint-4)] text-[var(--on-tint)] shadow-[var(--shadow-card)] border-0 dark:border dark:border-[var(--hairline)]'
+              : 'pm-card text-[var(--text)]'
+          }`}
+        >
+          <div className="min-h-[36px] flex items-start justify-between gap-2 text-[13px] font-medium leading-[1.35]">
+            <span
+              style={{
+                color: pendingSpots.length > 0 ? 'var(--on-tint-muted)' : 'var(--text-muted)',
+              }}
+            >
+              Spot Verification Queue
+            </span>
+            <InfoTip
+              label="About verification queue"
+              content="Parking spaces submitted by hosts awaiting safety inspection."
+              align="right"
+              tone={pendingSpots.length > 0 ? 'tint' : 'default'}
+            />
+          </div>
+          <div className="min-h-[56px] flex items-center justify-between gap-3">
+            <span className="text-[34px] leading-[1.08] font-[650] tabular-nums tracking-[-0.02em] block">
+              {pendingSpots.length}
+            </span>
+          </div>
+          <div
+            className="min-h-[24px] mt-2 flex items-center text-xs"
             style={{
-              borderColor: 'var(--hero-track)',
-              color: 'var(--hero-muted)',
+              color: pendingSpots.length > 0 ? 'var(--on-tint-muted)' : 'var(--text-muted)',
             }}
           >
-            Bookings recorded:{' '}
-            <span className="font-semibold text-[var(--on-surface-contrast)]">
-              {bookings.length}
-            </span>
+            lots awaiting review
           </div>
-        </div>
-
-        <div className="p-5 sm:p-6 rounded-2xl liquid-glass border flex flex-col justify-between transition-colors">
-          <div>
-            <div className="flex items-center justify-between text-[var(--text-muted)] type-meta">
-              <span className="font-medium">Platform Commission (15%)</span>
-            </div>
-            <div className="mt-3">
-              <span className="type-kpi text-[var(--text)]">
-                {formatINR(currentStats.platformCommissionINR)}
-              </span>
-            </div>
-          </div>
-          <div className="mt-4 pt-3 border-t border-[var(--border)] type-meta text-[var(--text-muted)] font-sans">
-            <span>GST (18% on fee): </span>
-            <span className="tabular-nums font-semibold text-[var(--text)]">
-              {formatINR(currentStats.gstCollectedINR)}
-            </span>
-          </div>
-        </div>
-
-        <div className="p-5 sm:p-6 rounded-2xl liquid-glass border flex flex-col justify-between transition-colors">
-          <div>
-            <div className="flex items-center justify-between text-[var(--text-muted)] type-meta">
-              <span className="font-medium">Active Parked Vehicles</span>
-            </div>
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <div>
-                <span className="type-kpi text-[var(--text)] block">
-                  {activeBookings.length}
-                </span>
-                <span className="type-meta font-sans text-[var(--text-muted)] mt-1 block">
-                  in {spots.filter((s) => s.isLive).length} live hubs
-                </span>
-              </div>
-              <OccupancyRing percent={occupancyPct} />
-            </div>
-          </div>
-          <div className="mt-4 pt-3 border-t border-[var(--border)] type-meta font-sans text-[var(--text-muted)]">
-            <span>Total slots: </span>
-            <span className="font-semibold text-[var(--text)] tabular-nums">
-              {totalSlotsCount} bays
-            </span>
-          </div>
-        </div>
-
-        <div className="p-5 sm:p-6 rounded-2xl liquid-glass border flex flex-col justify-between transition-colors">
-          <div>
-            <div className="flex items-center justify-between text-[var(--text-muted)] type-meta">
-              <span className="font-medium">Spot Verification Queue</span>
-            </div>
-            <div className="mt-3 flex items-end justify-between gap-3">
-              <div>
-                <span className="type-kpi text-[var(--text)] block">
-                  {pendingSpots.length}
-                </span>
-                <span className="type-meta font-sans text-[var(--text-muted)] mt-1 block">
-                  lots awaiting review
-                </span>
-              </div>
-              <QueueMiniBars />
-            </div>
-          </div>
-          <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between type-meta">
+          <div className="mt-3 pt-3 border-t border-dashed border-[color-mix(in_srgb,currentColor_18%,transparent)] min-h-[34px] flex items-center">
             <button
               onClick={() => navigate('/parking-spaces?status=pending')}
-              className="text-[var(--text)] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+              className="inline-flex items-center gap-1 text-[13px] font-medium underline underline-offset-3 hover:opacity-78 cursor-pointer"
             >
-              <span>Review submissions</span>
-              <ArrowRight className="w-3.5 h-3.5 text-[var(--text-subtle)]" />
+              <span>Review spaces</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </div>
 
       {/* Two Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="liquid-glass border rounded-2xl overflow-hidden flex flex-col transition-colors">
-          <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
+        <div className="pm-card-solid overflow-hidden flex flex-col">
+          <div className="p-5 sm:px-6 border-b border-[var(--border)] flex items-center justify-between">
             <div>
-              <h2 className="type-card-title text-[var(--text)]">Parked now</h2>
-              <p className="type-meta text-[var(--text-muted)]">
+              <div className="flex items-center gap-2">
+                <h2 className="type-card-title text-[var(--text)]">Parked now</h2>
+                <LiveChip label="Live" />
+              </div>
+              <p className="type-meta text-[var(--text-muted)] mt-0.5">
                 Real-time parked sessions across lots
               </p>
             </div>
             <button
               onClick={() => setActiveTab('bookings')}
-              className="type-meta text-[var(--text)] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+              className="pm-link-more"
             >
               <span>View all</span>
-              <ArrowRight className="w-3 h-3 text-[var(--text-subtle)]" />
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="p-4 flex-1 space-y-3 overflow-y-auto max-h-[380px]">
+          <div className="p-5 sm:p-6 flex-1 space-y-3 overflow-y-auto max-h-[380px]">
             {activeBookings.length === 0 ? (
               <EmptyState
                 icon={Car}
@@ -1271,28 +1223,31 @@ const MockDashboardOverview: React.FC = () => {
               activeBookings.map((b) => (
                 <div
                   key={b.id}
-                  className="p-3.5 rounded-xl border hover:border-[var(--border-strong)] liquid-glass-subtle transition-colors flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-[18px] transition-colors hover:bg-[color-mix(in_srgb,var(--text)_4%,transparent)] flex items-center justify-between gap-3"
                 >
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-[var(--text)] px-2.5 py-0.5 rounded-lg liquid-glass-subtle border border-[var(--border-strong)] whitespace-nowrap">
-                        {b.vehicleNumber}
-                      </span>
-                      <span className="type-body text-[var(--text-muted)] truncate hidden sm:inline">
-                        {b.vehicleModel}
-                      </span>
-                      {b.vehicleType === 'ev_charging' && (
-                        <span className="text-[10px] font-medium text-[var(--status-success)] flex items-center gap-0.5 shrink-0">
-                          <Zap className="w-3 h-3" /> EV Bay
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar id={b.id || b.customerName} name={b.customerName} size="sm" />
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-[var(--text)] px-2.5 py-0.5 rounded-full bg-[var(--input)] whitespace-nowrap">
+                          {b.vehicleNumber}
                         </span>
-                      )}
-                    </div>
-                    <div className="type-meta text-[var(--text-muted)] flex items-center gap-1.5 truncate">
-                      <span className="truncate">{b.spotTitle}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono font-medium text-[var(--text)] shrink-0">
-                        {b.slotNumber}
-                      </span>
+                        <span className="type-body text-[var(--text-muted)] truncate hidden sm:inline">
+                          {b.vehicleModel}
+                        </span>
+                        {b.vehicleType === 'ev_charging' && (
+                          <span className="text-[10px] font-medium text-[var(--ok)] flex items-center gap-0.5 shrink-0">
+                            <Zap className="w-3 h-3" /> EV Bay
+                          </span>
+                        )}
+                      </div>
+                      <div className="type-meta text-[var(--text-muted)] flex items-center gap-1.5 truncate">
+                        <span className="truncate">{b.spotTitle}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono font-medium text-[var(--text)] shrink-0">
+                          {b.slotNumber}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
@@ -1302,7 +1257,7 @@ const MockDashboardOverview: React.FC = () => {
                         setSelectedBookingForDetail(b);
                         setActiveTab('bookings');
                       }}
-                      className="min-h-[44px] px-4 py-1 type-meta font-semibold text-[var(--text)] border border-[var(--border-strong)] rounded-full liquid-glass-subtle hover:border-[var(--accent)] transition-colors cursor-pointer touch-manipulation inline-flex items-center justify-center"
+                      className="pm-btn-secondary-pill touch-manipulation"
                     >
                       View
                     </button>
@@ -1313,22 +1268,22 @@ const MockDashboardOverview: React.FC = () => {
           </div>
         </div>
 
-        <div className="liquid-glass border rounded-2xl overflow-hidden flex flex-col transition-colors">
-          <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+        <div className="pm-card-solid overflow-hidden flex flex-col">
+          <div className="p-5 sm:px-6 border-b border-[var(--border)] flex items-center justify-between">
             <div>
               <h2 className="type-card-title text-[var(--text)]">Spot Verification Queue</h2>
               <p className="type-meta text-[var(--text-muted)]">Submissions awaiting safety review</p>
             </div>
             <button
               onClick={() => navigate('/parking-spaces?status=pending')}
-              className="type-meta text-[var(--text)] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+              className="pm-link-more"
             >
               <span>Open queue</span>
-              <ArrowRight className="w-3 h-3 text-[var(--text-subtle)]" />
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="p-4 flex-1 space-y-3 overflow-y-auto max-h-[380px]">
+          <div className="p-5 sm:p-6 flex-1 space-y-3 overflow-y-auto max-h-[380px]">
             {pendingSpots.length === 0 ? (
               <EmptyState
                 icon={CheckCircle2}
@@ -1339,13 +1294,13 @@ const MockDashboardOverview: React.FC = () => {
               pendingSpots.map((spot) => (
                 <div
                   key={spot.id}
-                  className="p-3.5 rounded-xl border hover:border-[var(--border-strong)] liquid-glass-subtle transition-colors flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-[18px] transition-colors hover:bg-[color-mix(in_srgb,var(--text)_4%,transparent)] flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <SafeImage
                       src={spot.photos[0]}
                       alt={`Facility photo of ${spot.title} in ${spot.city}`}
-                      className="w-12 h-10 sm:w-14 sm:h-12 rounded-lg object-cover border border-[var(--border)] shrink-0"
+                      className="w-12 h-10 sm:w-14 sm:h-12 rounded-xl object-cover shrink-0 bg-[var(--input)]"
                       loading="lazy"
                     />
                     <div className="space-y-0.5 min-w-0">
@@ -1353,6 +1308,9 @@ const MockDashboardOverview: React.FC = () => {
                         {spot.title}
                       </h3>
                       <div className="type-meta text-[var(--text-muted)] flex items-center gap-1.5 truncate">
+                        <Avatar id={spot.hostId || spot.hostName} name={spot.hostName} size="sm" className="!w-5 !h-5 !text-[9px]" />
+                        <span>{spot.hostName}</span>
+                        <span aria-hidden="true">·</span>
                         <span>{spot.city}</span>
                         <span aria-hidden="true">·</span>
                         <span>{spot.capacity.fourWheeler} bays</span>
@@ -1365,7 +1323,7 @@ const MockDashboardOverview: React.FC = () => {
                       setSelectedSpotForReview(spot);
                       navigate('/parking-spaces?status=pending');
                     }}
-                    className="min-h-[44px] px-4 py-1.5 type-meta font-semibold text-[var(--text)] liquid-glass-subtle hover:border-[var(--accent)] border border-[var(--border-strong)] rounded-full transition-colors shrink-0 cursor-pointer touch-manipulation inline-flex items-center justify-center"
+                    className="pm-btn-secondary-pill shrink-0 touch-manipulation"
                   >
                     Inspect
                   </button>
@@ -1377,48 +1335,54 @@ const MockDashboardOverview: React.FC = () => {
       </div>
 
       {/* Metro Hub Breakdown & Payment Gateways */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="p-6 rounded-2xl liquid-glass border lg:col-span-2 transition-colors">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
+        <div className="p-5 sm:p-6 rounded-[24px] bg-[var(--hero)] text-[var(--on-hero)] shadow-[var(--shadow-card)] border-0 dark:border dark:border-[var(--hairline)] lg:col-span-2 transition-colors">
           <div className="flex items-center justify-between mb-5">
-            <h3 className="type-card-title text-[var(--text)]">
-              Metro Hub Booking Volumes & Revenue
-            </h3>
-            <span className="type-meta text-[var(--text-muted)]">Current Month</span>
+            <div className="flex items-center gap-2">
+              <h3 className="type-card-title text-[var(--on-hero)]">
+                Metro Hub Booking Volumes &amp; Revenue
+              </h3>
+              <InfoTip
+                label="About metro hub breakdown"
+                content="Monthly booking volumes and revenue contribution by city."
+                onHero
+              />
+            </div>
+            <span className="type-meta text-[var(--on-hero-muted)]">Current Month</span>
           </div>
 
           <div className="space-y-4">
             {cityEntries.length === 0 ? (
-              <p className="type-body text-[var(--text-muted)]">No city transactions recorded yet.</p>
+              <p className="type-body text-[var(--on-hero-muted)]">No city transactions recorded yet.</p>
             ) : (
-              cityEntries.map(([city, data], idx) => {
+              cityEntries.map(([city, data]) => {
                 const percent = computeCityBarPercent(data.revenue, maxMockCityRevenue);
-                const isTopCity = idx === 0 && percent > 0;
+                const totalRev = currentStats.grossBookingValueINR || 1;
+                const sharePct = Math.min(100, Math.max(0, Math.round((data.revenue / totalRev) * 100)));
                 return (
-                  <div key={city} className="space-y-1.5">
+                  <div key={city} className="group space-y-1.5">
                     <div className="flex items-center justify-between type-body">
-                      <span className="font-semibold text-[var(--text)]">{city}</span>
+                      <span className="font-semibold text-[var(--on-hero)]">{city}</span>
                       <div className="flex items-center gap-3 tabular-nums">
-                        <span className="type-meta text-[var(--text-muted)]">{data.bookings} bookings</span>
-                        <span className="font-bold text-[var(--text)] font-mono">
+                        <span className="type-meta text-[var(--on-hero-muted)]">{data.bookings} bookings</span>
+                        <span className="font-bold text-[var(--on-hero)] font-mono">
                           {formatINR(data.revenue)}
                         </span>
                       </div>
                     </div>
-                    <div
-                      className="w-full liquid-glass-subtle h-3.5 rounded-full overflow-hidden border border-[var(--border)] p-0.5"
-                      role="progressbar"
-                      aria-valuenow={percent}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label={`${city} revenue share: ${percent}%`}
-                    >
+                    <div className="relative">
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          isTopCity
-                            ? 'bar-peak'
-                            : 'bar-hatched border border-dashed border-[var(--border-strong)]'
-                        }`}
-                        style={{ width: `${Math.max(percent, 8)}%` }}
+                        aria-hidden="true"
+                        className="pm-tooltip hidden sm:flex items-center gap-2 !py-1.5 !px-3 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 z-20 whitespace-nowrap"
+                      >
+                        <span>{city}</span>
+                        <span className="opacity-65">·</span>
+                        <span className="tabular-nums">{sharePct}% of total</span>
+                      </div>
+                      <HatchedProgress
+                        variant="hero"
+                        percent={Math.max(percent, 8)}
+                        ariaLabel={`${city} revenue share: ${sharePct}%`}
                       />
                     </div>
                   </div>
@@ -1428,7 +1392,7 @@ const MockDashboardOverview: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-6 rounded-2xl liquid-glass border transition-colors">
+        <div className="p-5 sm:p-6 pm-card-solid">
           <h3 className="type-card-title text-[var(--text)] mb-4">
             Payment Mode Distribution
           </h3>

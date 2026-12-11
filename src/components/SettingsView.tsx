@@ -28,6 +28,8 @@ import { AdminRole, AssignableAdminRole, User } from '../types';
 import { locationsService } from '../services/locationsService';
 import { IndianState, IndianCity } from '../data/locations';
 import { ConfirmDialog } from './ConfirmDialog';
+import { Avatar } from './common/Avatar';
+import { InfoTip } from './common/InfoTip';
 import { PALETTE_OPTIONS, THEME_OPTIONS } from '../utils/theme';
 import { isRealApi } from '../config/integration';
 import {
@@ -353,45 +355,20 @@ const MockSettingsView: React.FC = () => {
   };
 
   const getRoleBadge = (role: AdminRole | null) => {
-    switch (role) {
-      case 'superadmin':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border-strong)]">
-            <Lock className="w-3 h-3 text-[var(--accent-text)]" />
-            <span>Super Admin</span>
-          </span>
-        );
-      case 'admin':
-        return (
-          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border)]">
-            Admin
-          </span>
-        );
-      case 'operations':
-        return (
-          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--status-info-bg)] text-[var(--status-info)] border border-[var(--status-info-border)]">
-            Operations
-          </span>
-        );
-      case 'fieldofficer':
-        return (
-          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
-            Field Officer
-          </span>
-        );
-      case 'finance':
-        return (
-          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-text)] border border-[var(--border)]">
-            Finance
-          </span>
-        );
-      default:
-        return (
-          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)] capitalize">
-            {role || 'Staff'}
-          </span>
-        );
-    }
+    const labelMap: Record<string, string> = {
+      superadmin: 'Super Admin',
+      admin: 'Admin',
+      operations: 'Operations',
+      fieldofficer: 'Field Officer',
+      finance: 'Finance',
+    };
+    const isSuper = role === 'superadmin';
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--track)] text-[var(--text)] capitalize">
+        {isSuper && <Lock className="w-3 h-3 text-[var(--text-muted)]" aria-hidden="true" />}
+        <span>{(role && labelMap[role]) || role || 'Staff'}</span>
+      </span>
+    );
   };
 
   // Filtered states for searchable combobox
@@ -414,8 +391,8 @@ const MockSettingsView: React.FC = () => {
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 glass-popover text-[var(--text)] border px-4 py-3 rounded-2xl animate-in slide-in-from-top-2 duration-200 text-sm">
-          <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0" />
+        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 pm-popover text-[var(--text)] px-4 py-3 animate-in slide-in-from-top-2 duration-200 text-sm">
+          <CheckCircle2 className="w-4 h-4 text-[var(--ok)] shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -429,64 +406,58 @@ const MockSettingsView: React.FC = () => {
       </div>
 
       {/* Settings Navigation Tabs */}
-      <div className="inline-flex max-w-full items-center gap-1 p-1.5 liquid-glass-track border rounded-full overflow-x-auto type-body font-medium no-scrollbar">
+      <div role="tablist" aria-label="Settings sections" className="pm-tabs-track no-scrollbar">
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'pricing'}
           onClick={() => setActiveTab('pricing')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-            activeTab === 'pricing'
-              ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/45 border border-transparent'
-          }`}
+          className={`pm-tab ${activeTab === 'pricing' ? 'pm-tab--active' : ''}`}
         >
           <Sliders className="w-3.5 h-3.5" />
-          <span>Pricing & Commission</span>
+          <span>Pricing &amp; Commission</span>
           {isPricingDirty && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)]" title="Unsaved changes" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--dot-warn)]" title="Unsaved changes" />
           )}
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'company'}
           onClick={() => setActiveTab('company')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-            activeTab === 'company'
-              ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/45 border border-transparent'
-          }`}
+          className={`pm-tab ${activeTab === 'company' ? 'pm-tab--active' : ''}`}
         >
           <Building className="w-3.5 h-3.5" />
-          <span>Company & Invoices</span>
+          <span>Company &amp; Invoices</span>
           {isCompanyDirty && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)]" title="Unsaved changes" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--dot-warn)]" title="Unsaved changes" />
           )}
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'team'}
           onClick={() => setActiveTab('team')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-            activeTab === 'team'
-              ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/45 border border-transparent'
-          }`}
+          className={`pm-tab ${activeTab === 'team' ? 'pm-tab--active' : ''}`}
         >
           <UsersIcon className="w-3.5 h-3.5" />
-          <span>Admin Team & Roles</span>
-          <span className="font-mono tabular-nums text-[11px] text-[var(--text-subtle)]">
-            ({teamMembers.length})
-          </span>
+          <span>Admin Team &amp; Roles</span>
+          <span className="pm-tab-count">{teamMembers.length}</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'profile'}
           onClick={() => setActiveTab('profile')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-            activeTab === 'profile'
-              ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/45 border border-transparent'
-          }`}
+          className={`pm-tab ${activeTab === 'profile' ? 'pm-tab--active' : ''}`}
         >
           <UserIcon className="w-3.5 h-3.5" />
-          <span>My Profile & Security</span>
+          <span>My Profile &amp; Security</span>
           {isProfileDirty && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)]" title="Unsaved changes" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--dot-warn)]" title="Unsaved changes" />
           )}
         </button>
       </div>
@@ -494,25 +465,34 @@ const MockSettingsView: React.FC = () => {
       {/* Tab 1: Pricing Rules Form */}
       {activeTab === 'pricing' && (
         <form onSubmit={handlePricingSubmit(onPricingValid)} className="space-y-6">
-          <div className="p-6 rounded-2xl liquid-glass border space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
+          <div className="p-6 pm-card space-y-6">
+            <div className="flex items-center justify-between pb-6 border-b border-[var(--hairline)]">
               <div>
-                <h2 className="type-section-title text-[var(--text)]">Platform Fee & Tax Commission Rules</h2>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="type-section-title text-[var(--text)]">Platform Fee &amp; Tax Commission Rules</h2>
+                  <InfoTip
+                    label="Commission rules info"
+                    content="Applies to new bookings only. Existing bookings keep the rates they were created with."
+                  />
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[var(--track)] text-[var(--text)]">
+                    Version s1
+                  </span>
+                </div>
                 <p className="type-body text-[var(--text-muted)] mt-0.5">
                   Governs all fee calculations across bookings, receipts, and host payouts.
                 </p>
               </div>
               {isPricingDirty && (
-                <span className="px-2.5 py-1 rounded-full bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)] text-[11px] font-semibold">
+                <span className="px-2.5 py-1 rounded-full bg-[var(--warn-bg)] text-[var(--warn)] text-[11px] font-semibold">
                   Unsaved Changes
                 </span>
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5 text-xs">
               {/* Default Commission % Numeric Input (0-100, up to 2 decimal places) */}
               <div className="space-y-2">
-                <label htmlFor="commission-rate" className="font-semibold text-[var(--text)] block">
+                <label htmlFor="commission-rate" className="type-label text-[var(--text)] block">
                   Default Platform Commission Rate (%)
                 </label>
                 <div className="flex items-center gap-2">
@@ -523,12 +503,14 @@ const MockSettingsView: React.FC = () => {
                     min="0"
                     max="100"
                     {...registerPricing('defaultCommissionPercent', { valueAsNumber: true })}
-                    className="w-36 h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                    className={`pm-input !w-36 font-mono text-sm tabular-nums ${
+                      pricingErrors.defaultCommissionPercent ? 'pm-input--error' : ''
+                    }`}
                   />
                   <span className="text-[var(--text-subtle)] font-mono text-sm">%</span>
                 </div>
                 {pricingErrors.defaultCommissionPercent && (
-                  <p className="text-xs text-[var(--status-danger)]">{pricingErrors.defaultCommissionPercent.message}</p>
+                  <p className="pm-field-error">{pricingErrors.defaultCommissionPercent.message}</p>
                 )}
                 <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
                   Applies to new bookings only. Existing bookings keep the commission they were created with.
@@ -537,7 +519,7 @@ const MockSettingsView: React.FC = () => {
 
               {/* GST % Input */}
               <div className="space-y-2">
-                <label htmlFor="gst-rate" className="font-semibold text-[var(--text)] block">
+                <label htmlFor="gst-rate" className="type-label text-[var(--text)] block">
                   Intermediary Service Tax (GST on Convenience)
                 </label>
                 <div className="flex items-center gap-2">
@@ -547,12 +529,14 @@ const MockSettingsView: React.FC = () => {
                     min="0"
                     max="28"
                     {...registerPricing('gstPercent', { valueAsNumber: true })}
-                    className="w-36 h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                    className={`pm-input !w-36 font-mono text-sm tabular-nums ${
+                      pricingErrors.gstPercent ? 'pm-input--error' : ''
+                    }`}
                   />
                   <span className="text-[var(--text-subtle)] font-mono text-sm">% Standard GST</span>
                 </div>
                 {pricingErrors.gstPercent && (
-                  <p className="text-xs text-[var(--status-danger)]">{pricingErrors.gstPercent.message}</p>
+                  <p className="pm-field-error">{pricingErrors.gstPercent.message}</p>
                 )}
                 <p className="text-[11px] text-[var(--text-muted)]">
                   Statutory GST levied strictly on ParkMitra platform service commission fee.
@@ -561,49 +545,49 @@ const MockSettingsView: React.FC = () => {
             </div>
 
             {/* Commission History List */}
-            <div className="pt-4 border-t border-[var(--border)] space-y-3">
+            <div className="pt-6 border-t border-[var(--hairline)] space-y-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text)]">
                 <History className="w-3.5 h-3.5 text-[var(--text-subtle)]" />
                 <span>Commission Change History</span>
+                <InfoTip
+                  label="Commission history info"
+                  content="Recorded audit trail of platform commission percentage updates."
+                />
               </div>
-              <div className="rounded-xl border border-[var(--glass-border)] overflow-hidden glass-subtle">
-                {commissionHistory.length === 0 ? (
-                  <div className="p-4 text-xs text-[var(--text-muted)] text-center">
-                    No commission changes recorded yet.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[var(--border)]">
-                    {commissionHistory.map((rec) => (
-                      <div
-                        key={rec.id}
-                        className="p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                      >
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-semibold text-[var(--text)]">
-                              {rec.oldValue}% → {rec.newValue}%
-                            </span>
-                            {rec.reason && (
-                              <span className="text-[11px] text-[var(--text-muted)]">
-                                · {rec.reason}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11px] text-[var(--text-subtle)]">
-                            Changed by: {rec.changedBy}
+              {commissionHistory.length === 0 ? (
+                <div className="p-4 pm-inner text-xs text-[var(--text-muted)] text-center">
+                  No commission changes recorded yet.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {commissionHistory.map((rec) => (
+                    <div
+                      key={rec.id}
+                      className="p-4 pm-inner text-xs flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1.5">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[var(--pill-active)] text-[var(--text)] tabular-nums">
+                          {rec.oldValue}% → {rec.newValue}%
+                        </span>
+                        {rec.reason && (
+                          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                            {rec.reason}
                           </p>
-                        </div>
-                        <span className="text-[11px] font-mono text-[var(--text-subtle)] shrink-0">
+                        )}
+                      </div>
+                      <div className="sm:text-right shrink-0 space-y-0.5">
+                        <div className="text-xs font-medium text-[var(--text)]">{rec.changedBy}</div>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                           {new Date(rec.timestamp).toLocaleString([], {
                             dateStyle: 'medium',
                             timeStyle: 'short',
                           })}
-                        </span>
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -611,10 +595,10 @@ const MockSettingsView: React.FC = () => {
             <button
               type="submit"
               disabled={isPricingSubmitting || !isPricingDirty}
-              className="px-5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-40"
+              className="pm-btn-primary"
             >
               <Save className="w-4 h-4" />
-              <span>Save Pricing & Commission</span>
+              <span>Save Pricing &amp; Commission</span>
             </button>
           </div>
         </form>
@@ -623,8 +607,8 @@ const MockSettingsView: React.FC = () => {
       {/* Tab 2: Company Details Form (Searchable State and City Comboboxes) */}
       {activeTab === 'company' && (
         <form onSubmit={handleCompanySubmit(onCompanySubmit)} className="space-y-6">
-          <div className="p-6 rounded-2xl liquid-glass border space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
+          <div className="p-6 pm-card space-y-6">
+            <div className="flex items-center justify-between pb-6 border-b border-[var(--hairline)]">
               <div>
                 <h2 className="type-section-title text-[var(--text)]">Official Business Entity Details</h2>
                 <p className="type-body text-[var(--text-muted)] mt-0.5">
@@ -632,7 +616,7 @@ const MockSettingsView: React.FC = () => {
                 </p>
               </div>
               {isCompanyDirty && (
-                <span className="px-2.5 py-1 rounded-full bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)] text-[11px] font-semibold">
+                <span className="px-2.5 py-1 rounded-full bg-[var(--warn-bg)] text-[var(--warn)] text-[11px] font-semibold">
                   Unsaved Changes
                 </span>
               )}
@@ -640,60 +624,62 @@ const MockSettingsView: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div className="space-y-1.5 md:col-span-2">
-                <label className="font-semibold text-[var(--text)] block">Registered Legal Entity Name</label>
+                <label className="type-label text-[var(--text)] block">Registered Legal Entity Name</label>
                 <input
                   type="text"
                   {...registerCompany('legalName')}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  className={`pm-input ${companyErrors.legalName ? 'pm-input--error' : ''}`}
                 />
                 {companyErrors.legalName && (
-                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.legalName.message}</p>
+                  <p className="pm-field-error">{companyErrors.legalName.message}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-semibold text-[var(--text)] block">Corporate Identity Number (CIN)</label>
+                <label className="type-label text-[var(--text)] block">Corporate Identity Number (CIN)</label>
                 <input
                   type="text"
                   {...registerCompany('cin')}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] uppercase transition-colors"
+                  className={`pm-input font-mono uppercase ${companyErrors.cin ? 'pm-input--error' : ''}`}
                 />
                 {companyErrors.cin && (
-                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.cin.message}</p>
+                  <p className="pm-field-error">{companyErrors.cin.message}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-semibold text-[var(--text)] block">Goods and Services Tax ID (GSTIN)</label>
+                <label className="type-label text-[var(--text)] block">Goods and Services Tax ID (GSTIN)</label>
                 <input
                   type="text"
                   {...registerCompany('gstin')}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] uppercase transition-colors"
+                  className={`pm-input font-mono uppercase ${companyErrors.gstin ? 'pm-input--error' : ''}`}
                 />
                 {companyErrors.gstin && (
-                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.gstin.message}</p>
+                  <p className="pm-field-error">{companyErrors.gstin.message}</p>
                 )}
               </div>
 
               <div className="space-y-1.5 md:col-span-2">
-                <label className="font-semibold text-[var(--text)] block">Registered Office Address</label>
+                <label className="type-label text-[var(--text)] block">Registered Office Address</label>
                 <input
                   type="text"
                   {...registerCompany('address')}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  className={`pm-input ${companyErrors.address ? 'pm-input--error' : ''}`}
                 />
                 {companyErrors.address && (
-                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.address.message}</p>
+                  <p className="pm-field-error">{companyErrors.address.message}</p>
                 )}
               </div>
 
               {/* State: Searchable Combobox */}
               <div className="space-y-1.5 relative" ref={stateComboboxRef}>
-                <label className="font-semibold text-[var(--text)] block">State / Union Territory</label>
+                <label className="type-label text-[var(--text)] block">State / Union Territory</label>
                 <div className="relative">
                   <div
                     onClick={() => setIsStateDropdownOpen((prev) => !prev)}
-                    className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] text-xs text-[var(--text)] flex items-center justify-between cursor-pointer focus-within:border-[var(--focus-ring)] transition-colors"
+                    className={`pm-input flex items-center justify-between cursor-pointer ${
+                      companyErrors.state ? 'pm-input--error' : ''
+                    }`}
                   >
                     <span className={selectedStateValue ? 'text-[var(--text)] font-medium' : 'text-[var(--text-subtle)]'}>
                       {selectedStateValue || 'Select Indian State / UT'}
@@ -702,8 +688,8 @@ const MockSettingsView: React.FC = () => {
                   </div>
 
                   {isStateDropdownOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1.5 z-30 glass-popover border rounded-2xl overflow-hidden max-h-56 flex flex-col">
-                      <div className="p-2 border-b border-[var(--border)] bg-[var(--glass-bg-subtle)]">
+                    <div className="absolute left-0 right-0 top-full mt-1.5 z-30 pm-popover rounded-3xl overflow-hidden max-h-56 flex flex-col">
+                      <div className="p-2 border-b border-[var(--hairline)]">
                         <div className="relative">
                           <Search className="w-3.5 h-3.5 text-[var(--text-subtle)] absolute left-2.5 top-1/2 -translate-y-1/2" />
                           <input
@@ -711,12 +697,12 @@ const MockSettingsView: React.FC = () => {
                             value={stateSearch}
                             onChange={(e) => setStateSearch(e.target.value)}
                             placeholder="Search state or code..."
-                            className="w-full pl-8 pr-2 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-lg text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                            className="pm-input !pl-8 !pr-2 !h-9 !min-h-[36px] !text-xs"
                             autoFocus
                           />
                         </div>
                       </div>
-                      <div className="overflow-y-auto divide-y divide-[var(--border)]">
+                      <div className="overflow-y-auto divide-y divide-[var(--hairline)]">
                         {filteredStates.map((s) => (
                           <div
                             key={s.code}
@@ -726,12 +712,14 @@ const MockSettingsView: React.FC = () => {
                               setStateSearch('');
                               setIsStateDropdownOpen(false);
                             }}
-                            className={`p-2.5 text-xs hover:bg-[var(--glass-bg-subtle)] cursor-pointer flex items-center justify-between ${
-                              selectedStateValue === s.name ? 'bg-[var(--accent-subtle)] font-semibold' : ''
+                            className={`p-2.5 text-xs cursor-pointer flex items-center justify-between ${
+                              selectedStateValue === s.name
+                                ? 'bg-[var(--tint-1)] text-[var(--on-tint-1)] font-semibold'
+                                : 'hover:bg-[var(--surface-2)] text-[var(--text)]'
                             }`}
                           >
                             <span>{s.name}</span>
-                            <span className="font-mono text-[10px] text-[var(--text-subtle)]">{s.code}</span>
+                            <span className={`font-mono text-[10px] ${selectedStateValue === s.name ? 'text-[var(--on-tint-1)]' : 'text-[var(--text-subtle)]'}`}>{s.code}</span>
                           </div>
                         ))}
                       </div>
@@ -739,13 +727,13 @@ const MockSettingsView: React.FC = () => {
                   )}
                 </div>
                 {companyErrors.state && (
-                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.state.message}</p>
+                  <p className="pm-field-error">{companyErrors.state.message}</p>
                 )}
               </div>
 
               {/* City: Searchable Combobox (Disabled until state is chosen, filtered to state) */}
               <div className="space-y-1.5 relative" ref={cityComboboxRef}>
-                <label className="font-semibold text-[var(--text)] block">City</label>
+                <label className="type-label text-[var(--text)] block">City</label>
                 <div className="relative">
                   <div
                     onClick={() => {
@@ -753,11 +741,11 @@ const MockSettingsView: React.FC = () => {
                         setIsCityDropdownOpen((prev) => !prev);
                       }
                     }}
-                    className={`w-full h-10 px-3.5 rounded-xl border border-[var(--border)] text-xs flex items-center justify-between transition-colors ${
+                    className={`pm-input flex items-center justify-between ${
                       !selectedStateValue
-                        ? 'opacity-50 cursor-not-allowed bg-[var(--glass-bg-subtle)] text-[var(--text-subtle)]'
-                        : 'bg-[var(--glass-bg-subtle)] text-[var(--text)] cursor-pointer'
-                    }`}
+                        ? 'opacity-50 cursor-not-allowed text-[var(--text-subtle)]'
+                        : 'cursor-pointer'
+                    } ${companyErrors.city ? 'pm-input--error' : ''}`}
                   >
                     <span className={selectedCityValue ? 'text-[var(--text)] font-medium' : 'text-[var(--text-subtle)]'}>
                       {!selectedStateValue
@@ -768,8 +756,8 @@ const MockSettingsView: React.FC = () => {
                   </div>
 
                   {isCityDropdownOpen && selectedStateValue && (
-                    <div className="absolute left-0 right-0 top-full mt-1.5 z-30 glass-popover border rounded-2xl overflow-hidden max-h-56 flex flex-col">
-                      <div className="p-2 border-b border-[var(--border)] bg-[var(--glass-bg-subtle)]">
+                    <div className="absolute left-0 right-0 top-full mt-1.5 z-30 pm-popover rounded-3xl overflow-hidden max-h-56 flex flex-col">
+                      <div className="p-2 border-b border-[var(--hairline)]">
                         <div className="relative">
                           <Search className="w-3.5 h-3.5 text-[var(--text-subtle)] absolute left-2.5 top-1/2 -translate-y-1/2" />
                           <input
@@ -777,12 +765,12 @@ const MockSettingsView: React.FC = () => {
                             value={citySearch}
                             onChange={(e) => setCitySearch(e.target.value)}
                             placeholder={`Search city in ${selectedStateValue}...`}
-                            className="w-full pl-8 pr-2 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-lg text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)]"
+                            className="pm-input !pl-8 !pr-2 !h-9 !min-h-[36px] !text-xs"
                             autoFocus
                           />
                         </div>
                       </div>
-                      <div className="overflow-y-auto divide-y divide-[var(--border)]">
+                      <div className="overflow-y-auto divide-y divide-[var(--hairline)]">
                         {filteredCities.length === 0 ? (
                           <div className="p-3 text-center text-[var(--text-muted)] text-xs">
                             No cities matching search.
@@ -796,12 +784,14 @@ const MockSettingsView: React.FC = () => {
                                 setCitySearch('');
                                 setIsCityDropdownOpen(false);
                               }}
-                              className={`p-2.5 text-xs hover:bg-[var(--glass-bg-subtle)] cursor-pointer flex items-center justify-between ${
-                                selectedCityValue === c.name ? 'bg-[var(--accent-subtle)] font-semibold' : ''
+                              className={`p-2.5 text-xs cursor-pointer flex items-center justify-between ${
+                                selectedCityValue === c.name
+                                  ? 'bg-[var(--tint-1)] text-[var(--on-tint-1)] font-semibold'
+                                  : 'hover:bg-[var(--surface-2)] text-[var(--text)]'
                               }`}
                             >
                               <span>{c.name}</span>
-                              {selectedCityValue === c.name && <Check className="w-3.5 h-3.5 text-[var(--accent-text)]" />}
+                              {selectedCityValue === c.name && <Check className="w-3.5 h-3.5 text-[var(--on-tint-1)]" />}
                             </div>
                           ))
                         )}
@@ -810,61 +800,61 @@ const MockSettingsView: React.FC = () => {
                   )}
                 </div>
                 {companyErrors.city && (
-                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.city.message}</p>
+                  <p className="pm-field-error">{companyErrors.city.message}</p>
                 )}
               </div>
 
               {/* Postal PIN Code (Validated as 6 digits) */}
               <div className="space-y-1.5">
-                <label className="font-semibold text-[var(--text)] block">Postal PIN Code (6 digits)</label>
+                <label className="type-label text-[var(--text)] block">Postal PIN Code (6 digits)</label>
                 <input
                   type="text"
                   maxLength={6}
                   {...registerCompany('pincode')}
                   placeholder="e.g. 560034"
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  className={`pm-input font-mono ${companyErrors.pincode ? 'pm-input--error' : ''}`}
                 />
                 {companyErrors.pincode && (
-                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.pincode.message}</p>
+                  <p className="pm-field-error">{companyErrors.pincode.message}</p>
                 )}
               </div>
 
               {/* Support Email */}
               <div className="space-y-1.5">
-                <label className="font-semibold text-[var(--text)] block">Customer Support Email</label>
+                <label className="type-label text-[var(--text)] block">Customer Support Email</label>
                 <input
                   type="email"
                   {...registerCompany('supportEmail')}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  className={`pm-input ${companyErrors.supportEmail ? 'pm-input--error' : ''}`}
                 />
                 {companyErrors.supportEmail && (
-                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.supportEmail.message}</p>
+                  <p className="pm-field-error">{companyErrors.supportEmail.message}</p>
                 )}
               </div>
 
               {/* Support Phone */}
               <div className="space-y-1.5">
-                <label className="font-semibold text-[var(--text)] block">Support Helpline Phone</label>
+                <label className="type-label text-[var(--text)] block">Support Helpline Phone</label>
                 <input
                   type="text"
                   {...registerCompany('supportPhone')}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  className={`pm-input font-mono ${companyErrors.supportPhone ? 'pm-input--error' : ''}`}
                 />
                 {companyErrors.supportPhone && (
-                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.supportPhone.message}</p>
+                  <p className="pm-field-error">{companyErrors.supportPhone.message}</p>
                 )}
               </div>
 
               {/* Website */}
               <div className="space-y-1.5">
-                <label className="font-semibold text-[var(--text)] block">Official Portal URL</label>
+                <label className="type-label text-[var(--text)] block">Official Portal URL</label>
                 <input
                   type="url"
                   {...registerCompany('website')}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] font-mono text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  className={`pm-input font-mono !text-xs ${companyErrors.website ? 'pm-input--error' : ''}`}
                 />
                 {companyErrors.website && (
-                  <p className="text-xs text-[var(--status-danger)]">{companyErrors.website.message}</p>
+                  <p className="pm-field-error">{companyErrors.website.message}</p>
                 )}
               </div>
             </div>
@@ -874,7 +864,7 @@ const MockSettingsView: React.FC = () => {
             <button
               type="submit"
               disabled={isCompanySubmitting || !isCompanyDirty}
-              className="px-5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-40"
+              className="pm-btn-primary"
             >
               <Save className="w-4 h-4" />
               <span>Save Company Details</span>
@@ -894,13 +884,14 @@ const MockSettingsView: React.FC = () => {
               </p>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setAddAdminModalOpen(true);
                 setUserSearch('');
                 setSelectedUser(null);
                 setAddAdminError(null);
               }}
-              className="self-start sm:self-auto px-4 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] type-body font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="pm-btn-primary-pill self-start sm:self-auto shrink-0"
             >
               <UserPlus className="w-4 h-4" />
               <span>Add Admin</span>
@@ -908,7 +899,7 @@ const MockSettingsView: React.FC = () => {
           </div>
 
           {/* Team Members List */}
-          <div className="rounded-2xl liquid-glass border divide-y divide-[var(--border)] overflow-hidden">
+          <div className="pm-card divide-y divide-[var(--hairline)] overflow-hidden">
             {teamMembers.length === 0 ? (
               <div className="px-5 py-8 text-center text-xs text-[var(--text-muted)]">
                 No administrative team members found. Use <span className="font-semibold text-[var(--text)]">Add Admin</span> to grant access to an existing user.
@@ -922,12 +913,10 @@ const MockSettingsView: React.FC = () => {
                 return (
                   <div
                     key={memberId}
-                    className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--glass-bg-subtle)] transition-colors"
+                    className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-2)] transition-colors"
                   >
                   <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-[var(--surface-2)] border border-[var(--border-strong)] text-[var(--text)] font-bold flex items-center justify-center text-sm shrink-0">
-                      {memberName.charAt(0)}
-                    </div>
+                    <Avatar id={memberId} name={memberName} />
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-sm text-[var(--text)]">{memberName}</span>
@@ -942,10 +931,10 @@ const MockSettingsView: React.FC = () => {
                     {/* Super Admin Row is Protected & Permanent */}
                     {isSuperAdmin ? (
                       <div
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-subtle border border-[var(--border-strong)] text-[11px] font-semibold text-[var(--text)] select-none"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--track)] text-[11px] font-semibold text-[var(--text)] select-none"
                         title="Permanent root authority · Cannot be changed, deactivated, or transferred"
                       >
-                        <Lock className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                        <Lock className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                         <span>Permanent Root</span>
                       </div>
                     ) : (
@@ -954,7 +943,7 @@ const MockSettingsView: React.FC = () => {
                         <select
                           value={member.role || ''}
                           onChange={(e) => handleRoleChange(memberId, e.target.value as AssignableAdminRole)}
-                          className="h-9 text-xs bg-[var(--glass-bg-subtle)] border border-[var(--border)] text-[var(--text)] rounded-xl px-3 cursor-pointer font-medium focus:outline-none focus:border-[var(--focus-ring)]"
+                          className="pm-select !w-auto cursor-pointer font-medium"
                         >
                           <option value="admin">Admin</option>
                           <option value="operations">Operations Lead</option>
@@ -966,8 +955,9 @@ const MockSettingsView: React.FC = () => {
 
                         {/* Remove Admin Access button */}
                         <button
+                          type="button"
                           onClick={() => setMemberToRemove({ id: memberId, name: memberName })}
-                          className="h-9 px-3 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:border-[var(--status-danger-border)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer flex items-center gap-1.5"
+                          className="pm-btn-ghost-pill hover:!text-[var(--bad)] hover:!bg-[var(--bad-bg)]"
                           title={`Revoke admin privileges for ${memberName}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -983,28 +973,28 @@ const MockSettingsView: React.FC = () => {
           </div>
 
           {/* Role Permissions Matrix Explanation */}
-          <div className="p-5 rounded-2xl glass-surface border border-[var(--glass-border)] text-xs space-y-3">
-            <div className="font-semibold text-[var(--text)] flex items-center gap-1.5">
+          <div className="p-6 pm-card text-xs space-y-6">
+            <div className="font-semibold text-[var(--text)] flex items-center gap-1.5 pb-6 border-b border-[var(--hairline)]">
               <Info className="w-3.5 h-3.5 text-[var(--text-subtle)]" />
               Role-Based Access Control (RBAC) Governance
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-[11px] text-[var(--text-muted)]">
-              <div className="p-3 rounded-xl glass-subtle border border-[var(--glass-border)]">
+              <div className="p-3.5 pm-inner">
                 <div className="font-bold text-[var(--text)] mb-1 flex items-center gap-1">
-                  <Lock className="w-3 h-3 text-[var(--accent-text)]" />
+                  <Lock className="w-3 h-3 text-[var(--text-muted)]" />
                   <span>Super Admin (Permanent)</span>
                 </div>
                 <p>Root authority. Exclusive access to Design System, full system controls, and staff assignments.</p>
               </div>
-              <div className="p-3 rounded-xl glass-subtle border border-[var(--glass-border)]">
+              <div className="p-3.5 pm-inner">
                 <div className="font-bold text-[var(--text)] mb-1">Operations</div>
                 <p>Live vehicle bookings, cancellations, rescheduling, user accounts, and banner management.</p>
               </div>
-              <div className="p-3 rounded-xl glass-subtle border border-[var(--glass-border)]">
+              <div className="p-3.5 pm-inner">
                 <div className="font-bold text-[var(--text)] mb-1">Field Officer</div>
                 <p>Physical site inspections, photographic audit, document KYC, and spot approvals.</p>
               </div>
-              <div className="p-3 rounded-xl glass-subtle border border-[var(--glass-border)]">
+              <div className="p-3.5 pm-inner">
                 <div className="font-bold text-[var(--text)] mb-1">Finance</div>
                 <p>Gross bookings, tax invoices, host NEFT payouts, GST ledger, and CSV exports.</p>
               </div>
@@ -1016,127 +1006,10 @@ const MockSettingsView: React.FC = () => {
       {/* Tab 4: My Profile, Security & Appearance */}
       {activeTab === 'profile' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Profile Details */}
-            <form
-              onSubmit={handleProfileSubmit(onProfileSubmit)}
-              className="p-6 rounded-2xl liquid-glass border space-y-5"
-            >
-              <div className="pb-3 border-b border-[var(--border)]">
-                <h2 className="type-card-title text-[var(--text)]">Personal Profile</h2>
-                <p className="type-meta text-[var(--text-muted)] mt-0.5">Your staff identification and contact info</p>
-              </div>
-
-              <div className="space-y-3.5 type-meta">
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-[var(--text)] block">Full Name</label>
-                  <input
-                    type="text"
-                    {...registerProfile('name')}
-                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
-                  />
-                  {profileErrors.name && (
-                    <p className="text-xs text-[var(--status-danger)]">{profileErrors.name.message}</p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-[var(--text)] block">Work Email</label>
-                  <input
-                    type="email"
-                    {...registerProfile('email')}
-                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
-                  />
-                  {profileErrors.email && (
-                    <p className="text-xs text-[var(--status-danger)]">{profileErrors.email.message}</p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-[var(--text)] block">Direct Mobile Phone</label>
-                  <input
-                    type="text"
-                    {...registerProfile('phone')}
-                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] font-mono type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={isProfileSubmitting || !isProfileDirty}
-                  className="px-4 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] type-meta font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-40"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>Save Profile</span>
-                </button>
-              </div>
-            </form>
-
-            {/* Change Password */}
-            <form
-              onSubmit={handlePasswordSubmit(onPasswordSubmit)}
-              className="p-6 rounded-2xl liquid-glass border space-y-5"
-            >
-              <div className="pb-3 border-b border-[var(--border)]">
-                <h2 className="type-card-title text-[var(--text)]">Security & Password</h2>
-                <p className="type-meta text-[var(--text-muted)] mt-0.5">Update your administrator sign-in password</p>
-              </div>
-
-              <div className="space-y-3.5 type-meta">
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-[var(--text)] block">Current Password</label>
-                  <input
-                    type="password"
-                    {...registerPassword('currentPassword')}
-                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
-                  />
-                  {passwordErrors.currentPassword && (
-                    <p className="text-xs text-[var(--status-danger)]">{passwordErrors.currentPassword.message}</p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-[var(--text)] block">New Password</label>
-                  <input
-                    type="password"
-                    {...registerPassword('newPassword')}
-                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
-                  />
-                  {passwordErrors.newPassword && (
-                    <p className="text-xs text-[var(--status-danger)]">{passwordErrors.newPassword.message}</p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-[var(--text)] block">Confirm New Password</label>
-                  <input
-                    type="password"
-                    {...registerPassword('confirmPassword')}
-                    className="w-full h-11 px-3.5 rounded-xl liquid-glass-subtle border focus:bg-[var(--surface)] type-body text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
-                  />
-                  {passwordErrors.confirmPassword && (
-                    <p className="text-xs text-[var(--status-danger)]">{passwordErrors.confirmPassword.message}</p>
-                  )}
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="submit"
-                  className="px-4 py-2.5 rounded-full liquid-glass-subtle hover:border-[var(--border-strong)] border text-[var(--text)] type-meta font-semibold transition-colors cursor-pointer"
-                >
-                  Update Password
-                </button>
-              </div>
-            </form>
-          </div>
-
           {/* Appearance Settings Card (Theme Mode & 4-Quadrant Colour Palette Switcher) */}
           <section
             aria-labelledby="appearance-heading"
-            className="p-6 rounded-2xl liquid-glass border space-y-5"
+            className="p-6 pm-card space-y-6"
           >
             <div>
               <h2 id="appearance-heading" className="type-section-title text-[var(--text)]">
@@ -1148,7 +1021,7 @@ const MockSettingsView: React.FC = () => {
             </div>
 
             {/* Theme Mode Row */}
-            <div className="pt-4 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="pt-6 border-t border-[var(--hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="type-body font-semibold text-[var(--text)]">Theme</div>
                 <p className="type-meta text-[var(--text-muted)] mt-0.5">
@@ -1157,9 +1030,9 @@ const MockSettingsView: React.FC = () => {
               </div>
 
               <div
-                role="group"
+                role="tablist"
                 aria-label="Theme mode"
-                className="inline-flex items-center gap-1 p-1 rounded-full liquid-glass-track border self-start sm:self-auto shrink-0"
+                className="pm-tabs-track no-scrollbar self-start sm:self-auto shrink-0"
               >
                 {THEME_OPTIONS.map((opt) => {
                   const isActive = theme === opt.value;
@@ -1168,15 +1041,12 @@ const MockSettingsView: React.FC = () => {
                     <button
                       key={opt.value}
                       type="button"
-                      aria-pressed={isActive}
+                      role="tab"
+                      aria-selected={isActive}
                       onClick={() => setTheme(opt.value)}
-                      className={`min-h-[36px] px-4 py-1.5 rounded-full type-meta flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                        isActive
-                          ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent'
-                      }`}
+                      className={`pm-tab !min-h-[40px] ${isActive ? 'pm-tab--active' : ''}`}
                     >
-                      <Icon className="w-3.5 h-3.5" />
+                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{opt.label}</span>
                     </button>
                   );
@@ -1185,18 +1055,18 @@ const MockSettingsView: React.FC = () => {
             </div>
 
             {/* Colour Palette Row */}
-            <div className="pt-4 border-t border-[var(--border)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="pt-6 border-t border-[var(--hairline)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="max-w-md">
                 <div className="type-body font-semibold text-[var(--text)]">Colour</div>
                 <p className="type-meta text-[var(--text-muted)] mt-0.5">
-                  Obsidian ink and warm stone by default. Status colours keep their meaning in every palette.
+                  Soft sage glass by default. Status colours keep their meaning in every palette.
                 </p>
               </div>
 
               <div
                 role="group"
                 aria-label="Colour palette"
-                className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto shrink-0"
+                className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5 w-full lg:w-auto shrink-0"
               >
                 {PALETTE_OPTIONS.map((opt) => {
                   const isSelected = palette === opt.id;
@@ -1206,15 +1076,16 @@ const MockSettingsView: React.FC = () => {
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => setPalette(opt.id)}
-                      className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[44px] px-3.5 py-2.5 rounded-[18px] border flex items-center justify-between gap-3 text-left transition-all cursor-pointer whitespace-nowrap ${
                         isSelected
-                          ? 'liquid-glass border-[var(--accent)] text-[var(--text)]'
-                          : 'liquid-glass-subtle hover:border-[var(--border-strong)] text-[var(--text)]'
+                          ? 'bg-[var(--pill-active)] border-transparent outline-2 outline-solid outline-[var(--ink)] -outline-offset-2 text-[var(--text)] shadow-xs'
+                          : 'bg-[var(--input)] border-[var(--hairline)] hover:border-[var(--border-strong)] text-[var(--text)]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
                         <span
                           aria-hidden="true"
+                          data-palette-swatch={opt.id}
                           className="w-7 h-7 rounded-lg overflow-hidden grid grid-cols-2 grid-rows-2 border border-[var(--border-strong)] shrink-0"
                         >
                           <span style={{ backgroundColor: opt.swatches[0] }} />
@@ -1225,8 +1096,8 @@ const MockSettingsView: React.FC = () => {
                         <span className="text-xs font-semibold">{opt.label}</span>
                       </div>
                       {isSelected && (
-                        <span className="w-4 h-4 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shrink-0">
-                          <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                        <span className="w-4 h-4 rounded-full bg-[var(--ink)] text-[var(--on-ink)] flex items-center justify-center shrink-0">
+                          <Check className="w-2.5 h-2.5" strokeWidth={3} aria-hidden="true" />
                         </span>
                       )}
                     </button>
@@ -1235,30 +1106,148 @@ const MockSettingsView: React.FC = () => {
               </div>
             </div>
           </section>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5">
+            {/* Profile Details */}
+            <form
+              onSubmit={handleProfileSubmit(onProfileSubmit)}
+              className="p-6 pm-card space-y-6"
+            >
+              <div className="pb-6 border-b border-[var(--hairline)]">
+                <h2 className="type-card-title text-[var(--text)]">Personal Profile</h2>
+                <p className="type-meta text-[var(--text-muted)] mt-0.5">Your staff identification and contact info</p>
+              </div>
+
+              <div className="space-y-3.5 type-meta">
+                <div className="space-y-1.5">
+                  <label className="type-label text-[var(--text)] block">Full Name</label>
+                  <input
+                    type="text"
+                    {...registerProfile('name')}
+                    className={`pm-input ${profileErrors.name ? 'pm-input--error' : ''}`}
+                  />
+                  {profileErrors.name && (
+                    <p className="pm-field-error">{profileErrors.name.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="type-label text-[var(--text)] block">Work Email</label>
+                  <input
+                    type="email"
+                    {...registerProfile('email')}
+                    className={`pm-input ${profileErrors.email ? 'pm-input--error' : ''}`}
+                  />
+                  {profileErrors.email && (
+                    <p className="pm-field-error">{profileErrors.email.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="type-label text-[var(--text)] block">Direct Mobile Phone</label>
+                  <input
+                    type="text"
+                    {...registerProfile('phone')}
+                    className="pm-input font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={isProfileSubmitting || !isProfileDirty}
+                  className="pm-btn-primary"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Profile</span>
+                </button>
+              </div>
+            </form>
+
+            {/* Change Password */}
+            <form
+              onSubmit={handlePasswordSubmit(onPasswordSubmit)}
+              className="p-6 pm-card space-y-6"
+            >
+              <div className="pb-6 border-b border-[var(--hairline)]">
+                <h2 className="type-card-title text-[var(--text)]">Security &amp; Password</h2>
+                <p className="type-meta text-[var(--text-muted)] mt-0.5">Update your administrator sign-in password</p>
+              </div>
+
+              <div className="space-y-3.5 type-meta">
+                <div className="space-y-1.5">
+                  <label className="type-label text-[var(--text)] block">Current Password</label>
+                  <input
+                    type="password"
+                    {...registerPassword('currentPassword')}
+                    className={`pm-input ${passwordErrors.currentPassword ? 'pm-input--error' : ''}`}
+                  />
+                  {passwordErrors.currentPassword && (
+                    <p className="pm-field-error">{passwordErrors.currentPassword.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="type-label text-[var(--text)] block">New Password</label>
+                  <input
+                    type="password"
+                    {...registerPassword('newPassword')}
+                    className={`pm-input ${passwordErrors.newPassword ? 'pm-input--error' : ''}`}
+                  />
+                  {passwordErrors.newPassword && (
+                    <p className="pm-field-error">{passwordErrors.newPassword.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="type-label text-[var(--text)] block">Confirm New Password</label>
+                  <input
+                    type="password"
+                    {...registerPassword('confirmPassword')}
+                    className={`pm-input ${passwordErrors.confirmPassword ? 'pm-input--error' : ''}`}
+                  />
+                  {passwordErrors.confirmPassword && (
+                    <p className="pm-field-error">{passwordErrors.confirmPassword.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  className="pm-btn-secondary"
+                >
+                  Update Password
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
       {/* Add Admin Modal */}
       {addAdminModalOpen && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setAddAdminModalOpen(false)} />
-          <div className="relative w-full max-w-lg glass-popover border rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+          <div className="fixed inset-0 pm-overlay" onClick={() => setAddAdminModalOpen(false)} />
+          <div className="relative w-full max-w-lg pm-dialog p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--hairline)]">
               <div className="flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-[var(--text-subtle)]" />
                 <h3 className="text-base font-bold text-[var(--text)]">Add Administrator</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setAddAdminModalOpen(false)}
                 aria-label="Close Add Administrator dialog"
-                className="text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                className="pm-btn-ghost-pill !min-w-[44px] !w-11 !h-11 !px-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {addAdminError && (
-              <div className="p-3 rounded-xl bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] text-xs flex items-center gap-2">
+              <div className="p-3 pm-alert-bad text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{addAdminError}</span>
               </div>
@@ -1267,7 +1256,7 @@ const MockSettingsView: React.FC = () => {
             <form onSubmit={handleAddAdminSubmit} className="space-y-4 text-xs">
               {/* Step 1: Search Existing Users */}
               <div className="space-y-1.5">
-                <label className="font-semibold text-[var(--text)] block">
+                <label className="type-label text-[var(--text)] block">
                   Search Existing ParkMitra Users (Name, Email, Mobile or ID)
                 </label>
                 <div className="relative">
@@ -1280,7 +1269,7 @@ const MockSettingsView: React.FC = () => {
                       if (selectedUser) setSelectedUser(null);
                     }}
                     placeholder="Type at least 3 characters to search users..."
-                    className="w-full h-10 pl-9 pr-3 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-xs text-[var(--text)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                    className="pm-input !pl-9 !pr-3"
                   />
                 </div>
 
@@ -1292,10 +1281,10 @@ const MockSettingsView: React.FC = () => {
 
                 {/* Search Results Dropdown List */}
                 {userSearch.trim().length >= 3 && (
-                  <div className="max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--glass-bg-subtle)] divide-y divide-[var(--border)]">
+                  <div className="max-h-48 overflow-y-auto rounded-[18px] border border-[var(--hairline)] bg-[var(--input)] divide-y divide-[var(--hairline)]">
                     {searchResults.length === 0 ? (
                       <div className="p-3 text-center text-[var(--text-muted)]">
-                        No registered ParkMitra users found matching "{userSearch}"
+                        No registered ParkMitra users found matching &quot;{userSearch}&quot;
                       </div>
                     ) : (
                       searchResults.map((u) => {
@@ -1310,27 +1299,30 @@ const MockSettingsView: React.FC = () => {
                                 setSelectedUser(u);
                               }
                             }}
-                            className={`p-2.5 flex items-center justify-between gap-2 transition-colors ${
+                            className={`p-2.5 flex items-center justify-between gap-2.5 transition-colors ${
                               isAlreadyAdmin
-                                ? 'opacity-50 cursor-not-allowed bg-[var(--surface)]'
+                                ? 'opacity-50 cursor-not-allowed bg-[var(--surface-2)]'
                                 : isSelected
-                                ? 'bg-[var(--accent-subtle)] border border-[var(--border-strong)] cursor-pointer'
-                                : 'hover:bg-[var(--surface)] cursor-pointer'
+                                ? 'bg-[var(--tint-1)] text-[var(--on-tint-1)] cursor-pointer'
+                                : 'hover:bg-[var(--surface-2)] cursor-pointer'
                             }`}
                           >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 font-semibold text-[var(--text)]">
-                                <span>{u.name}</span>
-                                <span className="font-mono text-[10px] text-[var(--text-subtle)]">({u.id})</span>
-                                {isAlreadyAdmin && (
-                                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
-                                    Already Admin
-                                  </span>
-                                )}
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Avatar id={u.id} name={u.name} size="sm" />
+                              <div className="min-w-0">
+                                <div className={`flex items-center gap-1.5 font-semibold ${isSelected ? 'text-[var(--on-tint-1)]' : 'text-[var(--text)]'}`}>
+                                  <span>{u.name}</span>
+                                  <span className={`font-mono text-[10px] ${isSelected ? 'text-[var(--on-tint-muted)]' : 'text-[var(--text-subtle)]'}`}>({u.id})</span>
+                                  {isAlreadyAdmin && (
+                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--track)] text-[var(--text)]">
+                                      Already Admin
+                                    </span>
+                                  )}
+                                </div>
+                                <div className={`text-[11px] truncate ${isSelected ? 'text-[var(--on-tint-muted)]' : 'text-[var(--text-muted)]'}`}>{u.email} · {u.mobile}</div>
                               </div>
-                              <div className="text-[11px] text-[var(--text-muted)] truncate">{u.email} · {u.mobile}</div>
                             </div>
-                            {isSelected && <Check className="w-4 h-4 text-[var(--accent-text)] shrink-0" />}
+                            {isSelected && <Check className="w-4 h-4 text-[var(--on-tint-1)] shrink-0" />}
                           </div>
                         );
                       })
@@ -1341,7 +1333,7 @@ const MockSettingsView: React.FC = () => {
 
               {/* Selected User Confirmation */}
               {selectedUser && (
-                <div className="p-3 rounded-xl glass-subtle border border-[var(--border-strong)] space-y-1">
+                <div className="p-3.5 pm-inner space-y-1">
                   <div className="text-[11px] font-semibold text-[var(--text-subtle)]">
                     Selected ParkMitra User
                   </div>
@@ -1352,13 +1344,13 @@ const MockSettingsView: React.FC = () => {
 
               {/* Step 2: Choose Role */}
               <div className="space-y-1.5">
-                <label className="font-semibold text-[var(--text)] block">
+                <label className="type-label text-[var(--text)] block">
                   Assign Administrative Role
                 </label>
                 <select
                   value={selectedRole}
                   onChange={(e) => setSelectedRole(e.target.value as AssignableAdminRole)}
-                  className="w-full h-10 px-3 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] cursor-pointer"
+                  className="pm-select cursor-pointer"
                 >
                   <option value="admin">Admin</option>
                   <option value="operations">Operations (Bookings, Reschedules, Banners)</option>
@@ -1376,14 +1368,14 @@ const MockSettingsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAddAdminModalOpen(false)}
-                  className="px-4 py-2 rounded-xl glass-subtle border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] font-semibold text-xs cursor-pointer"
+                  className="pm-btn-ghost-pill"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!selectedUser || isSubmittingAdmin}
-                  className="px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-40"
+                  className="pm-btn-primary"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>{isSubmittingAdmin ? 'Adding...' : 'Add to Admin Team'}</span>
@@ -1577,9 +1569,9 @@ const RealSettingsView: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-20 right-4 sm:right-6 lg:right-8 z-50 flex items-center gap-2 glass-popover text-[var(--text)] border px-4 py-3 rounded-2xl animate-in slide-in-from-top-2 duration-200 text-sm max-w-[calc(100vw-2rem)]"
+          className="fixed top-20 right-4 sm:right-6 lg:right-8 z-50 flex items-center gap-2 pm-popover text-[var(--text)] px-4 py-3 animate-in slide-in-from-top-2 duration-200 text-sm max-w-[calc(100vw-2rem)]"
         >
-          <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0" aria-hidden="true" />
+          <CheckCircle2 className="w-4 h-4 text-[var(--ok)] shrink-0" aria-hidden="true" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -1597,7 +1589,7 @@ const RealSettingsView: React.FC = () => {
         <div
           role="tablist"
           aria-label="Settings sections"
-          className="inline-flex max-w-full items-center gap-1 p-1.5 liquid-glass-track border rounded-full overflow-x-auto type-body font-medium no-scrollbar"
+          className="pm-tabs-track no-scrollbar"
         >
           {tabConfigs.map((tab, idx) => {
             const Icon = tab.icon;
@@ -1613,10 +1605,8 @@ const RealSettingsView: React.FC = () => {
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => handleSelectTab(tab.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
-                  isActive
-                    ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--glass-border)] shadow-xs font-semibold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/45 border border-transparent'
+                className={`pm-tab !min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  isActive ? 'pm-tab--active' : ''
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

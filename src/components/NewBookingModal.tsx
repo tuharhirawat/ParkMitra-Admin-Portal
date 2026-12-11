@@ -514,16 +514,16 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-t-2xl sm:rounded-xl shadow-2xl max-w-xl w-full max-h-[96dvh] sm:max-h-[92vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:fade-in-50 duration-200">
+    <div className="fixed inset-0 z-50 pm-overlay flex items-end sm:items-center justify-center sm:p-4">
+      <div className="pm-dialog rounded-t-3xl sm:rounded-[28px] max-w-xl w-full max-h-[96dvh] sm:max-h-[92vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:fade-in-50 duration-200">
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between shrink-0 bg-[var(--surface)]">
+        <div className="px-5 py-4 border-b border-[var(--hairline)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[var(--accent-subtle)] border border-[var(--border)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[var(--tint-1)] border border-[var(--hairline)] text-[var(--on-tint-1)] flex items-center justify-center shrink-0">
               <CalendarPlus className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[var(--text)]">New Booking</h3>
+              <h3 className="type-section-title text-[var(--text)]">New Booking</h3>
               <p className="text-[11px] text-[var(--text-muted)]">
                 Reserve parking bays for registered ParkMitra drivers or new customers
               </p>
@@ -531,7 +531,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+            className="pm-btn-ghost-pill !p-0 !w-9 !min-h-9"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -540,7 +540,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
 
         {/* Success Toast Banner */}
         {toastMessage && (
-          <div className="p-3 bg-[var(--status-success-bg)] border-b border-[var(--status-success-border)] text-[var(--status-success)] text-xs font-semibold flex items-center gap-2 animate-in fade-in-50 duration-150">
+          <div className="p-3 bg-[var(--ok-bg)] border-b border-[var(--hairline)] text-[var(--ok)] text-xs font-semibold flex items-center gap-2 animate-in fade-in-50 duration-150">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{toastMessage}</span>
           </div>
@@ -548,7 +548,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
 
         {/* Global Error Banner */}
         {formError && (
-          <div className="p-3 bg-[var(--status-danger-bg)] border-b border-[var(--status-danger-border)] text-[var(--status-danger)] text-xs font-medium flex items-center gap-2">
+          <div className="p-3 pm-alert-bad rounded-none border-x-0 border-t-0 text-xs font-medium flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{formError}</span>
           </div>
@@ -559,42 +559,42 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
           {/* =========================================================================
               A. DRIVER SECTION (Top of the Form)
              ========================================================================= */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3.5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+          <div className="p-4 pm-inner space-y-3.5">
+            <div className="flex flex-col gap-2.5 pb-2.5 border-b border-[var(--hairline)]">
               <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+                <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                   A
                 </span>
                 Driver & Customer Information
               </span>
 
               {/* Driver Type Toggle */}
-              <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] self-start sm:self-auto">
+              <div className="pm-tabs-track self-start" role="tablist" aria-label="Driver type">
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={watchDriverType === 'existing'}
                   onClick={() => {
                     setValue('driverType', 'existing');
                     setFormError(null);
                   }}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                    watchDriverType === 'existing'
-                      ? 'bg-[var(--surface-2)] text-[var(--text)] font-semibold shadow-xs border border-[var(--border-strong)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                  className={`pm-tab !min-h-[32px] !px-3 !text-xs ${
+                    watchDriverType === 'existing' ? 'pm-tab--active' : ''
                   }`}
                 >
                   Existing ParkMitra User
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={watchDriverType === 'new'}
                   onClick={() => {
                     setValue('driverType', 'new');
                     handleClearUser();
                     setFormError(null);
                   }}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                    watchDriverType === 'new'
-                      ? 'bg-[var(--surface-2)] text-[var(--text)] font-semibold shadow-xs border border-[var(--border-strong)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                  className={`pm-tab !min-h-[32px] !px-3 !text-xs ${
+                    watchDriverType === 'new' ? 'pm-tab--active' : ''
                   }`}
                 >
                   Not an existing user
@@ -623,7 +623,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                           if (searchQuery.trim().length >= 3) setIsSearchOpen(true);
                         }}
                         placeholder="Search by name, phone, email, ID, or vehicle number..."
-                        className="w-full h-11 pl-9 pr-9 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)]"
+                        className={`pm-input pl-9 pr-9 !text-xs ${errors.existingUserId ? 'pm-input--error' : ''}`}
                       />
                       {isSearchingUsers && (
                         <Loader2 className="w-4 h-4 text-[var(--accent-text)] animate-spin absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -640,10 +640,10 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
 
                     {/* Combobox Search Results Dropdown */}
                     {isSearchOpen && searchQuery.trim().length >= 3 && (
-                      <div className="absolute left-0 right-0 mt-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-xl max-h-56 overflow-y-auto z-40 divide-y divide-[var(--border)] animate-in fade-in-50 duration-150">
+                      <div className="absolute left-0 right-0 mt-1 pm-popover rounded-[18px] max-h-56 overflow-y-auto z-40 divide-y divide-[var(--hairline)] animate-in fade-in-50 duration-150">
                         {isSearchingUsers ? (
                           <div className="p-4 text-center text-xs text-[var(--text-muted)] flex items-center justify-center gap-2">
-                            <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" />
+                            <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-text)]" />
                             <span>Searching ParkMitra accounts...</span>
                           </div>
                         ) : searchResults.length === 0 ? (
@@ -668,7 +668,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                                   <span className="font-mono">{maskPhone(u.mobile)}</span>
                                 </div>
                               </div>
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-subtle)] uppercase shrink-0">
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--text-subtle)] uppercase shrink-0">
                                 {u.id}
                               </span>
                             </button>
@@ -678,22 +678,22 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                     )}
 
                     {errors.existingUserId && (
-                      <p className="text-[11px] text-[var(--status-danger)] mt-1">
+                      <p className="pm-field-error">
                         {errors.existingUserId.message}
                       </p>
                     )}
                   </div>
                 ) : (
                   /* Auto-filled selected user card with Clear action */
-                  <div className="p-3 bg-[var(--surface)] border border-[var(--border-strong)] rounded-lg flex items-center justify-between gap-3">
+                  <div className="p-3 bg-[var(--card-solid)] border border-[var(--hairline)] rounded-[18px] flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-[var(--accent-subtle)] text-[var(--accent-text)] flex items-center justify-center font-bold text-xs shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[var(--tint-1)] text-[var(--on-tint-1)] flex items-center justify-center font-bold text-xs shrink-0">
                         <UserCheck className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-xs text-[var(--text)] truncate">{selectedUser.name}</span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--surface-2)] text-[var(--text-subtle)]">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--text-subtle)]">
                             {selectedUser.id}
                           </span>
                         </div>
@@ -707,7 +707,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                     <button
                       type="button"
                       onClick={handleClearUser}
-                      className="px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface-2)] hover:bg-[var(--border)] rounded-md transition-colors cursor-pointer shrink-0"
+                      className="pm-btn-secondary-pill !min-h-[34px] !px-3 !text-xs shrink-0"
                     >
                       Clear
                     </button>
@@ -725,10 +725,10 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                     type="text"
                     {...register('driverName')}
                     placeholder="e.g. Rahul Sharma"
-                    className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                    className={`pm-input !px-3 !text-xs ${errors.driverName ? 'pm-input--error' : ''}`}
                   />
                   {errors.driverName && (
-                    <p className="text-[11px] text-[var(--status-danger)] mt-1">
+                    <p className="pm-field-error">
                       {errors.driverName.message}
                     </p>
                   )}
@@ -742,10 +742,10 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                     inputMode="tel"
                     {...register('driverMobile')}
                     placeholder="+91 98765 43210"
-                    className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs font-mono text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                    className={`pm-input !px-3 !text-xs font-mono ${errors.driverMobile ? 'pm-input--error' : ''}`}
                   />
                   {errors.driverMobile && (
-                    <p className="text-[11px] text-[var(--status-danger)] mt-1">
+                    <p className="pm-field-error">
                       {errors.driverMobile.message}
                     </p>
                   )}
@@ -757,9 +757,9 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
           {/* =========================================================================
               B. VEHICLE SECTION
              ========================================================================= */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3.5">
-            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--border)]">
-              <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+          <div className="p-4 pm-inner space-y-3.5">
+            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--hairline)]">
+              <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                 B
               </span>
               Vehicle Details
@@ -790,7 +790,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                           setValue('vehicleCategory', v.category);
                         }
                       }}
-                      className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                      className="pm-select !px-3 !text-xs font-medium"
                     >
                       {userVehicles.map((v) => (
                         <option key={v.id} value={v.id}>
@@ -800,12 +800,12 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                     </select>
 
                     {/* Auto-populated read-only preview of selected vehicle */}
-                    <div className="mt-2.5 p-3 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between text-xs">
+                    <div className="mt-2.5 p-3 rounded-[18px] bg-[var(--card-solid)] border border-[var(--hairline)] flex items-center justify-between text-xs">
                       <div>
                         <span className="text-[10px] text-[var(--text-subtle)] uppercase tracking-wide block">Vehicle Name:</span>
                         <span className="font-semibold text-[var(--text)]">{watchVehiclePlate} · {watch('vehicleName')}</span>
                       </div>
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-2)] border border-[var(--border-strong)] text-[var(--text)] capitalize">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--text)] capitalize">
                         {watchVehicleCategory.replace('_', ' ')}
                       </span>
                     </div>
@@ -817,7 +817,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
             {/* B2. Existing User has NO vehicles on file Notice */}
             {watchDriverType === 'existing' && selectedUser && hasNoVehiclesOnFile && (
               <div className="space-y-3">
-                <div className="p-3 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)] rounded-lg text-xs flex items-center gap-2">
+                <div className="p-3 pm-alert-warn text-xs flex items-center gap-2">
                   <Info className="w-4 h-4 shrink-0" />
                   <span>No registered vehicles found on file for this user. Enter vehicle details manually for this booking:</span>
                 </div>
@@ -831,10 +831,10 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                       type="text"
                       {...register('vehiclePlate')}
                       placeholder="KA 01 AB 1234"
-                      className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs font-mono uppercase text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                      className={`pm-input !px-3 !text-xs font-mono uppercase ${errors.vehiclePlate ? 'pm-input--error' : ''}`}
                     />
                     {errors.vehiclePlate && (
-                      <p className="text-[11px] text-[var(--status-danger)] mt-1">{errors.vehiclePlate.message}</p>
+                      <p className="pm-field-error">{errors.vehiclePlate.message}</p>
                     )}
                   </div>
                   <div>
@@ -845,10 +845,10 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                       type="text"
                       {...register('vehicleName')}
                       placeholder="e.g. Tata Nexon EV"
-                      className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                      className={`pm-input !px-3 !text-xs ${errors.vehicleName ? 'pm-input--error' : ''}`}
                     />
                     {errors.vehicleName && (
-                      <p className="text-[11px] text-[var(--status-danger)] mt-1">{errors.vehicleName.message}</p>
+                      <p className="pm-field-error">{errors.vehicleName.message}</p>
                     )}
                   </div>
                   <div>
@@ -857,7 +857,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                     </label>
                     <select
                       {...register('vehicleCategory')}
-                      className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                      className="pm-select !px-3 !text-xs"
                     >
                       <option value="4_wheeler">4-Wheeler Car</option>
                       <option value="2_wheeler">2-Wheeler Motorcycle</option>
@@ -879,10 +879,10 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                     type="text"
                     {...register('vehiclePlate')}
                     placeholder="e.g. KA 01 AB 1234"
-                    className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs font-mono uppercase text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                    className={`pm-input !px-3 !text-xs font-mono uppercase ${errors.vehiclePlate ? 'pm-input--error' : ''}`}
                   />
                   {errors.vehiclePlate && (
-                    <p className="text-[11px] text-[var(--status-danger)] mt-1">{errors.vehiclePlate.message}</p>
+                    <p className="pm-field-error">{errors.vehiclePlate.message}</p>
                   )}
                 </div>
                 <div>
@@ -893,10 +893,10 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                     type="text"
                     {...register('vehicleName')}
                     placeholder="e.g. Maruti Swift"
-                    className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                    className={`pm-input !px-3 !text-xs ${errors.vehicleName ? 'pm-input--error' : ''}`}
                   />
                   {errors.vehicleName && (
-                    <p className="text-[11px] text-[var(--status-danger)] mt-1">{errors.vehicleName.message}</p>
+                    <p className="pm-field-error">{errors.vehicleName.message}</p>
                   )}
                 </div>
                 <div>
@@ -905,7 +905,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                   </label>
                   <select
                     {...register('vehicleCategory')}
-                    className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                    className="pm-select !px-3 !text-xs"
                   >
                     <option value="4_wheeler">4-Wheeler Car</option>
                     <option value="2_wheeler">2-Wheeler Motorcycle</option>
@@ -926,9 +926,9 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
           {/* =========================================================================
               C. PARKING FACILITY, DATE, START TIME, DURATION (HOURS)
              ========================================================================= */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3.5">
-            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--border)]">
-              <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+          <div className="p-4 pm-inner space-y-3.5">
+            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--hairline)]">
+              <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                 C
               </span>
               Facility & Time Window
@@ -941,7 +941,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
               </label>
               <select
                 {...register('facilityId')}
-                className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                className={`pm-select !px-3 !text-xs font-medium ${errors.facilityId ? 'pm-input--error' : ''}`}
               >
                 {spots.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -950,7 +950,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                 ))}
               </select>
               {errors.facilityId && (
-                <p className="text-[11px] text-[var(--status-danger)] mt-1">{errors.facilityId.message}</p>
+                <p className="pm-field-error">{errors.facilityId.message}</p>
               )}
             </div>
 
@@ -964,10 +964,10 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                   type="date"
                   min={todayStr}
                   {...register('bookingDate')}
-                  className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs font-medium text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                  className={`pm-input !px-3 !text-xs font-medium ${errors.bookingDate ? 'pm-input--error' : ''}`}
                 />
                 {errors.bookingDate && (
-                  <p className="text-[11px] text-[var(--status-danger)] mt-1">{errors.bookingDate.message}</p>
+                  <p className="pm-field-error">{errors.bookingDate.message}</p>
                 )}
               </div>
               <div>
@@ -978,10 +978,10 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                   type="time"
                   step="1800"
                   {...register('startTime')}
-                  className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs font-mono text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                  className={`pm-input !px-3 !text-xs font-mono ${errors.startTime ? 'pm-input--error' : ''}`}
                 />
                 {errors.startTime && (
-                  <p className="text-[11px] text-[var(--status-danger)] mt-1">{errors.startTime.message}</p>
+                  <p className="pm-field-error">{errors.startTime.message}</p>
                 )}
               </div>
               <div>
@@ -993,16 +993,16 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                     Ends {watchStartTime ? (toMinutes(watchStartTime) + watchDurationMinutes >= 1440 ? '23:59' : addMinutesToTime(watchStartTime, watchDurationMinutes)) : '--:--'}
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setValue('durationMinutes', Math.max(STEP_DURATION, watchDurationMinutes - STEP_DURATION))}
                     disabled={watchDurationMinutes <= STEP_DURATION}
-                    className="w-10 h-11 rounded-lg bg-[var(--surface)] hover:bg-[var(--border)] border border-[var(--border)] text-sm font-bold flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                    className="pm-btn-secondary-pill !p-0 !w-9 !min-h-[44px] !text-sm font-bold shrink-0"
                   >
                     -
                   </button>
-                  <div className="flex-1 h-11 px-2 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-center font-mono text-xs font-semibold flex items-center justify-center">
+                  <div className="flex-1 min-w-0 h-11 px-2 bg-[var(--input)] border border-[var(--hairline)] rounded-[14px] text-center font-mono text-[11px] font-semibold whitespace-nowrap flex items-center justify-center">
                     {Math.floor(watchDurationMinutes / 60) > 0 ? `${Math.floor(watchDurationMinutes / 60)}h` : ''}
                     {watchDurationMinutes % 60 > 0 ? ` ${watchDurationMinutes % 60}m` : ''}
                     {watchDurationMinutes % 60 === 0 && Math.floor(watchDurationMinutes / 60) === 0 ? '0m' : ''} ({watchDurationMinutes}m)
@@ -1015,7 +1015,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                       setValue('durationMinutes', clamped);
                     }}
                     disabled={toMinutes(watchStartTime) + watchDurationMinutes >= 1440}
-                    className="w-10 h-11 rounded-lg bg-[var(--surface)] hover:bg-[var(--border)] border border-[var(--border)] text-sm font-bold flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                    className="pm-btn-secondary-pill !p-0 !w-9 !min-h-[44px] !text-sm font-bold shrink-0"
                   >
                     +
                   </button>
@@ -1024,7 +1024,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
             </div>
 
             {isTimeInPast && (
-              <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-500 flex items-center gap-2">
+              <div className="p-2.5 pm-alert-bad text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>Cannot schedule a booking in the past. Please choose a future time for {selectedSpot.city} ({facilityTimezone}).</span>
               </div>
@@ -1034,10 +1034,10 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
           {/* =========================================================================
               D. PARKING SLOT (Available Slots Only)
              ========================================================================= */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3.5">
-            <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+          <div className="p-4 pm-inner space-y-3.5">
+            <div className="flex items-center justify-between pb-2 border-b border-[var(--hairline)]">
               <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+                <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                   D
                 </span>
                 Parking Slot Allocation
@@ -1057,17 +1057,17 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
               </label>
 
               {!isPrerequisitesComplete ? (
-                <div className="p-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-[11px] text-[var(--text-subtle)] flex items-center gap-2">
+                <div className="p-3 bg-[var(--card-solid)] border border-[var(--hairline)] rounded-[14px] text-[11px] text-[var(--text-subtle)] flex items-center gap-2">
                   <Info className="w-4 h-4 shrink-0 text-[var(--text-muted)]" />
                   <span>Complete Driver, Vehicle, and Time Window details above to view real-time available bays.</span>
                 </div>
               ) : isLoadingSlots ? (
-                <div className="h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                  <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" />
+                <div className="h-11 px-3 bg-[var(--card-solid)] border border-[var(--hairline)] rounded-[14px] flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                  <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-text)]" />
                   <span>Checking real-time slot occupancy across facilities...</span>
                 </div>
               ) : availableSlots.length === 0 ? (
-                <div className="p-3 bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg text-xs text-[var(--status-danger)] flex items-center gap-2">
+                <div className="p-3 pm-alert-bad text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>No slots available for this time. Try a different time or facility.</span>
                 </div>
@@ -1075,7 +1075,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                 <select
                   value={watchSlotId || ''}
                   onChange={(e) => setValue('slotId', e.target.value)}
-                  className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] rounded-lg text-xs font-mono font-semibold text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+                  className={`pm-select !px-3 !text-xs font-mono font-semibold ${errors.slotId ? 'pm-input--error' : ''}`}
                 >
                   {availableSlots.map((slot) => (
                     <option key={slot.slotId} value={slot.slotId}>
@@ -1086,7 +1086,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
               )}
 
               {errors.slotId && (
-                <p className="text-[11px] text-[var(--status-danger)] mt-1">{errors.slotId.message}</p>
+                <p className="pm-field-error">{errors.slotId.message}</p>
               )}
             </div>
           </div>
@@ -1094,16 +1094,16 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
           {/* =========================================================================
               E. TARIFF & ESTIMATED CHARGES
              ========================================================================= */}
-          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3.5">
-            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--border)]">
-              <span className="w-5 h-5 rounded-full bg-[var(--surface)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--border-strong)]">
+          <div className="p-4 pm-inner space-y-3.5">
+            <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5 pb-2 border-b border-[var(--hairline)]">
+              <span className="w-5 h-5 rounded-full bg-[var(--card-solid)] text-[var(--text)] text-[10px] font-mono font-bold flex items-center justify-center border border-[var(--hairline)]">
                 E
               </span>
               Tariff & Estimated Charges
             </span>
 
             {/* Financial Breakdown Preview */}
-            <div className="p-3.5 bg-[var(--surface)] border border-[var(--border)] rounded-lg space-y-2">
+            <div className="p-3.5 bg-[var(--card-solid)] border border-[var(--hairline)] rounded-[18px] space-y-2">
               <div className="flex justify-between items-center text-xs text-[var(--text-muted)]">
                 <span>
                   Base Tariff ({(watchDurationMinutes / 60).toFixed(1)} hrs @ {formatINR(selectedSpot.hourlyRate)}/hr)
@@ -1124,7 +1124,7 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
                   {formatINR(financials.taxAmount)}
                 </span>
               </div>
-              <div className="pt-2 border-t border-[var(--border)] flex justify-between items-center">
+              <div className="pt-2 border-t border-[var(--hairline)] flex justify-between items-center">
                 <div>
                   <span className="text-xs font-bold text-[var(--text)] block">Calculated Total</span>
                   <span className="text-[10px] text-[var(--text-subtle)]">Inclusive of GST</span>
@@ -1142,14 +1142,14 @@ const MockNewBookingModal: React.FC<NewBookingModalProps> = ({ isOpen, onClose }
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="min-h-[44px] px-4 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-2)] rounded-lg transition-colors cursor-pointer"
+              className="pm-btn-ghost-pill"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !watchSlotId || availableSlots.length === 0 || isTimeInPast}
-              className="min-h-[44px] px-6 text-xs font-semibold text-[var(--on-accent)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer touch-manipulation shadow-xs flex items-center gap-2"
+              className="pm-btn-primary px-6"
             >
               {isSubmitting ? (
                 <>

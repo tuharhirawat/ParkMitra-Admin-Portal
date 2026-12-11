@@ -45,28 +45,28 @@ export function getVerificationStatusBadge(status: VerificationStatus): {
     case 'approved':
       return {
         label: 'Approved & Live',
-        className: 'bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]',
+        className: 'bg-[var(--ok-bg)] text-[var(--ok)] border border-[var(--hairline)]',
       };
     case 'under_review':
       return {
         label: 'Under Inspection',
-        className: 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]',
+        className: 'bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--hairline)]',
       };
     case 'needs_clarification':
       return {
         label: 'Clarification Needed',
-        className: 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]',
+        className: 'bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--hairline)]',
       };
     case 'rejected':
       return {
         label: 'Rejected',
-        className: 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)]',
+        className: 'bg-[var(--bad-bg)] text-[var(--bad)] border border-[var(--hairline)]',
       };
     case 'pending':
     default:
       return {
         label: 'Pending Review',
-        className: 'bg-[var(--status-info-bg)] text-[var(--status-info)] border border-[var(--status-info-border)]',
+        className: 'bg-[var(--info-bg)] text-[var(--info)] border border-[var(--hairline)]',
       };
   }
 }

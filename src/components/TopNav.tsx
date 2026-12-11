@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Menu,
   Sun,
@@ -11,6 +11,10 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { AdminTab, ThemeMode } from '../types';
+import { Avatar } from './common/Avatar';
+import { isRealApi } from '../config/integration';
+import { useAdminDashboard } from '../hooks/useAdminDashboard';
+import { getCurrentIstYearMonth } from '../utils/dashboard';
 
 const TAB_LABELS: Record<AdminTab, string> = {
   overview: 'Operations Overview',
@@ -29,6 +33,7 @@ export const TopNav: React.FC<TopNavProps> = () => {
   const {
     activeTab,
     setActiveTab,
+    navigate,
     theme,
     setTheme,
     resolvedIsDark,
@@ -38,6 +43,17 @@ export const TopNav: React.FC<TopNavProps> = () => {
     switchRole,
     actualAdminRole,
   } = useAdmin();
+
+  const isDashboardReal = isRealApi('dashboard');
+  const canSeeOperations =
+    currentUser?.role === 'superadmin' ||
+    currentUser?.role === 'admin' ||
+    currentUser?.role === 'operations';
+  const currentIstMonth = useMemo(() => getCurrentIstYearMonth().key, []);
+  const { data: dashboardData } = useAdminDashboard(currentIstMonth, {
+    enabled: isDashboardReal && canSeeOperations,
+  });
+  const parkedNowCount = dashboardData?.operations?.parkedNowCount;
 
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -67,14 +83,8 @@ export const TopNav: React.FC<TopNavProps> = () => {
   const currentThemeIcon = resolvedIsDark ? Moon : Sun;
   const ActiveThemeIcon = theme === 'system' ? Laptop : currentThemeIcon;
 
-  const adminInitials = currentUser?.fullName
-    ? currentUser.fullName
-      .split(' ')
-      .map((p) => p[0])
-      .join('')
-      .substring(0, 2)
-      .toUpperCase()
-    : 'AD';
+  const adminName = currentUser?.fullName || currentUser?.name || 'Kunal Verma';
+  const adminAvatarId = currentUser?.userId || currentUser?.email || adminName;
 
   /**
    * TODO(API): Replace with real call.
@@ -88,20 +98,20 @@ export const TopNav: React.FC<TopNavProps> = () => {
   };
 
   return (
-    <header className="sticky top-2.5 sm:top-3 z-20 mx-4 sm:mx-6 lg:mx-8 mt-2.5 sm:mt-3 h-14 px-3.5 sm:px-5 rounded-2xl liquid-glass border flex items-center justify-between gap-3 sm:gap-6 shrink-0 transition-all">
+    <header className="sticky top-0 z-20 h-14 px-4 sm:px-6 pm-topbar flex items-center justify-between gap-3 sm:gap-6 shrink-0">
       {/* Zone 1: Mobile Hamburger & Contextual Workspace Label */}
       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
         {/* Mobile menu trigger (< 768px) */}
         <button
           onClick={() => setIsMobileSidebarOpen(true)}
-          className="md:hidden flex items-center justify-center w-10 h-10 -ml-1 rounded-xl text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--glass-bg-subtle)] transition-colors cursor-pointer touch-manipulation"
+          className="md:hidden flex items-center justify-center w-10 h-10 -ml-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer touch-manipulation"
           aria-label="Open navigation menu"
         >
           <Menu className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-2 min-w-0">
-          <span className="hidden sm:inline-block w-2 h-2 rounded-full bg-[var(--accent)] shrink-0 opacity-75" aria-hidden="true" />
+          <span className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-[var(--dot-ok)] shrink-0" aria-hidden="true" />
           <span className="type-body font-semibold text-[var(--text)] truncate tracking-[-0.01em]">
             {TAB_LABELS[activeTab] || 'ParkMitra HQ'}
           </span>
@@ -110,11 +120,25 @@ export const TopNav: React.FC<TopNavProps> = () => {
 
       {/* Zone 3: Actions, Theme Switcher & Admin Profile with Logout */}
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        {isDashboardReal && canSeeOperations && typeof parkedNowCount === 'number' && (
+          <button
+            type="button"
+            onClick={() => navigate('/bookings?status=active')}
+            className="hidden sm:inline-flex pm-live-chip cursor-pointer hover:opacity-90 transition-opacity touch-manipulation"
+            aria-label={`${parkedNowCount} vehicles parked now. View active bookings`}
+          >
+            <span className="pm-live-dot" aria-hidden="true" />
+            <span className="tabular-nums">
+              {parkedNowCount.toLocaleString('en-IN')} parked now
+            </span>
+          </button>
+        )}
+
         {/* Theme Toggle Menu (Light / Dark / System) */}
         <div className="relative" ref={themeMenuRef}>
           <button
             onClick={() => setIsThemeMenuOpen(!isThemeMenuOpen)}
-            className="flex items-center justify-center w-10 h-10 min-w-[40px] min-h-[40px] rounded-full liquid-glass-subtle text-[var(--text-muted)] hover:text-[var(--text)] border transition-colors cursor-pointer touch-manipulation"
+            className="flex items-center justify-center w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-[var(--input)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--hairline)] transition-colors cursor-pointer touch-manipulation"
             aria-label={`Current theme: ${theme}. Click to change theme`}
             aria-haspopup="true"
             aria-expanded={isThemeMenuOpen}
@@ -123,7 +147,7 @@ export const TopNav: React.FC<TopNavProps> = () => {
           </button>
 
           {isThemeMenuOpen && (
-            <div className="absolute right-0 mt-2 w-40 glass-popover border rounded-2xl py-1.5 z-50 type-meta animate-in fade-in-50 duration-150">
+            <div className="absolute right-0 mt-2 w-40 pm-popover py-1.5 z-50 type-meta animate-in fade-in-50 duration-150">
               <div className="px-3 py-1.5 text-[11px] font-semibold text-[var(--text-subtle)] border-b border-[var(--border)]">
                 Theme
               </div>
@@ -138,17 +162,17 @@ export const TopNav: React.FC<TopNavProps> = () => {
                         setTheme(opt.value);
                         setIsThemeMenuOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-full text-left transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-[var(--accent-subtle)] font-semibold text-[var(--text)]'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--glass-bg-subtle)]'
+                          ? 'bg-[var(--pill-active)] font-semibold text-[var(--text)] shadow-[var(--tab-pill-shadow)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]'
                       }`}
                     >
                       <div className="flex items-center gap-2">
                         <Icon className="w-3.5 h-3.5" />
                         <span>{opt.label}</span>
                       </div>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-[var(--accent-text)]" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-[var(--text)]" />}
                     </button>
                   );
                 })}
@@ -161,13 +185,11 @@ export const TopNav: React.FC<TopNavProps> = () => {
         <div className="relative" ref={profileMenuRef}>
           <button
             onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-            className="flex items-center gap-2.5 pl-1 pr-1 xl:pr-2.5 min-h-[40px] rounded-full xl:liquid-glass-subtle xl:border text-left cursor-pointer group focus:outline-none transition-colors"
+            className="flex items-center gap-2.5 pl-1 pr-1 xl:pr-2.5 min-h-[40px] rounded-full xl:bg-[var(--input)] xl:border xl:border-[var(--hairline)] text-left cursor-pointer group focus:outline-none transition-colors"
             aria-label="Admin account menu"
             aria-expanded={isProfileMenuOpen}
           >
-            <div className="w-8 h-8 rounded-full liquid-glass-subtle text-[var(--text)] font-semibold text-xs flex items-center justify-center border border-[var(--border-strong)] group-hover:border-[var(--accent)] transition-colors">
-              {adminInitials}
-            </div>
+            <Avatar id={adminAvatarId} name={adminName} />
             <div className="hidden xl:block text-left">
               <p className="text-xs font-semibold text-[var(--text)] leading-none truncate max-w-[120px]">
                 {currentUser?.fullName || 'Kunal Verma'}
@@ -180,7 +202,7 @@ export const TopNav: React.FC<TopNavProps> = () => {
           </button>
 
           {isProfileMenuOpen && (
-            <div className="absolute right-0 mt-2 w-60 glass-popover border rounded-2xl py-2 z-50 text-xs animate-in fade-in-50 duration-150">
+            <div className="absolute right-0 mt-2 w-60 pm-popover py-2 z-50 text-xs animate-in fade-in-50 duration-150">
               <div className="px-3.5 py-2.5 border-b border-[var(--border)]">
                 <div className="font-semibold text-[var(--text)] truncate">
                   {currentUser?.fullName || 'Kunal Verma'}
@@ -253,7 +275,7 @@ export const TopNav: React.FC<TopNavProps> = () => {
               <div className="p-1 pt-1.5 border-t border-[var(--border)]">
                 <button
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer font-medium"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-[var(--bad)] hover:bg-[var(--bad-bg)] transition-colors cursor-pointer font-medium"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>

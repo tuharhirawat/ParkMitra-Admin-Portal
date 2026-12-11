@@ -12,6 +12,8 @@ import {
 } from '../../utils/settings';
 import { maskMobileNumber } from '../../utils/spots';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { Avatar } from '../common/Avatar';
+import { StatusIndicator } from '../common/StatusIndicator';
 
 interface AddAdminDialogProps {
   isOpen: boolean;
@@ -148,7 +150,7 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 max-sm:items-end max-sm:p-0 bg-black/60 backdrop-blur-xs"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 max-sm:items-end max-sm:p-0 pm-overlay"
         role="presentation"
         onClick={(e) => {
           if (e.target === e.currentTarget && !updateTeamRole.isPending) {
@@ -161,9 +163,9 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="relative w-full max-w-lg glass-popover border rounded-2xl max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:max-h-[90dvh] p-5 sm:p-6 space-y-4 overflow-y-auto"
+          className="relative w-full max-w-lg pm-dialog max-sm:rounded-b-none max-sm:rounded-t-3xl max-sm:max-h-[90dvh] p-5 sm:p-6 space-y-4 overflow-y-auto"
         >
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--hairline)]">
             <div className="flex items-center gap-2">
               <UserPlus className="w-5 h-5 text-[var(--text-subtle)]" aria-hidden="true" />
               <h3 id={titleId} className="type-card-title text-[var(--text)]">
@@ -175,7 +177,7 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
               onClick={onClose}
               disabled={updateTeamRole.isPending}
               aria-label="Close Add admin dialog"
-              className="w-11 h-11 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--glass-bg-subtle)] cursor-pointer"
+              className="pm-btn-ghost-pill !min-w-[44px] !w-11 !h-11 !px-0"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -184,7 +186,7 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
           {submitError && (
             <div
               role="alert"
-              className="p-3 rounded-xl bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] text-xs flex items-center gap-2"
+              className="p-3 pm-alert-bad text-xs flex items-center gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{submitError}</span>
@@ -194,7 +196,7 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
           <form onSubmit={handleOpenConfirm} className="space-y-4 text-xs">
             {/* Search Existing Users */}
             <div className="space-y-1.5">
-              <label htmlFor={searchId} className="font-semibold text-[var(--text)] block">
+              <label htmlFor={searchId} className="type-label text-[var(--text)] block">
                 Search ParkMitra user
               </label>
               <div className="relative">
@@ -212,7 +214,7 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
                     if (selectedUser) setSelectedUser(null);
                   }}
                   placeholder="Type at least 3 characters (name, email, mobile)..."
-                  className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] focus:bg-[var(--surface)] text-sm text-[var(--text)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  className="pm-input !pl-9 !pr-3"
                 />
               </div>
 
@@ -223,13 +225,13 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
               )}
 
               {debouncedSearch.length >= 3 && (
-                <div className="max-h-52 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--glass-bg-subtle)] divide-y divide-[var(--border)]">
+                <div className="max-h-52 overflow-y-auto rounded-[18px] border border-[var(--hairline)] bg-[var(--input)] divide-y divide-[var(--hairline)]">
                   {usersQuery.isLoading ? (
                     <div className="p-3 text-center text-[var(--text-muted)]">
                       Searching users...
                     </div>
                   ) : usersQuery.isError ? (
-                    <div className="p-3 text-center text-[var(--status-danger)]">
+                    <div className="p-3 text-center text-[var(--bad)]">
                       {formatSettingsErrorMessage(
                         usersQuery.error,
                         'Failed to search users.'
@@ -255,34 +257,35 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
                           onClick={() => {
                             if (!isDisabled) setSelectedUser(u);
                           }}
-                          className={`w-full p-3 text-left flex items-center justify-between gap-2 transition-colors min-h-[44px] ${
+                          className={`w-full p-3 text-left flex items-center justify-between gap-2.5 transition-colors min-h-[44px] ${
                             isDisabled
-                              ? 'opacity-55 cursor-not-allowed bg-[var(--surface)]'
+                              ? 'opacity-55 cursor-not-allowed bg-[var(--surface-2)]'
                               : isSelected
-                              ? 'bg-[var(--accent-subtle)] cursor-pointer'
-                              : 'hover:bg-[var(--surface)] cursor-pointer'
+                              ? 'bg-[var(--tint-1)] text-[var(--on-tint-1)] cursor-pointer'
+                              : 'hover:bg-[var(--surface-2)] cursor-pointer'
                           }`}
                         >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap font-semibold text-[var(--text)]">
-                              <span>{u.name}</span>
-                              {isBlocked && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)]">
-                                  Blocked
-                                </span>
-                              )}
-                              {isAlreadyAdmin && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
-                                  Already admin
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
-                              {masked} · {u.email}
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Avatar id={u.id} name={u.name} size="sm" />
+                            <div className="min-w-0">
+                              <div className={`flex items-center gap-1.5 flex-wrap font-semibold ${isSelected ? 'text-[var(--on-tint-1)]' : 'text-[var(--text)]'}`}>
+                                <span>{u.name}</span>
+                                {isBlocked && (
+                                  <StatusIndicator label="Blocked" tone="bad" className="!text-[11px]" />
+                                )}
+                                {isAlreadyAdmin && (
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--track)] text-[var(--text)]">
+                                    Already admin
+                                  </span>
+                                )}
+                              </div>
+                              <div className={`text-[11px] truncate mt-0.5 ${isSelected ? 'text-[var(--on-tint-muted)]' : 'text-[var(--text-muted)]'}`}>
+                                {masked} · {u.email}
+                              </div>
                             </div>
                           </div>
                           {isSelected && (
-                            <Check className="w-4 h-4 text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+                            <Check className="w-4 h-4 text-[var(--on-tint-1)] shrink-0" aria-hidden="true" />
                           )}
                         </button>
                       );
@@ -293,7 +296,7 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
             </div>
 
             {selectedUser && (
-              <div className="p-3 rounded-xl glass-subtle border border-[var(--border-strong)] space-y-0.5">
+              <div className="p-3.5 pm-inner space-y-0.5">
                 <div className="text-[11px] font-semibold text-[var(--text-subtle)]">
                   Selected user
                 </div>
@@ -309,14 +312,14 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
 
             {/* Choose Role */}
             <div className="space-y-1.5">
-              <label htmlFor={roleId} className="font-semibold text-[var(--text)] block">
+              <label htmlFor={roleId} className="type-label text-[var(--text)] block">
                 Role
               </label>
               <select
                 id={roleId}
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--glass-bg-subtle)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--focus-ring)] cursor-pointer"
+                className="pm-select cursor-pointer"
               >
                 {assignableRoles.map((role) => (
                   <option key={role} value={role}>
@@ -329,19 +332,19 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
               </p>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--hairline)]">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={updateTeamRole.isPending}
-                className="min-h-[44px] px-4 py-2 rounded-full glass-subtle border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] font-semibold text-xs cursor-pointer"
+                className="pm-btn-ghost-pill"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={!selectedUser || updateTeamRole.isPending}
-                className="min-h-[44px] px-4 py-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="pm-btn-primary"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add admin</span>

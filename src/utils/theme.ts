@@ -9,22 +9,22 @@ export interface PaletteOption {
 
 export const PALETTE_OPTIONS: readonly PaletteOption[] = [
   {
+    id: 'sage',
+    label: 'Sage',
+    description: 'Soft sage glass & forest ink',
+    swatches: ['var(--bg-from)', 'var(--tint-1)', 'var(--tint-3)', 'var(--ink)'],
+  },
+  {
+    id: 'ocean',
+    label: 'Ocean',
+    description: 'Cool ocean glass & deep navy ink',
+    swatches: ['var(--bg-from)', 'var(--tint-1)', 'var(--tint-3)', 'var(--ink)'],
+  },
+  {
     id: 'mono',
     label: 'Mono',
-    description: 'Obsidian ink & warm stone',
-    swatches: ['#111315', '#6E757C', '#F3F3F0', '#D8D8D2'],
-  },
-  {
-    id: 'teal',
-    label: 'Teal',
-    description: 'Deep teal & cool slate',
-    swatches: ['#0F766E', '#5EEAD4', '#F3F5F4', '#CCFBF1'],
-  },
-  {
-    id: 'amber',
-    label: 'Amber',
-    description: 'Warm amber & sand stone',
-    swatches: ['#B45309', '#F5C461', '#F5F4F0', '#FEF3C7'],
+    description: 'Crisp monochrome glass & charcoal ink',
+    swatches: ['var(--bg-from)', 'var(--tint-1)', 'var(--tint-3)', 'var(--ink)'],
   },
 ] as const;
 
@@ -35,7 +35,17 @@ export const THEME_OPTIONS: readonly { value: ThemeMode; label: string }[] = [
 ] as const;
 
 export function isValidPalette(value: unknown): value is PaletteType {
-  return value === 'mono' || value === 'teal' || value === 'amber';
+  return value === 'sage' || value === 'ocean' || value === 'mono';
+}
+
+export function normalizePalette(value: unknown): PaletteType {
+  if (value === 'teal' || value === 'amber') {
+    return 'sage';
+  }
+  if (isValidPalette(value)) {
+    return value;
+  }
+  return 'sage';
 }
 
 export function isValidThemeMode(value: unknown): value is ThemeMode {

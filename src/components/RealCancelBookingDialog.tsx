@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ban, AlertTriangle, Loader2, X, AlertCircle } from 'lucide-react';
 import {
@@ -44,18 +45,6 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
     }
   }, [isOpen, booking?.id]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSaving) {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, isSaving, onClose]);
-
   if (!isOpen || !booking) return null;
 
   const trimmedLength = reason.trim().length;
@@ -96,30 +85,25 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
     }
   };
 
-  return (
+  const dialogContent = (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 pm-overlay"
       role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isSaving) {
-          onClose();
-        }
-      }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="real-cancel-booking-title"
-        className="w-full max-w-md bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-md pm-dialog text-[var(--text)] max-h-[min(90vh,calc(100dvh-2rem))] sm:max-h-[min(90vh,calc(100dvh-3rem))] flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-start justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[var(--hairline)] flex items-start justify-between gap-3 shrink-0">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-full bg-[var(--bad-bg)] text-[var(--bad)] border border-[color-mix(in_srgb,var(--bad)_24%,transparent)] flex items-center justify-center shrink-0">
               <Ban className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h3 id="real-cancel-booking-title" className="text-base font-semibold text-[var(--text)]">
+              <h3 id="real-cancel-booking-title" className="type-section-title text-[var(--text)]">
                 Cancel booking
               </h3>
               <p className="text-xs text-[var(--text-muted)] mt-0.5 font-mono truncate">
@@ -132,15 +116,16 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
             onClick={onClose}
             disabled={isSaving}
             aria-label="Close cancel dialog"
-            className="min-w-[44px] min-h-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer disabled:opacity-40"
+            className="pm-btn-ghost-pill !p-0 !w-[44px] !min-h-[44px] -mr-2 -mt-1 shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="p-5 space-y-4 overflow-y-auto flex-1 overscroll-contain">
           {/* Booking summary */}
-          <div className="p-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] space-y-1.5 text-xs">
+          <div className="p-3.5 pm-inner space-y-1.5 text-xs">
             <div className="flex justify-between gap-3">
               <span className="text-[var(--text-subtle)]">Reference</span>
               <span className="font-mono font-semibold text-[var(--text)]">{displayRef}</span>
@@ -176,7 +161,7 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
           {booking.status === 'active' && (
             <div
               role="status"
-              className="p-3 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] rounded-lg text-xs text-[var(--status-warning)] flex items-center gap-2"
+              className="p-3 pm-alert-warn text-xs flex items-center gap-2"
             >
               <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="font-semibold">This vehicle is currently parked.</span>
@@ -192,7 +177,7 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
           {errorMessage && (
             <div
               role="alert"
-              className="p-3 bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg text-xs text-[var(--status-danger)] flex items-start gap-2"
+              className="p-3 pm-alert-bad text-xs flex items-start gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{errorMessage}</span>
@@ -206,14 +191,14 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
                 htmlFor="real-cancel-reason"
                 className="block text-xs font-medium text-[var(--text)]"
               >
-                Cancellation Reason <span className="text-[var(--status-danger)]">*</span>
+                Cancellation Reason <span className="text-[var(--bad)]">*</span>
               </label>
               <span
                 className={`text-[11px] font-mono tabular-nums ${
                   trimmedLength > MAX_REASON_LEN
-                    ? 'text-[var(--status-danger)] font-semibold'
+                    ? 'text-[var(--bad)] font-semibold'
                     : trimmedLength >= MIN_REASON_LEN
-                    ? 'text-[var(--status-success)]'
+                    ? 'text-[var(--ok)]'
                     : 'text-[var(--text-subtle)]'
                 }`}
               >
@@ -233,27 +218,29 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
                 if (errorMessage) setErrorMessage(null);
               }}
               placeholder="Explain why this booking is being cancelled (10–500 characters)..."
-              className="w-full p-2.5 text-base sm:text-xs bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--focus-ring)] rounded-lg focus:outline-none transition-colors disabled:opacity-60"
+              className="pm-textarea disabled:opacity-60"
             />
             <p className="text-[11px] text-[var(--text-subtle)]">
               Minimum 10 characters required.
             </p>
           </div>
 
+          </div>
+
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[var(--border)]">
+          <div className="px-5 py-4 border-t border-[var(--hairline)] bg-[var(--card-solid)] flex items-center justify-end gap-3 shrink-0">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="min-h-[44px] px-4 py-2 text-xs font-medium bg-[var(--surface-2)] hover:bg-[var(--border)] border border-[var(--border)] rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="pm-btn-secondary-pill"
             >
               Go Back
             </button>
             <button
               type="submit"
               disabled={isSaving || !isReasonValid}
-              className="min-h-[44px] px-4 py-2 text-xs font-semibold bg-[var(--status-danger)] hover:opacity-90 text-white rounded-lg shadow-xs transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="pm-btn-destructive"
             >
               {isSaving ? (
                 <>
@@ -261,7 +248,10 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
                   <span>Cancelling...</span>
                 </>
               ) : (
-                <span>Confirm Cancel</span>
+                <>
+                  <Ban className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Confirm Cancel</span>
+                </>
               )}
             </button>
           </div>
@@ -269,4 +259,6 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(dialogContent, document.body) : dialogContent;
 };
