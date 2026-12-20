@@ -16,9 +16,6 @@ import {
   formatWallClockTime,
   formatDurationMinutes,
   formatUtcToIst,
-  formatBookingErrorMessage,
-  formatCreateBookingErrorMessage,
-  formatCancelBookingErrorMessage,
   maskMobileNumber,
 } from './bookings';
 
@@ -167,21 +164,6 @@ test('formatUtcToIst converts UTC timestamps accurately to Asia/Kolkata', () => 
   assert.equal(formatUtcToIst(null), '-');
 });
 
-test('formatBookingErrorMessage maps 403 and 404 BOOKING_NOT_FOUND properly', () => {
-  assert.equal(
-    formatBookingErrorMessage({ response: { status: 403, data: { error: 'FORBIDDEN_ROLE' } } }),
-    "You don't have permission to view bookings"
-  );
-  assert.equal(
-    formatBookingErrorMessage({ response: { status: 404, data: { error: 'BOOKING_NOT_FOUND' } } }),
-    'Booking not found.'
-  );
-  assert.equal(
-    formatBookingErrorMessage({ response: { status: 500, data: { message: 'Database unavailable' } } }),
-    'Database unavailable'
-  );
-});
-
 test('booking constants and DB time/duration helpers match customer app rules', () => {
   assert.equal(MIN_DURATION, 30);
   assert.equal(STEP_DURATION, 15);
@@ -193,37 +175,5 @@ test('booking constants and DB time/duration helpers match customer app rules', 
   assert.equal(formatTimeForDB('23:59:59'), '23:59:59');
   assert.equal(clampDurationToStart(23 * 60, 120), 59);
   assert.equal(clampDurationToStart(23 * 60 + 29, 60), 30);
-});
-
-test('formatCreateBookingErrorMessage & formatCancelBookingErrorMessage map all backend error codes', () => {
-  assert.match(
-    formatCreateBookingErrorMessage({ response: { status: 400, data: { error: 'USER_BLOCKED' } } }),
-    /blocked/i
-  );
-  assert.match(
-    formatCreateBookingErrorMessage({ response: { status: 400, data: { error: 'SPACE_OWNED_BY_USER' } } }),
-    /own parking space/i
-  );
-  assert.match(
-    formatCreateBookingErrorMessage({ response: { status: 409, data: { error: 'SLOT_CONFLICT' } } }),
-    /slot was just booked/i
-  );
-  assert.match(
-    formatCreateBookingErrorMessage({ response: { status: 409, data: { error: 'VEHICLE_CONFLICT' } } }),
-    /overlapping booking/i
-  );
-
-  assert.equal(
-    formatCancelBookingErrorMessage({
-      response: { status: 409, data: { error: 'BOOKING_NOT_CANCELLABLE' } },
-    }),
-    'This booking can no longer be cancelled (it may have already ended or been cancelled)'
-  );
-  assert.equal(
-    formatCancelBookingErrorMessage({
-      response: { status: 400, data: { error: 'INVALID_INPUT' } },
-    }),
-    'Please enter a reason of at least 10 characters'
-  );
   assert.equal(maskMobileNumber('+919876543210'), '+9198 ••••10');
 });

@@ -18,8 +18,7 @@ VITE_USE_MOCKS unset/false ──▶ isRealApi(module) === true   (Only if modul
 - Components and services check `isRealApi('<module>')` before choosing either the Axios HTTP path or the `localStorage` fallback.
 - Real-integrated screens (`UsersManager`, `BookingsManager`, `ParkingSpacesManager`) render different components or hide unimplemented actions when `isRealApi(...)` is `true`:
   - `NewBookingModal` delegates to `<RealNewBookingModal />` (Razorpay flow) when `isRealApi('bookings')` is true, or `<MockNewBookingModal />` (`paymentService` + `DemoPaymentModal`) when false.
-  - `BookingsManager` renders `<RealCancelBookingDialog />` in real mode and hides the mocked `Reschedule` button.
-  - `ParkingSpacesManager` hides the mocked `Add Parking Space` button in real mode.
+  - `BookingsManager` renders `<RealCancelBookingDialog />` in real mode and a local cancel confirmation flow in mock mode.
 
 ---
 

@@ -5,7 +5,7 @@ import {
   keepPreviousData,
 } from '@tanstack/react-query';
 import { bannersService } from '../services/bannersService';
-import { extractBannerErrorCode, normalizeBannersQuery } from '../utils/banners';
+import { normalizeBannersQuery } from '../utils/banners';
 import {
   AdminBanner,
   AdminBannersListResponse,
@@ -37,6 +37,9 @@ export function useCreateAdminBanner() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminBanners'] });
     },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminBanners'] });
+    },
   });
 }
 
@@ -66,10 +69,8 @@ export function useUpdateAdminBanner() {
       );
       queryClient.invalidateQueries({ queryKey: ['adminBanners'] });
     },
-    onError: (err) => {
-      if (extractBannerErrorCode(err) === 'BANNER_EXPIRED' || (err as any)?.response?.status === 409) {
-        queryClient.invalidateQueries({ queryKey: ['adminBanners'] });
-      }
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminBanners'] });
     },
   });
 }
@@ -106,10 +107,8 @@ export function useUpdateAdminBannerStatus() {
       );
       queryClient.invalidateQueries({ queryKey: ['adminBanners'] });
     },
-    onError: (err) => {
-      if (extractBannerErrorCode(err) === 'BANNER_EXPIRED' || (err as any)?.response?.status === 409) {
-        queryClient.invalidateQueries({ queryKey: ['adminBanners'] });
-      }
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminBanners'] });
     },
   });
 }

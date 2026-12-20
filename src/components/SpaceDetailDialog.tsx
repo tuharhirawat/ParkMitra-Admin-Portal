@@ -20,6 +20,7 @@ import {
   Save,
   RotateCcw,
   Star,
+  PauseCircle,
 } from 'lucide-react';
 import {
   AdminChecklistState,
@@ -48,10 +49,10 @@ import {
   formatSpaceCapacity,
   formatSpaceIstDate,
   formatSpaceIstDateTime,
-  extractSpaceErrorCode,
-  formatSpaceErrorMessage,
   groupChecklistByCategory,
+  getSpaceDisabledDisplayMode,
 } from '../utils/spaces';
+import { getErrorMessage } from '../services/apiClient';
 import { formatINR } from '../utils/revenue';
 import { AMENITIES } from '../constants/amenities';
 import { SpaceStatusBadge } from './SpaceStatusBadge';
@@ -274,11 +275,8 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
       });
       onToast('Verification progress saved');
     } catch (err: any) {
-      const code = extractSpaceErrorCode(err);
-      setActionError(formatSpaceErrorMessage(err, 'verification'));
-      if (code === 'SPACE_NOT_PENDING') {
-        handleConflictRefresh();
-      }
+      setActionError(getErrorMessage(err));
+      handleConflictRefresh();
     }
   };
 
@@ -302,12 +300,9 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
       onToast(`"${detail.title}" approved and published live`);
       onClose();
     } catch (err: any) {
-      const code = extractSpaceErrorCode(err);
       setIsApproveConfirmOpen(false);
-      setActionError(formatSpaceErrorMessage(err, 'review'));
-      if (code === 'SPACE_NOT_PENDING') {
-        handleConflictRefresh();
-      }
+      setActionError(getErrorMessage(err));
+      handleConflictRefresh();
     }
   };
 
@@ -333,15 +328,9 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
       onToast(`"${detail.title}" rejected`);
       onClose();
     } catch (err: any) {
-      const code = extractSpaceErrorCode(err);
-      const msg = formatSpaceErrorMessage(err, 'review');
-      if (code === 'SPACE_NOT_PENDING') {
-        setIsRejectDialogOpen(false);
-        setActionError(msg);
-        handleConflictRefresh();
-      } else {
-        setRejectError(msg);
-      }
+      const msg = getErrorMessage(err);
+      setRejectError(msg);
+      handleConflictRefresh();
     }
   };
 
@@ -422,7 +411,7 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
               <ErrorState
                 error={detailError}
                 title="Unable to Load Parking Space"
-                message={formatSpaceErrorMessage(detailError, 'detail')}
+                message={getErrorMessage(detailError)}
                 onRetry={() => refetchDetail()}
               />
             ) : (
@@ -705,7 +694,14 @@ export const SpaceDetailDialog: React.FC<SpaceDetailDialogProps> = ({
                       </section>
                     )}
 
-                    {(detail.status === 'disabled' || detail.disabledReason) && (
+                    {getSpaceDisabledDisplayMode(detail.status, detail.disabledReason) === 'host_paused' && (
+                      <section className="p-4 pm-inner flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
+                        <PauseCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span className="font-semibold text-[var(--text)]">Paused by the host</span>
+                      </section>
+                    )}
+
+                    {getSpaceDisabledDisplayMode(detail.status, detail.disabledReason) === 'staff_disabled' && (
                       <section className="p-4 pm-alert-warn space-y-1.5">
                         <h3 className="font-semibold flex items-center gap-1.5">
                           <AlertTriangle className="w-4 h-4" aria-hidden="true" />

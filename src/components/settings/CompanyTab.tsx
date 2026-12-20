@@ -15,10 +15,10 @@ import {
 } from '../../hooks/useAdminSettings';
 import { UpdateAdminCompanyRequest } from '../../types';
 import {
-  formatSettingsErrorMessage,
   formatSettingsIstDateTime,
   validateCompanyInput,
 } from '../../utils/settings';
+import { getErrorMessage } from '../../services/apiClient';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { ErrorState } from '../common/ErrorState';
 import { Skeleton } from '../common/Skeletons';
@@ -247,9 +247,7 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
       await updateCompany.mutateAsync(payload);
       onToast('Company details saved.');
     } catch (err) {
-      setSubmitError(
-        formatSettingsErrorMessage(err, 'Failed to save company details.')
-      );
+      setSubmitError(getErrorMessage(err));
     }
   };
 
@@ -277,11 +275,9 @@ export const CompanyTab: React.FC<CompanyTabProps> = ({ onToast }) => {
   if (companyQuery.isError && !companyQuery.data) {
     return (
       <ErrorState
+        error={companyQuery.error}
         title="Unable to Load Company Details"
-        message={formatSettingsErrorMessage(
-          companyQuery.error,
-          'Could not load company legal and invoice details.'
-        )}
+        message={getErrorMessage(companyQuery.error)}
         onRetry={() => companyQuery.refetch()}
       />
     );

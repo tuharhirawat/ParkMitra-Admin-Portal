@@ -394,11 +394,9 @@ async (page) => {
   await page.goto('http://localhost:3000/parking-spaces', { waitUntil: 'networkidle' });
   await page.getByRole('heading', { name: 'Parking Spaces' }).waitFor({ timeout: 10000 });
 
-  // 1. Verify initial requests & Add Space hidden in real mode
+  // 1. Verify initial requests
   assert('Calls GET /admin/parking-spaces without limit', requests.some((r) => r.path.endsWith('/admin/parking-spaces') && !('limit' in r.params)));
   assert('Calls GET /admin/parking-spaces/filtered-cities', requests.some((r) => r.path.endsWith('/admin/parking-spaces/filtered-cities')));
-  const addSpaceCount = await page.getByRole('button', { name: /Add Parking Space/i }).count();
-  assert('Add Parking Space button hidden in real mode', addSpaceCount === 0);
 
   // 2. Open pending space -> Verification tab default, Reviews NOT fetched eagerly
   await page.locator('article').filter({ hasText: 'Indiranagar Gated Plaza' }).getByRole('button', { name: /Review & verify/i }).click();

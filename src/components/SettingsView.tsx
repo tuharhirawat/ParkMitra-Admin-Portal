@@ -1353,7 +1353,7 @@ const MockSettingsView: React.FC = () => {
                   className="pm-select cursor-pointer"
                 >
                   <option value="admin">Admin</option>
-                  <option value="operations">Operations (Bookings, Reschedules, Banners)</option>
+                  <option value="operations">Operations (Bookings, Banners)</option>
                   <option value="fieldofficer">Field Officer (Spot Verification & KYC)</option>
                   <option value="finance">Finance (Revenue, Payouts, Tax Invoices)</option>
                   <option value="moderator">Moderator</option>

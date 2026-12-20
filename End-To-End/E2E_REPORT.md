@@ -71,7 +71,6 @@
 ### Suite 03 — User Bookings (`03-bookings-real.js`)
 - **Passed (19/19)**:
   - `GET /admin/bookings` omits `limit`; `GET /admin/bookings/booking-cities` (renamed endpoint) loads cities.
-  - Mock-only `Reschedule` button is hidden in Real API mode.
   - Clicking `Driver` column button sends immediate `sortBy=driver`.
   - Invalid `dateFrom > dateTo` prevents API call and renders inline validation.
   - Detail modal fetches `GET /admin/bookings/{id}` with driver/host/payment breakdown.
@@ -84,7 +83,6 @@
 ### Suite 04 — Parking Spaces & Verification (`04-parking-spaces-real.js`)
 - **Passed (14/14)**:
   - `GET /admin/parking-spaces` omits `limit`; `GET /admin/parking-spaces/filtered-cities` populates city filter.
-  - Mock-only `Add Parking Space` button is hidden in Real API mode.
   - Pending space opens on Verification tab by default and does **not** eagerly call `/admin/reviews/{id}`.
   - Switching to Reviews tab lazy-loads `GET /admin/reviews/{id}` (no `limit`) and paginates to `?page=2`.
   - Saving verification progress sends `PUT /admin/parking-spaces/{id}/verification`.
@@ -98,7 +96,6 @@
   - Operations Overview loads KPIs (`Gross Bookings (Nov 2026)`) and Parked Now card (recording date-drift anomaly).
   - Sidebar navigation switches to User Bookings (`/bookings`).
   - Walk-in Mock New Booking completes end-to-end through `DemoPaymentModal` (after recording existing-user spaced phone regex anomaly).
-  - `Reschedule` dialog and `Add Parking Space` button are both present and interactive in mock mode.
   - Mock Parking Space detail renders 5 generated sample reviews (`Edited` badge and `"No written review"` fallback).
   - Promotional Banners renders seeded items and Add Banner modal.
   - Revenue & Payouts switches billing months (`2026-10` / `2026-11`), opens Printable Monthly Tax Statement modal, exports a `.csv` file download, and completes single payout disbursement.

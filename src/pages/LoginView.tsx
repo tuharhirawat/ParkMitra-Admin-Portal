@@ -1,14 +1,26 @@
-import React, { useState } from 'react';
-import { Car, Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
+import React, { useEffect, useId, useState } from 'react';
+import { Car, Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
+import { consumeAuthRedirectMessage, getErrorMessage } from '../services/apiClient';
 
 export const LoginView: React.FC = () => {
   const { login } = useAdmin();
 
+  const emailId = useId();
+  const passwordId = useId();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const redirectMessage = consumeAuthRedirectMessage();
+    if (redirectMessage) {
+      setError(redirectMessage);
+    }
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,11 +43,8 @@ export const LoginView: React.FC = () => {
         email: email.trim(),
         password,
       });
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-        'Login failed. Please check your email and password.'
-      );
+    } catch (err: unknown) {
+      setError(getErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -79,16 +88,24 @@ export const LoginView: React.FC = () => {
         {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block type-meta font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+            <label
+              htmlFor={emailId}
+              className="block type-meta font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5"
+            >
               ParkMitra Email
             </label>
 
             <div className="relative">
-              <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none" />
+              <Mail
+                className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none"
+                aria-hidden="true"
+              />
 
               <input
+                id={emailId}
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@parkmitra.in"
@@ -98,21 +115,43 @@ export const LoginView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block type-meta font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+            <label
+              htmlFor={passwordId}
+              className="block type-meta font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5"
+            >
               Password
             </label>
 
             <div className="relative">
-              <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none" />
+              <Lock
+                className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] pointer-events-none"
+                aria-hidden="true"
+              />
 
               <input
-                type="password"
+                id={passwordId}
+                type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder=""
-                className="pm-input pl-10 pr-3.5"
+                className="pm-input pl-10 !pr-12"
               />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                className="w-11 h-11 flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
             </div>
           </div>
 

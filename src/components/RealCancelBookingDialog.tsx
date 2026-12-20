@@ -9,11 +9,11 @@ import {
 } from '../types';
 import { bookingsService } from '../services/bookingsService';
 import {
-  extractBookingErrorCode,
-  formatCancelBookingErrorMessage,
   formatWallClockDate,
   formatWallClockTime,
 } from '../utils/bookings';
+import { getErrorMessage } from '../services/apiClient';
+import { BookingStatus } from '../constants/statuses';
 import { formatINR } from '../utils/revenue';
 
 export interface RealCancelBookingDialogProps {
@@ -34,12 +34,14 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
 }) => {
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
+  const [fullRefund, setFullRefund] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setReason('');
+      setFullRefund(false);
       setIsSaving(false);
       setErrorMessage(null);
     }
@@ -68,18 +70,22 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
     setIsSaving(true);
 
     try {
-      const result = await bookingsService.cancelAdminBooking(booking.id, reason.trim());
-      await queryClient.invalidateQueries({ queryKey: ['adminBookings'] });
+      const result = await bookingsService.cancelAdminBooking(
+        booking.id,
+        reason.trim(),
+        fullRefund
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['adminBookings'] }),
+        queryClient.invalidateQueries({ queryKey: ['adminRevenue', 'refunds'] }),
+        queryClient.invalidateQueries({ queryKey: ['adminRevenue', 'overview'] }),
+      ]);
       onCancelled(result, booking.id);
     } catch (err: any) {
-      const code = extractBookingErrorCode(err);
-      const status = err?.response?.status ?? err?.status;
-      setErrorMessage(formatCancelBookingErrorMessage(err));
-
-      if (code === 'BOOKING_NOT_CANCELLABLE' || status === 409) {
-        // Keep modal readable with the conflict notice while refreshing stale list/detail caches
-        queryClient.invalidateQueries({ queryKey: ['adminBookings'] });
-      }
+      setErrorMessage(getErrorMessage(err));
+      queryClient.invalidateQueries({ queryKey: ['adminBookings'] });
+      queryClient.invalidateQueries({ queryKey: ['adminRevenue', 'refunds'] });
+      queryClient.invalidateQueries({ queryKey: ['adminRevenue', 'overview'] });
     } finally {
       setIsSaving(false);
     }
@@ -158,7 +164,7 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
           </div>
 
           {/* Active status notice */}
-          {booking.status === 'active' && (
+          {booking.status === BookingStatus.active && (
             <div
               role="status"
               className="p-3 pm-alert-warn text-xs flex items-center gap-2"
@@ -168,10 +174,24 @@ export const RealCancelBookingDialog: React.FC<RealCancelBookingDialogProps> = (
             </div>
           )}
 
-          {/* Consequence explanation */}
-          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            This booking will be cancelled and cannot be restored. No refund is processed automatically yet.
-          </p>
+          {/* Consequence & refund policy explanation */}
+          <div className="space-y-2.5">
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              This booking will be cancelled and cannot be restored. The refund follows the current cancellation policy, which is set on the server.
+            </p>
+            <label className="flex items-start gap-2.5 p-3 pm-inner text-xs text-[var(--text)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={fullRefund}
+                onChange={(e) => setFullRefund(e.target.checked)}
+                disabled={isSaving}
+                className="mt-0.5 h-4 w-4 accent-[var(--ink)] shrink-0"
+              />
+              <span className="leading-snug">
+                Give a full refund (the host or ParkMitra caused this cancellation)
+              </span>
+            </label>
+          </div>
 
           {/* Error banner */}
           {errorMessage && (

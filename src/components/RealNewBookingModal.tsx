@@ -43,11 +43,8 @@ import {
   formatTimeForDB,
 } from '../lib/bookingHelpers';
 import { openRazorpayCheckout } from '../lib/razorpayCheckout';
-import {
-  extractBookingErrorCode,
-  formatCreateBookingErrorMessage,
-  maskMobileNumber,
-} from '../utils/bookings';
+import { maskMobileNumber } from '../utils/bookings';
+import { getErrorMessage } from '../services/apiClient';
 import { formatINR } from '../utils/revenue';
 
 export interface RealNewBookingModalProps {
@@ -768,35 +765,18 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
                 return;
               }
 
-              const errCode = verifyRes.errorCode || '';
-              if (errCode === 'VEHICLE_CONFLICT' || errCode === 'SLOT_CONFLICT') {
-                setFlowStep('idle');
-                setFormError('This slot was just booked by someone else. The payment will be refunded.');
-                setSelectedSlotId('');
-                setSelectedVehicleId('');
-                setVehiclesNonce((n) => n + 1);
-                setSlotsNonce((n) => n + 1);
-                return;
-              }
-
               setFlowStep('idle');
               setFormError(verifyRes.message || 'Payment verification failed.');
+              setVehiclesNonce((n) => n + 1);
+              setSlotsNonce((n) => n + 1);
             } catch (verifyErr: any) {
-              const code = extractBookingErrorCode(verifyErr);
-              const status = verifyErr?.response?.status ?? verifyErr?.status;
               setFlowStep('idle');
-
-              if (code === 'VEHICLE_CONFLICT' || code === 'SLOT_CONFLICT' || status === 409) {
-                setFormError('This slot was just booked by someone else. The payment will be refunded.');
-                setSelectedSlotId('');
-                setSelectedVehicleId('');
-                setVehiclesNonce((n) => n + 1);
-                setSlotsNonce((n) => n + 1);
-              } else {
-                setBlockingConfirmNotice(
-                  `Payment was received but confirmation failed. Do NOT create the booking again. Check the booking list in a minute; reference: ${createRes.bookingId}.`
-                );
-              }
+              setBlockingConfirmNotice(
+                `${getErrorMessage(verifyErr)} Payment was received, so do NOT create the booking again. Check the booking list in a minute; reference: ${createRes.bookingId}.`
+              );
+              setVehiclesNonce((n) => n + 1);
+              setSlotsNonce((n) => n + 1);
+              queryClient.invalidateQueries({ queryKey: ['adminBookings'] });
             }
           },
           onFailure: async () => {
@@ -831,16 +811,11 @@ export const RealNewBookingModal: React.FC<RealNewBookingModalProps> = ({
         setFormError(scriptErr?.message || 'The payment window could not be loaded');
       }
     } catch (createErr: any) {
-      const code = extractBookingErrorCode(createErr);
       setFlowStep('idle');
-      setFormError(formatCreateBookingErrorMessage(createErr));
-
-      if (code === 'SLOT_CONFLICT' || code === 'VEHICLE_CONFLICT') {
-        setSelectedSlotId('');
-        setSelectedVehicleId('');
-        setVehiclesNonce((n) => n + 1);
-        setSlotsNonce((n) => n + 1);
-      }
+      setFormError(getErrorMessage(createErr));
+      setVehiclesNonce((n) => n + 1);
+      setSlotsNonce((n) => n + 1);
+      queryClient.invalidateQueries({ queryKey: ['adminBookings'] });
     }
   };
 

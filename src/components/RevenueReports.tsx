@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FileSpreadsheet,
   TrendingUp,
@@ -8,20 +8,56 @@ import {
   Percent,
   Receipt,
   X,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
-import { HostPayout } from '../types';
+import { isRealApi } from '../config/integration';
+import {
+  AdminCreatePayoutResponse,
+  AdminPayoutDetail,
+  AdminPayoutListItem,
+  AdminPayoutStatus,
+  AdminRefundItem,
+  AdminRefundStatus,
+  HostPayout,
+} from '../types';
+import {
+  useAdminRevenueOverview,
+  useHoldPayout,
+  useReleasePayout,
+} from '../hooks/useAdminRevenue';
+import { getErrorMessage } from '../services/apiClient';
+import { PayoutStatus, RefundStatus } from '../constants/statuses';
+import { revenueService } from '../services/revenueService';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Avatar } from './common/Avatar';
 import { StatusIndicator } from './common/StatusIndicator';
 import { InfoTip } from './common/InfoTip';
+import { RevenueOverviewTab } from './revenue/RevenueOverviewTab';
+import { ReadyToPayTab } from './revenue/ReadyToPayTab';
+import { PayoutsListTab } from './revenue/PayoutsListTab';
+import { RefundsListTab } from './revenue/RefundsListTab';
+import { PayoutDetailDrawer } from './revenue/PayoutDetailDrawer';
+import { MarkPayoutPaidDialog } from './revenue/MarkPayoutPaidDialog';
+import { MarkRefundedDialog } from './revenue/MarkRefundedDialog';
+import { MonthlyStatementDialog } from './revenue/MonthlyStatementDialog';
 import {
+  RevenueTab,
+  canActOnRevenue,
+  canOpenCompanySettings,
   computeMonthlyRevenueStats,
   formatINR,
   generateRevenueCSV,
+  getCurrentIstDateString,
+  getRevenueMonthOptions,
+  resolvePayoutStatusFromSearch,
+  resolveRefundStatusFromSearch,
+  resolveRevenueMonthFromSearch,
+  resolveRevenueTabFromSearch,
 } from '../utils/revenue';
 
-export const RevenueReports: React.FC = () => {
+const MockRevenueReports: React.FC = () => {
   const { bookings, payouts, disbursePayout, disburseAllPendingPayouts, companyDetails } = useAdmin();
 
   const [selectedMonth, setSelectedMonth] = useState<string>('2026-11');
@@ -577,3 +613,566 @@ export const RevenueReports: React.FC = () => {
     </div>
   );
 };
+
+interface RevenueToastState {
+  type: 'success' | 'error';
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+const RealRevenueReports: React.FC = () => {
+  const { currentUser, navigate } = useAdmin();
+  const canAct = canActOnRevenue(currentUser?.role);
+  const canConfigureCompany = canOpenCompanySettings(currentUser?.role);
+
+  const monthOptions = useMemo(() => getRevenueMonthOptions(), []);
+  const currentIstMonth = useMemo(() => getCurrentIstDateString().slice(0, 7), []);
+
+  const [activeTab, setActiveTab] = useState<RevenueTab>(() =>
+    typeof window !== 'undefined'
+      ? resolveRevenueTabFromSearch(window.location.search)
+      : 'revenue'
+  );
+  const [selectedMonth, setSelectedMonth] = useState<string>(() =>
+    typeof window !== 'undefined'
+      ? resolveRevenueMonthFromSearch(window.location.search, getRevenueMonthOptions())
+      : getCurrentIstDateString().slice(0, 7)
+  );
+  const [payoutStatusFilter, setPayoutStatusFilter] = useState<'all' | AdminPayoutStatus>(() =>
+    typeof window !== 'undefined'
+      ? resolvePayoutStatusFromSearch(window.location.search)
+      : 'all'
+  );
+  const [refundStatusFilter, setRefundStatusFilter] = useState<'all' | AdminRefundStatus>(() =>
+    typeof window !== 'undefined'
+      ? resolveRefundStatusFromSearch(window.location.search)
+      : 'all'
+  );
+  const [refundsPendingCount, setRefundsPendingCount] = useState<number | undefined>(undefined);
+
+  const [statementOpen, setStatementOpen] = useState(false);
+  const [isDownloadingCsv, setIsDownloadingCsv] = useState(false);
+  const [isDownloadingPendingCsv, setIsDownloadingPendingCsv] = useState(false);
+
+  const [selectedPayoutId, setSelectedPayoutId] = useState<string | null>(null);
+  const [payoutToMarkPaid, setPayoutToMarkPaid] = useState<
+    AdminPayoutListItem | AdminPayoutDetail | null
+  >(null);
+  const [payoutToHold, setPayoutToHold] = useState<
+    AdminPayoutListItem | AdminPayoutDetail | null
+  >(null);
+  const [payoutToRelease, setPayoutToRelease] = useState<
+    AdminPayoutListItem | AdminPayoutDetail | null
+  >(null);
+  const [refundToMark, setRefundToMark] = useState<AdminRefundItem | null>(null);
+
+  const [actionDialogError, setActionDialogError] = useState<string | null>(null);
+  const [toast, setToast] = useState<RevenueToastState | null>(null);
+
+  const tabRefs = useRef<Partial<Record<RevenueTab, HTMLButtonElement | null>>>({});
+
+  const holdMutation = useHoldPayout();
+  const releaseMutation = useReleasePayout();
+
+  // Overview query powers the Revenue tab and provides badge counts for the tab bar
+  const {
+    data: overviewData,
+    isLoading: isOverviewLoading,
+    isFetching: isOverviewFetching,
+    isPlaceholderData: isOverviewPlaceholder,
+    isError: isOverviewError,
+    error: overviewError,
+    refetch: refetchOverview,
+  } = useAdminRevenueOverview(selectedMonth);
+
+  const showToast = useCallback((next: RevenueToastState) => {
+    setToast(next);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const duration = toast.actionLabel ? 8000 : 5000;
+    const timer = window.setTimeout(() => setToast(null), duration);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const syncUrlState = useCallback(
+    (
+      nextTab: RevenueTab,
+      nextMonth: string,
+      nextPayoutStatus: 'all' | AdminPayoutStatus,
+      nextRefundStatus: 'all' | AdminRefundStatus
+    ) => {
+      if (typeof window === 'undefined') return;
+      const params = new URLSearchParams(window.location.search);
+      params.set('tab', nextTab);
+
+      if (nextTab === 'revenue') {
+        params.set('month', nextMonth);
+        params.delete('status');
+      } else if (nextTab === 'ready') {
+        params.delete('status');
+      } else if (nextTab === 'payouts') {
+        if (nextPayoutStatus !== 'all') {
+          params.set('status', nextPayoutStatus);
+        } else {
+          params.delete('status');
+        }
+      } else if (nextTab === 'refunds') {
+        if (nextRefundStatus !== 'all') {
+          params.set('status', nextRefundStatus);
+        } else {
+          params.delete('status');
+        }
+      }
+
+      const nextSearch = params.toString();
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`
+      );
+    },
+    []
+  );
+
+  // Listen to browser back/forward navigation
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      setActiveTab(resolveRevenueTabFromSearch(window.location.search));
+      setSelectedMonth(resolveRevenueMonthFromSearch(window.location.search, monthOptions));
+      setPayoutStatusFilter(resolvePayoutStatusFromSearch(window.location.search));
+      setRefundStatusFilter(resolveRefundStatusFromSearch(window.location.search));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [monthOptions]);
+
+  const handleTabChange = (
+    nextTab: RevenueTab,
+    nextStatus?: 'all' | AdminPayoutStatus | AdminRefundStatus
+  ) => {
+    const resolvedPayoutStatus: 'all' | AdminPayoutStatus =
+      nextTab === 'payouts' &&
+      (nextStatus === 'all' ||
+        nextStatus === PayoutStatus.pending ||
+        nextStatus === PayoutStatus.onhold ||
+        nextStatus === PayoutStatus.paid)
+        ? nextStatus
+        : payoutStatusFilter;
+    const resolvedRefundStatus: 'all' | AdminRefundStatus =
+      nextTab === 'refunds' &&
+      (nextStatus === 'all' ||
+        nextStatus === RefundStatus.pending ||
+        nextStatus === RefundStatus.refunded)
+        ? nextStatus
+        : refundStatusFilter;
+
+    setActiveTab(nextTab);
+    if (nextTab === 'payouts' && nextStatus !== undefined) {
+      setPayoutStatusFilter(resolvedPayoutStatus);
+    }
+    if (nextTab === 'refunds' && nextStatus !== undefined) {
+      setRefundStatusFilter(resolvedRefundStatus);
+    }
+    syncUrlState(nextTab, selectedMonth, resolvedPayoutStatus, resolvedRefundStatus);
+  };
+
+  const handleMonthChange = (nextMonth: string) => {
+    const valid = monthOptions.some((opt) => opt.value === nextMonth)
+      ? nextMonth
+      : currentIstMonth;
+    setSelectedMonth(valid);
+    syncUrlState(activeTab, valid, payoutStatusFilter, refundStatusFilter);
+  };
+
+  const handlePayoutStatusFilterChange = (nextStatus: 'all' | AdminPayoutStatus) => {
+    setPayoutStatusFilter(nextStatus);
+    syncUrlState('payouts', selectedMonth, nextStatus, refundStatusFilter);
+  };
+
+  const handleRefundStatusFilterChange = (nextStatus: 'all' | AdminRefundStatus) => {
+    setRefundStatusFilter(nextStatus);
+    syncUrlState('refunds', selectedMonth, payoutStatusFilter, nextStatus);
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, currentId: RevenueTab) => {
+    const tabs: RevenueTab[] = ['revenue', 'ready', 'payouts', 'refunds'];
+    const currentIndex = tabs.indexOf(currentId);
+    if (currentIndex === -1) return;
+
+    let nextIndex = currentIndex;
+    if (e.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % tabs.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    } else if (e.key === 'Home') {
+      nextIndex = 0;
+    } else if (e.key === 'End') {
+      nextIndex = tabs.length - 1;
+    } else {
+      return;
+    }
+
+    e.preventDefault();
+    const nextTab = tabs[nextIndex];
+    handleTabChange(nextTab);
+    tabRefs.current[nextTab]?.focus();
+  };
+
+  const handleDownloadMonthlyCsv = async () => {
+    if (isDownloadingCsv) return;
+    setIsDownloadingCsv(true);
+    try {
+      await revenueService.downloadRevenueCsv(selectedMonth);
+    } catch (err) {
+      showToast({ type: 'error', message: getErrorMessage(err) });
+    } finally {
+      setIsDownloadingCsv(false);
+    }
+  };
+
+  const handleDownloadPendingCsv = async () => {
+    if (isDownloadingPendingCsv) return;
+    setIsDownloadingPendingCsv(true);
+    try {
+      await revenueService.downloadPendingPayoutsCsv();
+    } catch (err) {
+      showToast({ type: 'error', message: getErrorMessage(err) });
+    } finally {
+      setIsDownloadingPendingCsv(false);
+    }
+  };
+
+  const handlePayoutCreated = (res: AdminCreatePayoutResponse) => {
+    showToast({
+      type: 'success',
+      message: `Payout ${res.reference} created for ${formatINR(res.totalPayout)}`,
+      actionLabel: 'View payouts',
+      onAction: () => handleTabChange('payouts', 'all'),
+    });
+  };
+
+  const handleConfirmHold = async (reason?: string) => {
+    if (!payoutToHold || !reason) return;
+    setActionDialogError(null);
+    try {
+      const updated = await holdMutation.mutateAsync({
+        id: payoutToHold.id,
+        body: { reason },
+      });
+      showToast({
+        type: 'success',
+        message: `Payout ${updated.payoutReference} placed on hold.`,
+      });
+    } catch (err) {
+      const message = getErrorMessage(err);
+      setActionDialogError(message);
+      showToast({ type: 'error', message });
+      throw err;
+    }
+  };
+
+  const handleConfirmRelease = async () => {
+    if (!payoutToRelease) return;
+    setActionDialogError(null);
+    try {
+      const updated = await releaseMutation.mutateAsync(payoutToRelease.id);
+      showToast({
+        type: 'success',
+        message: `Hold released on payout ${updated.payoutReference}.`,
+      });
+    } catch (err) {
+      const message = getErrorMessage(err);
+      setActionDialogError(message);
+      showToast({ type: 'error', message });
+      throw err;
+    }
+  };
+
+  const readyHostsCount = overviewData?.position.readyToPay.hosts;
+  const pendingPayoutsCount = overviewData?.position.pendingPayouts.count;
+  const pendingRefundsCount =
+    refundsPendingCount ?? overviewData?.position.refundsPending?.count;
+
+  const tabs: { id: RevenueTab; label: string; count?: number }[] = [
+    { id: 'revenue', label: 'Revenue' },
+    { id: 'ready', label: 'Ready to pay', count: readyHostsCount },
+    { id: 'payouts', label: 'Payouts', count: pendingPayoutsCount },
+    { id: 'refunds', label: 'Refunds', count: pendingRefundsCount },
+  ];
+
+  return (
+    <div className="space-y-6 w-full min-w-0">
+      {/* Page Header */}
+      <div className="min-w-0">
+        <h1 className="type-page-title text-[var(--text)]">Revenue &amp; Payouts</h1>
+        <p className="type-page-subtitle text-[var(--text-muted)] mt-1">
+          Monthly booking revenue, platform commission, and host payout batches.
+        </p>
+      </div>
+
+      {/* Primary Segmented Tab Bar */}
+      <div
+        role="tablist"
+        aria-label="Revenue and payouts sections"
+        className="pm-tabs-track no-scrollbar snap-x max-w-full"
+      >
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              ref={(el) => {
+                tabRefs.current[tab.id] = el;
+              }}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => handleTabChange(tab.id)}
+              onKeyDown={(e) => handleTabKeyDown(e, tab.id)}
+              className={`pm-tab snap-start touch-manipulation ${
+                isActive ? 'pm-tab--active' : ''
+              }`}
+            >
+              <span>{tab.label}</span>
+              {typeof tab.count === 'number' && (
+                <span className="pm-tab-count">{tab.count}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === 'revenue' && (
+        <RevenueOverviewTab
+          month={selectedMonth}
+          monthOptions={monthOptions}
+          onMonthChange={handleMonthChange}
+          data={overviewData}
+          isLoading={isOverviewLoading}
+          isFetching={isOverviewFetching}
+          isPlaceholderData={isOverviewPlaceholder}
+          isError={isOverviewError}
+          error={overviewError}
+          onRefresh={() => refetchOverview()}
+          onDownloadCsv={handleDownloadMonthlyCsv}
+          isDownloadingCsv={isDownloadingCsv}
+          onOpenStatement={() => setStatementOpen(true)}
+          onNavigateTab={(tab, status) => handleTabChange(tab, status)}
+        />
+      )}
+
+      {activeTab === 'ready' && (
+        <ReadyToPayTab
+          canAct={canAct}
+          onPayoutCreated={handlePayoutCreated}
+          onOpenBooking={(bookingReference) => {
+            navigate(`/bookings?search=${encodeURIComponent(bookingReference)}`);
+          }}
+        />
+      )}
+
+      {activeTab === 'payouts' && (
+        <PayoutsListTab
+          canAct={canAct}
+          statusFilter={payoutStatusFilter}
+          onStatusFilterChange={handlePayoutStatusFilterChange}
+          onViewPayout={(id) => setSelectedPayoutId(id)}
+          onMarkPaid={(p) => setPayoutToMarkPaid(p)}
+          onHold={(p) => {
+            setActionDialogError(null);
+            setPayoutToHold(p);
+          }}
+          onRelease={(p) => {
+            setActionDialogError(null);
+            setPayoutToRelease(p);
+          }}
+          onDownloadPendingCsv={handleDownloadPendingCsv}
+          isDownloadingPendingCsv={isDownloadingPendingCsv}
+        />
+      )}
+
+      {activeTab === 'refunds' && (
+        <RefundsListTab
+          canAct={canAct}
+          statusFilter={refundStatusFilter}
+          onStatusFilterChange={handleRefundStatusFilterChange}
+          onOpenBooking={(bookingReference) => {
+            navigate(`/bookings?search=${encodeURIComponent(bookingReference)}`);
+          }}
+          onMarkRefunded={(r) => setRefundToMark(r)}
+          onPendingCountChange={(count) => setRefundsPendingCount(count)}
+        />
+      )}
+
+      {/* Payout Detail Drawer */}
+      <PayoutDetailDrawer
+        payoutId={selectedPayoutId}
+        canAct={canAct}
+        onClose={() => setSelectedPayoutId(null)}
+        onOpenBooking={(bookingReference) => {
+          setSelectedPayoutId(null);
+          navigate(`/bookings?search=${encodeURIComponent(bookingReference)}`);
+        }}
+        onMarkPaid={(p) => setPayoutToMarkPaid(p)}
+        onHold={(p) => {
+          setActionDialogError(null);
+          setPayoutToHold(p);
+        }}
+        onRelease={(p) => {
+          setActionDialogError(null);
+          setPayoutToRelease(p);
+        }}
+      />
+
+      {/* Mark Payout as Paid Dialog */}
+      <MarkPayoutPaidDialog
+        payout={payoutToMarkPaid}
+        isOpen={Boolean(payoutToMarkPaid)}
+        onClose={() => setPayoutToMarkPaid(null)}
+        onSuccess={(updated) => {
+          showToast({
+            type: 'success',
+            message: `Payout ${updated.payoutReference} marked as paid.`,
+          });
+        }}
+        onErrorToast={(message) => showToast({ type: 'error', message })}
+      />
+
+      {/* Put on Hold ConfirmDialog */}
+      <ConfirmDialog
+        isOpen={Boolean(payoutToHold)}
+        onClose={() => {
+          setActionDialogError(null);
+          setPayoutToHold(null);
+        }}
+        onConfirm={handleConfirmHold}
+        title={payoutToHold ? `Put ${payoutToHold.payoutReference} on hold?` : 'Put payout on hold'}
+        description={
+          payoutToHold
+            ? `Pauses payment for ${payoutToHold.hostName} (${formatINR(
+                payoutToHold.amount
+              )}) until the hold is released.`
+            : ''
+        }
+        reasonField={{
+          label: 'Reason for hold',
+          placeholder: 'e.g. Verifying updated host bank account details',
+          minLength: 10,
+          maxLength: 500,
+          required: true,
+          helperText: 'Minimum 10 characters. Recorded in the payout audit trail.',
+        }}
+        errorMessage={actionDialogError}
+        confirmLabel="Put on hold"
+        variant="primary"
+        isLoading={holdMutation.isPending}
+      />
+
+      {/* Release Hold ConfirmDialog */}
+      <ConfirmDialog
+        isOpen={Boolean(payoutToRelease)}
+        onClose={() => {
+          setActionDialogError(null);
+          setPayoutToRelease(null);
+        }}
+        onConfirm={handleConfirmRelease}
+        title={
+          payoutToRelease
+            ? `Release hold on ${payoutToRelease.payoutReference}?`
+            : 'Release payout hold'
+        }
+        description="This returns the payout to Pending. It does not pay it."
+        errorMessage={actionDialogError}
+        confirmLabel="Release hold"
+        variant="primary"
+        isLoading={releaseMutation.isPending}
+      />
+
+      {/* Mark as Refunded Dialog */}
+      <MarkRefundedDialog
+        refund={refundToMark}
+        isOpen={Boolean(refundToMark)}
+        onClose={() => setRefundToMark(null)}
+        onSuccess={(updated) => {
+          showToast({
+            type: 'success',
+            message: `Refund ${updated.reference} marked as refunded.`,
+          });
+        }}
+        onErrorToast={(message) => showToast({ type: 'error', message })}
+      />
+
+      {/* Monthly Statement Dialog */}
+      <MonthlyStatementDialog
+        month={selectedMonth}
+        isOpen={statementOpen}
+        canConfigureCompany={canConfigureCompany}
+        onClose={() => setStatementOpen(false)}
+        onGoToCompanySettings={() => {
+          setStatementOpen(false);
+          navigate('/settings?tab=company');
+        }}
+      />
+
+      {/* Accessible Toast Region */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 right-4 sm:top-20 sm:bottom-auto sm:right-6 z-50 max-w-md w-[calc(100vw-2rem)] sm:w-auto"
+        >
+          <div
+            className={`pm-card-solid p-4 shadow-[var(--shadow-float)] border flex items-start gap-3 ${
+              toast.type === 'error'
+                ? 'border-[var(--bad)]'
+                : 'border-[var(--ok)]'
+            }`}
+          >
+            {toast.type === 'error' ? (
+              <AlertCircle className="w-5 h-5 text-[var(--bad)] shrink-0 mt-0.5" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="w-5 h-5 text-[var(--ok)] shrink-0 mt-0.5" aria-hidden="true" />
+            )}
+            <div className="flex-1 min-w-0 text-xs text-[var(--text)] space-y-2">
+              <p className="leading-relaxed font-medium">{toast.message}</p>
+              {toast.actionLabel && toast.onAction && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toast.onAction?.();
+                    setToast(null);
+                  }}
+                  className="font-semibold underline underline-offset-4 text-[var(--text)] hover:opacity-80 cursor-pointer"
+                >
+                  {toast.actionLabel}
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss notification"
+              className="p-1 rounded-full text-[var(--text-subtle)] hover:text-[var(--text)] shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const RevenueReports: React.FC = () => {
+  if (isRealApi('revenue')) {
+    return <RealRevenueReports />;
+  }
+  return <MockRevenueReports />;
+};
+

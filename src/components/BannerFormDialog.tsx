@@ -25,11 +25,11 @@ import {
   BANNER_UPLOAD_ENABLED,
   bannerToFormValues,
   buildBannerUpsertRequest,
-  formatBannerErrorMessage,
   formatBannerTypeLabel,
   validateAdminBannerForm,
   validateBannerUploadFile,
 } from '../utils/banners';
+import { getErrorMessage } from '../services/apiClient';
 import { bannersService } from '../services/bannersService';
 import { BannerStatusBadge } from './BannerStatusBadge';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -273,7 +273,7 @@ export const BannerFormDialog: React.FC<BannerFormDialogProps> = ({
       setBrokenPreviewUrl(null);
       markTouched('imageUrl');
     } catch (err) {
-      setUploadError(formatBannerErrorMessage(err, 'upload'));
+      setUploadError(getErrorMessage(err));
     } finally {
       setIsUploading(false);
     }

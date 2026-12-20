@@ -222,11 +222,6 @@
           "detail": ""
         },
         {
-          "name": "Reschedule button hidden in real mode",
-          "passed": true,
-          "detail": ""
-        },
-        {
           "name": "Clicking Driver column triggers immediate sortBy=driver",
           "passed": true,
           "detail": ""
@@ -325,11 +320,6 @@
           "detail": ""
         },
         {
-          "name": "Add Parking Space button hidden in real mode",
-          "passed": true,
-          "detail": ""
-        },
-        {
           "name": "Reviews endpoint NOT fetched when opening Verification tab",
           "passed": true,
           "detail": ""
@@ -404,16 +394,6 @@
         },
         {
           "name": "Mock New Booking completes via DemoPaymentModal",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "Reschedule action is visible in mock mode",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "Add Parking Space button visible in mock mode",
           "passed": true,
           "detail": ""
         },

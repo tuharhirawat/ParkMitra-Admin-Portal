@@ -11,10 +11,19 @@ export interface ConfirmDialogSummaryRow {
   value: React.ReactNode;
 }
 
+export interface ConfirmDialogReasonField {
+  label: string;
+  placeholder?: string;
+  minLength?: number;
+  maxLength?: number;
+  helperText?: string;
+  required?: boolean;
+}
+
 export interface ConfirmDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: () => Promise<void> | void;
+  onConfirm: (reason?: string) => Promise<void> | void;
   title: string;
   consequence?: string;
   description?: string;
@@ -25,6 +34,8 @@ export interface ConfirmDialogProps {
   variant?: 'danger' | 'primary';
   requiresConfirmText?: boolean | string;
   confirmMatchText?: string; // e.g. "CONFIRM"
+  reasonField?: ConfirmDialogReasonField;
+  errorMessage?: string | null;
   isLoading?: boolean;
 }
 
@@ -42,17 +53,34 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   variant = 'danger',
   requiresConfirmText = false,
   confirmMatchText = 'CONFIRM',
+  reasonField,
+  errorMessage = null,
   isLoading = false,
 }) => {
   const [typedConfirm, setTypedConfirm] = useState('');
+  const [reasonValue, setReasonValue] = useState('');
+  const [reasonTouched, setReasonTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const titleId = useId();
   const descId = useId();
+  const reasonId = useId();
+  const reasonErrorId = useId();
 
   const message = consequence || description || '';
   const finalConfirmText = confirmLabel || confirmText;
   const needTyped = Boolean(requiresConfirmText);
   const expectedMatch = typeof requiresConfirmText === 'string' ? requiresConfirmText : confirmMatchText;
+
+  const minReasonLen = reasonField?.minLength ?? (reasonField?.required ? 1 : 0);
+  const maxReasonLen = reasonField?.maxLength ?? 500;
+  const trimmedReason = reasonValue.trim();
+  const reasonError = reasonField
+    ? trimmedReason.length < minReasonLen
+      ? `Enter a reason of at least ${minReasonLen} characters.`
+      : reasonValue.length > maxReasonLen
+      ? `Reason must be ${maxReasonLen} characters or fewer.`
+      : null
+    : null;
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
@@ -63,6 +91,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     if (isOpen) {
       previouslyFocusedElementRef.current = document.activeElement as HTMLElement;
       setTypedConfirm('');
+      setReasonValue('');
+      setReasonTouched(false);
       setIsSubmitting(false);
 
       // Default focus on Cancel button
@@ -120,13 +150,17 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const isConfirmDisabled =
     isLoading ||
     isSubmitting ||
-    (needTyped && typedConfirm.trim() !== expectedMatch);
+    (needTyped && typedConfirm.trim() !== expectedMatch) ||
+    Boolean(reasonField && reasonError);
 
   const handleConfirm = async () => {
+    if (reasonField) {
+      setReasonTouched(true);
+    }
     if (isConfirmDisabled) return;
     try {
       setIsSubmitting(true);
-      await onConfirm();
+      await onConfirm(reasonField ? trimmedReason : undefined);
       onClose();
     } catch {
       // Error handled by caller
@@ -194,6 +228,47 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             </div>
           )}
 
+          {/* Optional reason textarea */}
+          {reasonField && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor={reasonId}
+                  className="block text-xs font-medium text-[var(--text)]"
+                >
+                  {reasonField.label}
+                </label>
+                <span className="text-[11px] text-[var(--text-subtle)] tabular-nums">
+                  {reasonValue.length}/{maxReasonLen}
+                </span>
+              </div>
+              <textarea
+                id={reasonId}
+                rows={3}
+                maxLength={maxReasonLen}
+                value={reasonValue}
+                onChange={(e) => setReasonValue(e.target.value)}
+                onBlur={() => setReasonTouched(true)}
+                disabled={isBusy}
+                placeholder={reasonField.placeholder}
+                aria-invalid={reasonTouched && Boolean(reasonError)}
+                aria-describedby={reasonTouched && reasonError ? reasonErrorId : undefined}
+                className="pm-input text-base sm:text-xs resize-y min-h-[84px]"
+              />
+              {reasonTouched && reasonError ? (
+                <p id={reasonErrorId} role="alert" className="pm-field-error">
+                  {reasonError}
+                </p>
+              ) : (
+                reasonField.helperText && (
+                  <p className="text-[11px] text-[var(--text-subtle)]">
+                    {reasonField.helperText}
+                  </p>
+                )
+              )}
+            </div>
+          )}
+
           {/* Optional "Type CONFIRM to proceed" field */}
           {needTyped && (
             <div className="space-y-1.5">
@@ -212,6 +287,12 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 placeholder={expectedMatch}
                 className="pm-input font-mono"
               />
+            </div>
+          )}
+
+          {errorMessage && (
+            <div role="alert" className="pm-alert-bad p-3 text-xs font-medium">
+              {errorMessage}
             </div>
           )}
         </div>
@@ -245,3 +326,4 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     </div>
   );
 };
+

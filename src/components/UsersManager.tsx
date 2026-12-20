@@ -36,7 +36,8 @@ import {
   useAdminUserSpots,
   useUpdateUserStatus,
 } from '../hooks/useAdminUsers';
-import { formatBlockErrorMessage } from '../utils/users';
+import { getErrorMessage } from '../services/apiClient';
+import { bookingStatusMeta, statusMeta } from '../constants/statuses';
 import { Avatar } from './common/Avatar';
 import { StatusIndicator } from './common/StatusIndicator';
 
@@ -568,7 +569,7 @@ export const UsersManager: React.FC = () => {
           : `User ${userToToggle.name} has been unblocked.`
       );
     } catch (err: any) {
-      setBlockActionError(formatBlockErrorMessage(err));
+      setBlockActionError(getErrorMessage(err));
     }
   };
 
@@ -2011,19 +2012,16 @@ export const UsersManager: React.FC = () => {
                                       {b.bookingDate} · {b.startTime} - {b.endTime}
                                     </span>
                                   </div>
-                                  <StatusIndicator
-                                    label={b.status}
-                                    tone={
-                                      b.status === 'active' || b.status === 'completed'
-                                        ? 'ok'
-                                        : b.status === 'cancelled'
-                                        ? 'bad'
-                                        : b.status === 'upcoming'
-                                        ? 'info'
-                                        : 'neutral'
-                                    }
-                                    className="capitalize shrink-0"
-                                  />
+                                  {(() => {
+                                    const meta = statusMeta(bookingStatusMeta, b.status);
+                                    return (
+                                      <StatusIndicator
+                                        label={meta.label}
+                                        tone={meta.tone}
+                                        className="shrink-0"
+                                      />
+                                    );
+                                  })()}
                                 </div>
                                 <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-1 border-t border-[var(--hairline)] font-mono">
                                   <span>{b.vehicleNumber ? `Vehicle: ${b.vehicleNumber}` : 'Reserved bay'}</span>

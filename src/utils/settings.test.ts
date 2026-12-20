@@ -5,7 +5,6 @@ import {
   computePricingDeltas,
   formatPricingHistoryActor,
   formatPricingVersionChip,
-  formatSettingsErrorMessage,
   getVisibleSettingsTabs,
   hasPricingChanged,
   isValidHttpsWebsite,
@@ -206,47 +205,4 @@ test('profile and password validators enforce lengths, letter+number rule, misma
     confirmPassword: 'onlyletters',
   });
   assert.ok(weakPw.newPassword);
-});
-
-test('formatSettingsErrorMessage maps server error codes accurately', () => {
-  const makeErr = (error: string, message = 'Server detail', status = 400) => ({
-    response: { status, data: { success: false, error, message } },
-  });
-
-  assert.equal(
-    formatSettingsErrorMessage(makeErr('INVALID_INPUT', 'Bad GSTIN')),
-    'Bad GSTIN'
-  );
-  assert.equal(
-    formatSettingsErrorMessage(makeErr('NO_CHANGES', 'Nothing changed')),
-    'Nothing changed'
-  );
-  assert.equal(
-    formatSettingsErrorMessage(makeErr('FORBIDDEN_ROLE', '', 403)),
-    "Your role can't do this"
-  );
-  assert.equal(
-    formatSettingsErrorMessage(makeErr('USER_BLOCKED')),
-    "Blocked users can't be made admins"
-  );
-  assert.equal(
-    formatSettingsErrorMessage(makeErr('SUPER_ADMIN_PROTECTED')),
-    "The Super Admin can't be changed"
-  );
-  assert.equal(
-    formatSettingsErrorMessage(makeErr('CANNOT_CHANGE_OWN_ROLE')),
-    "You can't change your own role"
-  );
-  assert.equal(
-    formatSettingsErrorMessage(makeErr('INVALID_CURRENT_PASSWORD')),
-    'The current password is incorrect'
-  );
-  assert.equal(
-    formatSettingsErrorMessage(makeErr('PASSWORD_UPDATE_FAILED', 'Password rejected by policy')),
-    'Password rejected by policy'
-  );
-  assert.equal(
-    formatSettingsErrorMessage(makeErr('PRICING_NOT_CONFIGURED', 'Pricing not seeded', 409)),
-    'Pricing has not been set up on the server yet. Ask a developer to run the pricing seed.'
-  );
 });

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   buildAdminUsersParams,
   formatDisplayTime,
-  formatBlockErrorMessage,
   normalizeUsersQuery,
 } from './users';
 
@@ -67,33 +66,6 @@ test('formatDisplayTime formats HH:mm:ss and ISO strings to HH:mm', () => {
   assert.equal(formatDisplayTime('2026-11-08T18:45:00Z'), '18:45');
   assert.equal(formatDisplayTime(null), '--:--');
   assert.equal(formatDisplayTime(''), '--:--');
-});
-
-test('formatBlockErrorMessage maps specific service error codes to friendly copy', () => {
-  assert.equal(
-    formatBlockErrorMessage({ response: { data: { error: 'CANNOT_BLOCK_SELF' } } }),
-    "You can't block your own account."
-  );
-
-  assert.equal(
-    formatBlockErrorMessage({ response: { data: { error: 'SUPER_ADMIN_PROTECTED' } } }),
-    "The Super Admin account can't be blocked."
-  );
-
-  assert.equal(
-    formatBlockErrorMessage({ response: { data: { error: 'FORBIDDEN_ROLE' } } }),
-    'Only the Super Admin can block or unblock admin accounts.'
-  );
-
-  assert.equal(
-    formatBlockErrorMessage({ response: { data: { error: 'NOT_AN_ADMIN' } } }),
-    "You don't have permission to do this."
-  );
-
-  assert.equal(
-    formatBlockErrorMessage({ response: { data: { message: 'Custom server error message' } } }),
-    'Custom server error message'
-  );
 });
 
 test('normalizeUsersQuery: the same selection in a different click order gives the exact same key', () => {

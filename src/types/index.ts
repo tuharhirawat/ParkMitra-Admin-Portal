@@ -1,5 +1,3 @@
-import type { SpotSlot } from './api';
-
 export type VehicleType = '4_wheeler' | '2_wheeler' | 'ev_charging';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -122,7 +120,6 @@ export interface ParkingSpot {
   description?: string;
   cityId?: string;
   features?: string[];
-  slots?: SpotSlot[];
   photos: string[];
   documents: SpotDocument[];
   verificationStatus: VerificationStatus;
@@ -221,7 +218,7 @@ export interface HostPayout {
   commissionDeductedINR: number;
   netPayoutINR: number;
   bookingsCount: number;
-  status: 'pending' | 'processing' | 'paid' | 'on_hold';
+  status: 'pending' | 'processing' | 'paid' | 'onhold';
   paidAt?: string;
   transactionRef?: string;
 }

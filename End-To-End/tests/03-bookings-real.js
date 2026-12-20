@@ -403,11 +403,7 @@ async (page) => {
   assert('Calls renamed GET /admin/bookings/booking-cities', requests.some((r) => r.path.endsWith('/admin/bookings/booking-cities')));
   await page.getByText('PM-2026-9801').waitFor({ timeout: 10000 });
 
-  // 2. Verify Reschedule is hidden in real mode
-  const rescheduleCount = await page.getByRole('button', { name: /Reschedule/i }).count();
-  assert('Reschedule button hidden in real mode', rescheduleCount === 0);
-
-  // 3. Test sorting on table header
+  // 2. Test sorting on table header
   const reqBeforeSort = requests.length;
   await page.getByRole('button', { name: /^Driver$/i }).click();
   await page.waitForTimeout(150);

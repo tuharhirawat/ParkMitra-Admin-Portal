@@ -19,9 +19,9 @@ import {
   CHECKLIST_LABEL_MIN_LENGTH,
   CHECKLIST_LABEL_MAX_LENGTH,
   CHECKLIST_DESC_MAX_LENGTH,
-  formatSpaceErrorMessage,
   groupChecklistByCategory,
 } from '../utils/spaces';
+import { getErrorMessage } from '../services/apiClient';
 import { EmptyState } from './common/EmptyState';
 import { ErrorState } from './common/ErrorState';
 
@@ -152,7 +152,7 @@ export const ChecklistManagerDialog: React.FC<ChecklistManagerDialogProps> = ({
       setNewMandatory(true);
       onToast('Checklist item added');
     } catch (err: any) {
-      setFormError(formatSpaceErrorMessage(err, 'checklist'));
+      setFormError(getErrorMessage(err));
     }
   };
 
@@ -186,7 +186,7 @@ export const ChecklistManagerDialog: React.FC<ChecklistManagerDialogProps> = ({
       setEditingItemId(null);
       onToast('Checklist item updated');
     } catch (err: any) {
-      setEditError(formatSpaceErrorMessage(err, 'checklist'));
+      setEditError(getErrorMessage(err));
     }
   };
 
@@ -377,7 +377,7 @@ export const ChecklistManagerDialog: React.FC<ChecklistManagerDialogProps> = ({
             <ErrorState
               error={error}
               title="Unable to Load Checklist"
-              message={formatSpaceErrorMessage(error, 'checklist')}
+              message={getErrorMessage(error)}
               onRetry={() => refetch()}
             />
           ) : !checklistItems || checklistItems.length === 0 ? (

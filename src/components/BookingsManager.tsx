@@ -49,10 +49,16 @@ import {
   formatWallClockTime,
   formatDurationMinutes,
   formatUtcToIst,
-  formatBookingErrorMessage,
 } from '../utils/bookings';
+import { getErrorMessage } from '../services/apiClient';
+import {
+  BOOKING_STATUS_LIST,
+  BookingStatus,
+  RefundStatus,
+  bookingStatusMeta,
+  statusMeta,
+} from '../constants/statuses';
 import { formatINR } from '../utils/revenue';
-import { AdminRescheduleDialog } from './AdminRescheduleDialog';
 import { RealCancelBookingDialog } from './RealCancelBookingDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { EmptyState } from './common/EmptyState';
@@ -100,6 +106,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
     setSelectedBookingForDetail,
     currentUser,
     cancelBooking,
+    navigate,
   } = useAdmin();
 
   // Container width measurement via ResizeObserver (layout depends on content area width)
@@ -263,12 +270,13 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
   // Detail modal & real-mode cancel modal state
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastAction, setToastAction] = useState<{ label: string; onClick: () => void } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const [realCancelTarget, setRealCancelTarget] = useState<
     AdminBookingListItem | AdminBookingDetail | null
   >(null);
 
-  // Mock-mode reschedule & cancel state
-  const [rescheduleTarget, setRescheduleTarget] = useState<Booking | null>(null);
+  // Mock-mode cancel state
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelReasonError, setCancelReasonError] = useState<string | null>(null);
@@ -279,11 +287,21 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
   useEffect(() => {
     if (!confirmedBooking) return;
     setSelectedBookingId(confirmedBooking.id);
+    setToastAction(null);
     setToastMessage('Booking confirmed');
-    const timer = setTimeout(() => setToastMessage(null), 3500);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      setToastAction(null);
+    }, 3500);
     onConsumedConfirmedBooking?.();
-    return () => clearTimeout(timer);
   }, [confirmedBooking, onConsumedConfirmedBooking]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // Sync Overview -> Bookings detail jump in mock mode
   useEffect(() => {
@@ -508,9 +526,17 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
     setCurrentPage(1);
   };
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, action?: { label: string; onClick: () => void }) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+    setToastAction(action ?? null);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(
+      () => {
+        setToastMessage(null);
+        setToastAction(null);
+      },
+      action ? 8000 : 3500
+    );
   };
 
   const closeDetailModal = () => {
@@ -525,8 +551,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
     currentUser?.role === 'operations' ||
     currentUser?.role === 'admin';
 
-  // Reschedule stays mock-only for now; cancel & new booking work in both real and mock modes
-  const canReschedule = !realMode && hasWriteRole;
+  // Cancel & new booking work in both real and mock modes
   const canCancelBooking = hasWriteRole;
 
   const findMockBookingForWrite = (id: string): Booking | null => {
@@ -544,13 +569,6 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
     setCancelReason('');
     setCancelReasonError(null);
     setShowCancelPrompt(true);
-  };
-
-  const handleStartReschedule = (item: AdminBookingListItem) => {
-    if (realMode) return;
-    const mockBooking = findMockBookingForWrite(item.id);
-    if (!mockBooking) return;
-    setRescheduleTarget(mockBooking);
   };
 
   const handlePromptSubmit = (e: React.FormEvent) => {
@@ -595,16 +613,8 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
   };
 
   const getStatusBadge = (status: AdminBookingStatus) => {
-    switch (status) {
-      case 'active':
-        return <StatusIndicator label="Parked Now" tone="ok" />;
-      case 'upcoming':
-        return <StatusIndicator label="Upcoming" tone="info" />;
-      case 'completed':
-        return <StatusIndicator label="Completed" tone="neutral" />;
-      case 'cancelled':
-        return <StatusIndicator label="Cancelled" tone="bad" />;
-    }
+    const meta = statusMeta(bookingStatusMeta, status);
+    return <StatusIndicator label={meta.label} tone={meta.tone} />;
   };
 
   const renderSortIndicator = (field: AdminBookingSortBy) => {
@@ -633,6 +643,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
     active: 0,
     completed: 0,
     cancelled: 0,
+    refunded: 0,
   };
   const limit = listResponse?.limit || 20;
   const showingStart = totalCount === 0 ? 0 : (currentPage - 1) * limit + 1;
@@ -657,7 +668,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
   const cityOptions = filterOptions?.cities || [];
 
   const listErrorStatus = (listQueryError as any)?.response?.status;
-  const listErrorMessage = listQueryError ? formatBookingErrorMessage(listQueryError) : null;
+  const listErrorMessage = listQueryError ? getErrorMessage(listQueryError) : null;
 
   // Pagination page list helper (windowed if many pages)
   const visiblePageNumbers = useMemo(() => {
@@ -709,10 +720,25 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-4 right-4 z-50 flex items-center gap-2 pm-popover text-[var(--text)] px-4 py-3 animate-in slide-in-from-top-2 duration-200 text-sm"
+          className="fixed top-4 right-4 z-50 flex flex-wrap items-center gap-3 pm-popover text-[var(--text)] px-4 py-3 animate-in slide-in-from-top-2 duration-200 text-sm max-w-md"
         >
           <CheckCircle2 className="w-4 h-4 text-[var(--ok)] shrink-0" aria-hidden="true" />
-          <span>{toastMessage}</span>
+          <span className="flex-1 min-w-0">{toastMessage}</span>
+          {toastAction && (
+            <button
+              type="button"
+              onClick={() => {
+                const action = toastAction;
+                if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+                setToastMessage(null);
+                setToastAction(null);
+                action.onClick();
+              }}
+              className="text-xs font-semibold underline underline-offset-4 text-[var(--text)] hover:opacity-80 shrink-0 cursor-pointer"
+            >
+              {toastAction.label}
+            </button>
+          )}
         </div>
       )}
 
@@ -865,10 +891,11 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
         >
           {[
             { id: 'all' as const, label: 'All Bookings', count: counts.all },
-            { id: 'active' as const, label: 'Parked Now', count: counts.active },
-            { id: 'upcoming' as const, label: 'Upcoming', count: counts.upcoming },
-            { id: 'completed' as const, label: 'Completed', count: counts.completed },
-            { id: 'cancelled' as const, label: 'Cancelled', count: counts.cancelled },
+            ...BOOKING_STATUS_LIST.map((status) => ({
+              id: status,
+              label: bookingStatusMeta[status].label,
+              count: counts[status] ?? 0,
+            })),
           ].map((tab) => {
             const isActive = statusFilter === tab.id;
             return (
@@ -1010,16 +1037,20 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                 />
               ) : (
                 bookingsList.map((b) => {
-                  const isUpcomingOrActive = b.status === 'upcoming' || b.status === 'active';
-                  const canShowReschedule = canReschedule && isUpcomingOrActive;
+                  const isUpcomingOrActive =
+                    b.status === BookingStatus.upcoming || b.status === BookingStatus.active;
                   const canShowCancel = canCancelBooking && isUpcomingOrActive;
                   const displayRef = b.bookingReference || b.id;
+                  const hasPendingRefund =
+                    b.status === BookingStatus.cancelled &&
+                    b.refundStatus === RefundStatus.pending &&
+                    b.refundAmount != null;
 
                   return (
                     <div
                       key={b.id}
                       className={`p-5 pm-card-solid space-y-3 w-full min-w-0 ${
-                        b.status === 'active' ? 'pm-card-action' : ''
+                        b.status === BookingStatus.active ? 'pm-card-action' : ''
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -1045,7 +1076,14 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                             </p>
                           </div>
                         </div>
-                        <div className="shrink-0">{getStatusBadge(b.status)}</div>
+                        <div className="shrink-0 flex flex-col items-end gap-1">
+                          {getStatusBadge(b.status)}
+                          {hasPendingRefund && (
+                            <span className="text-[11px] font-medium text-[var(--warn)] tabular-nums whitespace-nowrap">
+                              Refund pending {formatINR(b.refundAmount!)}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5 text-xs py-2.5 border-y border-[var(--hairline)] text-[var(--text-muted)]">
@@ -1080,16 +1118,6 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                         </span>
 
                         <div className="flex items-center gap-2 ml-auto">
-                          {/* TODO: enable when its endpoints exist */}
-                          {canShowReschedule && (
-                            <button
-                              type="button"
-                              onClick={() => handleStartReschedule(b)}
-                              className="pm-btn-secondary-pill"
-                            >
-                              Reschedule
-                            </button>
-                          )}
                           {canShowCancel && (
                             <button
                               type="button"
@@ -1292,16 +1320,20 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                         </tr>
                       ) : (
                         bookingsList.map((b) => {
-                          const isUpcomingOrActive = b.status === 'upcoming' || b.status === 'active';
-                          const canShowReschedule = canReschedule && isUpcomingOrActive;
+                          const isUpcomingOrActive =
+                            b.status === BookingStatus.upcoming || b.status === BookingStatus.active;
                           const canShowCancel = canCancelBooking && isUpcomingOrActive;
                           const displayRef = b.bookingReference || b.id;
+                          const hasPendingRefund =
+                            b.status === BookingStatus.cancelled &&
+                            b.refundStatus === RefundStatus.pending &&
+                            b.refundAmount != null;
 
                           return (
                             <tr
                               key={b.id}
                               className={`transition-colors group ${
-                                b.status === 'active' ? 'pm-row-action' : ''
+                                b.status === BookingStatus.active ? 'pm-row-action' : ''
                               }`}
                             >
                               {/* Sticky First Column: Booking ID + IST CreatedAt */}
@@ -1379,23 +1411,19 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
 
                               {/* Status */}
                               <td className="py-3.5 px-2.5 whitespace-nowrap">
-                                {getStatusBadge(b.status)}
+                                <div className="flex flex-col items-start gap-1">
+                                  {getStatusBadge(b.status)}
+                                  {hasPendingRefund && (
+                                    <span className="text-[11px] font-medium text-[var(--warn)] tabular-nums">
+                                      Refund pending {formatINR(b.refundAmount!)}
+                                    </span>
+                                  )}
+                                </div>
                               </td>
 
                               {/* Actions */}
                               <td className="py-3.5 pl-2.5 pr-3.5 text-right whitespace-nowrap">
                                 <div className="flex items-center justify-end gap-1.5">
-                                  {/* TODO: enable when its endpoints exist */}
-                                  {canShowReschedule && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleStartReschedule(b)}
-                                      className="pm-btn-secondary-pill"
-                                      title="Reschedule time or duration"
-                                    >
-                                      Reschedule
-                                    </button>
-                                  )}
                                   {canShowCancel && (
                                     <button
                                       type="button"
@@ -1692,7 +1720,7 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                 <ErrorState
                   error={detailQueryError}
                   title="Unable to Load Booking"
-                  message={formatBookingErrorMessage(detailQueryError)}
+                  message={getErrorMessage(detailQueryError)}
                   onRetry={() => refetchDetail()}
                 />
               ) : bookingDetail ? (
@@ -1815,24 +1843,35 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
                     </div>
                   </div>
 
-                  {/* Cancellation details (only shown when cancelledAt is present) */}
-                  {bookingDetail.status === 'cancelled' && bookingDetail.cancelledAt && (
-                    <div className="pm-alert-bad flex-col items-stretch space-y-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold">
-                        <span>Cancelled on {formatUtcToIst(bookingDetail.cancelledAt)}</span>
-                        <span>
-                          {(bookingDetail.isCancelledByAdmin ?? Boolean(bookingDetail.cancelledByAdminName))
-                            ? `by admin: ${bookingDetail.cancelledByAdminName || 'Admin'}`
-                            : 'by the customer'}
-                        </span>
+                  {/* Cancellation details (shown when cancelledAt is present) */}
+                  {(bookingDetail.status === BookingStatus.cancelled ||
+                    bookingDetail.status === BookingStatus.refunded) &&
+                    bookingDetail.cancelledAt && (
+                      <div className="pm-alert-bad p-3.5 flex-col items-stretch space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold">
+                          <span>Cancelled on {formatUtcToIst(bookingDetail.cancelledAt)}</span>
+                          <span>
+                            {(bookingDetail.isCancelledByAdmin ?? Boolean(bookingDetail.cancelledByAdminName))
+                              ? `by admin: ${bookingDetail.cancelledByAdminName || 'Admin'}`
+                              : 'by the customer'}
+                          </span>
+                        </div>
+                        {bookingDetail.cancellationReason && (
+                          <p className="text-xs">
+                            {bookingDetail.cancellationReason}
+                          </p>
+                        )}
+                        {bookingDetail.refundAmount != null &&
+                          (bookingDetail.refundStatus === RefundStatus.pending ||
+                            bookingDetail.refundStatus === RefundStatus.refunded) && (
+                            <div className="pt-1.5 border-t border-[color-mix(in_srgb,var(--bad)_22%,transparent)] text-xs font-semibold tabular-nums">
+                              {bookingDetail.refundStatus === RefundStatus.pending
+                                ? `Refund pending ${formatINR(bookingDetail.refundAmount)}`
+                                : `Refunded ${formatINR(bookingDetail.refundAmount)}`}
+                            </div>
+                          )}
                       </div>
-                      {bookingDetail.cancellationReason && (
-                        <p className="text-xs">
-                          {bookingDetail.cancellationReason}
-                        </p>
-                      )}
-                    </div>
-                  )}
+                    )}
 
                   {/* Booking Total & Payments Breakdown */}
                   <div className="pm-inner p-3.5 space-y-3 text-xs">
@@ -1960,22 +1999,9 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
             <div className="p-4 border-t border-[var(--hairline)] bg-[var(--card-solid)] flex items-center justify-between shrink-0 gap-2">
               <div>
                 {bookingDetail &&
-                  (bookingDetail.status === 'upcoming' || bookingDetail.status === 'active') && (
+                  (bookingDetail.status === BookingStatus.upcoming ||
+                    bookingDetail.status === BookingStatus.active) && (
                     <div className="flex items-center gap-2">
-                      {/* TODO: enable when its endpoints exist */}
-                      {canReschedule && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const target = findMockBookingForWrite(bookingDetail.id);
-                            closeDetailModal();
-                            if (target) setRescheduleTarget(target);
-                          }}
-                          className="pm-btn-secondary-pill"
-                        >
-                          Reschedule
-                        </button>
-                      )}
                       {canCancelBooking && (
                         <button
                           type="button"
@@ -2017,25 +2043,21 @@ export const BookingsManager: React.FC<BookingsManagerProps> = ({
           onClose={() => setRealCancelTarget(null)}
           onCancelled={(result) => {
             setRealCancelTarget(null);
-            showToast(result.message || 'Booking cancelled');
+            if (result.refundStatus === RefundStatus.pending) {
+              showToast(result.message || 'Booking cancelled', {
+                label: 'Open refunds',
+                onClick: () => navigate('/revenue-reports?tab=refunds'),
+              });
+            } else {
+              showToast(result.message || 'Booking cancelled');
+            }
           }}
         />
       )}
 
-      {/* Mock-Only Reschedule & Cancellation Dialogs */}
-      {/* TODO: enable when its endpoints exist */}
+      {/* Mock-Only Cancellation Dialog */}
       {!realMode && (
         <>
-          <AdminRescheduleDialog
-            isOpen={Boolean(rescheduleTarget)}
-            booking={rescheduleTarget}
-            onClose={() => setRescheduleTarget(null)}
-            onSuccess={() => {
-              queryClient.invalidateQueries({ queryKey: ['adminBookings'] });
-              showToast(`Reservation #${rescheduleTarget?.id} rescheduled successfully.`);
-              setRescheduleTarget(null);
-            }}
-          />
 
           {showCancelPrompt && cancelTarget && (() => {
             const closeMockCancel = () => {

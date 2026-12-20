@@ -287,6 +287,26 @@ export function canManageChecklistItems(role: AdminRole | null | undefined): boo
   return role === 'superadmin' || role === 'admin' || role === 'operations';
 }
 
+export type SpaceDisabledDisplayMode = 'none' | 'host_paused' | 'staff_disabled';
+
+/**
+ * Determines whether a space should show the staff-disabled block,
+ * "Paused by the host" (disabled with no reason), or neither.
+ */
+export function getSpaceDisabledDisplayMode(
+  status?: AdminSpaceStatus | null,
+  disabledReason?: string | null
+): SpaceDisabledDisplayMode {
+  const hasReason = typeof disabledReason === 'string' && disabledReason.trim().length > 0;
+  if (hasReason) {
+    return 'staff_disabled';
+  }
+  if (status === 'disabled') {
+    return 'host_paused';
+  }
+  return 'none';
+}
+
 /**
  * Formats an ISO-8601 UTC timestamp as a readable IST date (e.g. "12/11/2026").
  */
@@ -330,75 +350,7 @@ export function formatSpaceIstDateTime(isoStr?: string | null): string {
   return `${formatted} IST`;
 }
 
-/**
- * Extracts structured backend error code from an Axios or service error.
- */
-export function extractSpaceErrorCode(err: any): string {
-  return String(
-    err?.response?.data?.errorCode ||
-      err?.response?.data?.error ||
-      err?.code ||
-      ''
-  ).trim();
-}
 
-export type SpaceErrorContext =
-  | 'list'
-  | 'detail'
-  | 'verification'
-  | 'review'
-  | 'availability'
-  | 'checklist';
-
-/**
- * Maps Parking Spaces & Checklist API errors to clear user-facing messages.
- */
-export function formatSpaceErrorMessage(
-  err: any,
-  context: SpaceErrorContext = 'list'
-): string {
-  const status = err?.response?.status ?? err?.status;
-  const code = extractSpaceErrorCode(err);
-  const serverMsg =
-    typeof err?.response?.data?.message === 'string'
-      ? err.response.data.message.trim()
-      : typeof err?.message === 'string'
-      ? err.message.trim()
-      : '';
-
-  if (code === 'SPACE_NOT_FOUND' || (status === 404 && context !== 'checklist')) {
-    return 'This parking space no longer exists';
-  }
-  if (code === 'ITEM_NOT_FOUND' || (status === 404 && context === 'checklist')) {
-    return serverMsg || 'Checklist item no longer exists';
-  }
-  if (code === 'SPACE_NOT_PENDING') {
-    return 'This space is no longer pending review. Refreshing...';
-  }
-  if (code === 'SPACE_NOT_APPROVED') {
-    return 'Only approved spaces can be disabled or enabled. Refreshing...';
-  }
-  if (code === 'MANDATORY_ITEMS_PENDING') {
-    return (
-      serverMsg ||
-      'All mandatory verification checklist items must be marked Verified before approving.'
-    );
-  }
-  if (code === 'INVALID_ACTION' || code === 'INVALID_INPUT') {
-    return serverMsg || 'Invalid input provided. Please review your entries.';
-  }
-  if (code === 'FORBIDDEN_ROLE' || code === 'NOT_AN_ADMIN' || status === 403) {
-    if (context === 'list') {
-      return "You don't have permission to view parking spaces";
-    }
-    return "Your role can't do this";
-  }
-
-  if (serverMsg) return serverMsg;
-  if (context === 'detail') return 'Unable to load parking space details.';
-  if (context === 'checklist') return 'Unable to load verification checklist.';
-  return 'Failed to load parking spaces. Please try again.';
-}
 
 /**
  * Groups checklist entries or items by category while preserving order.
@@ -452,19 +404,5 @@ export function formatReviewCountLabel(count: number): string {
   return `${safe} ${safe === 1 ? 'review' : 'reviews'}`;
 }
 
-/**
- * Maps GET /admin/reviews/{id} errors to exact user-facing copy.
- */
-export function formatSpaceReviewsErrorMessage(err: any): string {
-  const status = err?.response?.status ?? err?.status;
-  const code = extractSpaceErrorCode(err);
 
-  if (code === 'SPACE_NOT_FOUND' || status === 404) {
-    return 'This parking space no longer exists';
-  }
-  if (code === 'FORBIDDEN_ROLE' || code === 'NOT_AN_ADMIN' || status === 403) {
-    return "You don't have permission to view reviews";
-  }
-  return 'Unable to load reviews. Please try again.';
-}
 

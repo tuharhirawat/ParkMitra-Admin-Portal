@@ -7,9 +7,8 @@ import { useAdminSpace, useToggleSpaceAvailability } from '../hooks/useAdminSpac
 import {
   SPACE_REASON_MIN_LENGTH,
   SPACE_REASON_MAX_LENGTH,
-  extractSpaceErrorCode,
-  formatSpaceErrorMessage,
 } from '../utils/spaces';
+import { getErrorMessage } from '../services/apiClient';
 
 export interface SpaceAvailabilityDialogProps {
   isOpen: boolean;
@@ -142,11 +141,8 @@ export const SpaceAvailabilityDialog: React.FC<SpaceAvailabilityDialogProps> = (
       });
       onCompleted(updated, mode);
     } catch (err: any) {
-      const code = extractSpaceErrorCode(err);
-      setErrorMessage(formatSpaceErrorMessage(err, 'availability'));
-      if (code === 'SPACE_NOT_APPROVED') {
-        queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
-      }
+      setErrorMessage(getErrorMessage(err));
+      queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
     }
   };
 
@@ -224,7 +220,7 @@ export const SpaceAvailabilityDialog: React.FC<SpaceAvailabilityDialogProps> = (
                   role="alert"
                   className="p-3 pm-alert-bad text-xs flex items-center justify-between gap-2"
                 >
-                  <span>{formatSpaceErrorMessage(detailError, 'detail')}</span>
+                  <span>{getErrorMessage(detailError)}</span>
                   <button
                     type="button"
                     onClick={() => refetchDetail()}

@@ -17,10 +17,10 @@ import {
 import { AdminTeamMember } from '../../types';
 import {
   canMutateSettingsTeam,
-  formatSettingsErrorMessage,
   formatSettingsIstDate,
   getRoleLabel,
 } from '../../utils/settings';
+import { getErrorMessage } from '../../services/apiClient';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Avatar } from '../common/Avatar';
 import { ErrorState } from '../common/ErrorState';
@@ -116,9 +116,7 @@ export const TeamTab: React.FC<TeamTabProps> = ({ onToast }) => {
       );
       setPendingRoleChange(null);
     } catch (err) {
-      setActionError(
-        formatSettingsErrorMessage(err, 'Failed to update team member role.')
-      );
+      setActionError(getErrorMessage(err));
       setPendingRoleChange(null);
     }
   };
@@ -131,9 +129,7 @@ export const TeamTab: React.FC<TeamTabProps> = ({ onToast }) => {
       onToast(`Admin access removed for ${memberToRemove.name}.`);
       setMemberToRemove(null);
     } catch (err) {
-      setActionError(
-        formatSettingsErrorMessage(err, 'Failed to remove admin access.')
-      );
+      setActionError(getErrorMessage(err));
       setMemberToRemove(null);
     }
   };
@@ -171,11 +167,9 @@ export const TeamTab: React.FC<TeamTabProps> = ({ onToast }) => {
   if (teamQuery.isError && !teamQuery.data) {
     return (
       <ErrorState
+        error={teamQuery.error}
         title="Unable to Load Administrative Team"
-        message={formatSettingsErrorMessage(
-          teamQuery.error,
-          'Could not load the administrative team roster.'
-        )}
+        message={getErrorMessage(teamQuery.error)}
         onRetry={() => teamQuery.refetch()}
       />
     );

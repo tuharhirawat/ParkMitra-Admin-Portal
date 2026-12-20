@@ -651,30 +651,30 @@ export const usersService = {
     const u = allUsers[idx];
 
     // Check if user is Super Admin
+    let isSuperAdmin = false;
     try {
       const rawTeam = localStorage.getItem('parkmitra_admin_team');
       if (rawTeam) {
         const team = JSON.parse(rawTeam);
-        const isSuperAdmin = team.some(
+        isSuperAdmin = team.some(
           (m: any) =>
             m.role === 'super_admin' &&
             (m.id === u.id || m.email.toLowerCase() === u.email.toLowerCase())
         );
-        if (isSuperAdmin && status === 'blocked') {
-          const err: any = new Error('SUPER_ADMIN_PROTECTED');
-          err.response = {
-            status: 403,
-            data: {
-              success: false,
-              error: 'SUPER_ADMIN_PROTECTED',
-              message: "The Super Admin account can't be blocked.",
-            },
-          };
-          throw err;
-        }
       }
-    } catch (e: any) {
-      if (e?.response?.data?.error === 'SUPER_ADMIN_PROTECTED') throw e;
+    } catch {
+      isSuperAdmin = false;
+    }
+    if (isSuperAdmin && status === 'blocked') {
+      const err: any = new Error("The Super Admin account can't be blocked.");
+      err.response = {
+        status: 403,
+        data: {
+          success: false,
+          message: "The Super Admin account can't be blocked.",
+        },
+      };
+      throw err;
     }
 
     const nowISO = new Date().toISOString();

@@ -22,10 +22,8 @@ import {
   UpdateTeamMemberRequest,
   AddAdminRequest,
   CreateBookingRequest,
-  CreateSpotRequest,
   VerificationItemState,
   CommissionHistoryRecord,
-  ConfirmRescheduleRequest,
 } from '../types';
 import {
   INITIAL_SPOTS,
@@ -102,7 +100,6 @@ interface AdminContextType {
     notes?: string,
     clarificationMessage?: string
   ) => Promise<void>;
-  createSpot: (req: CreateSpotRequest) => Promise<ParkingSpot>;
   toggleSpotLive: (spotId: string) => Promise<void>;
   updateSpotCommission: (spotId: string, commissionPercent: number) => Promise<void>;
 
@@ -112,7 +109,6 @@ interface AdminContextType {
   checkInBooking: (bookingId: string) => Promise<void>;
   checkOutBooking: (bookingId: string) => Promise<void>;
   cancelBooking: (bookingId: string, reason: string) => Promise<void>;
-  rescheduleBooking: (req: ConfirmRescheduleRequest) => Promise<Booking>;
   extendBooking: (bookingId: string, extraHours: number) => Promise<void>;
   createManualBooking: (booking: Omit<Booking, 'id' | 'createdAt' | 'platformFee' | 'taxAmount' | 'hostEarnings' | 'totalAmount'>) => Promise<Booking>;
   createBooking: (req: CreateBookingRequest) => Promise<Booking>;
@@ -570,16 +566,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
-  const createSpot = async (req: CreateSpotRequest): Promise<ParkingSpot> => {
-    const adminName = currentUser ? `${currentUser.fullName}` : 'Admin';
-    const newSpot = await spotsService.createSpot(req, adminName);
-    setSpots((prev) => [newSpot, ...prev]);
-    // Refresh users list so host role changes and totalSpotsOwned are updated in state
-    const refreshed = await usersService.getUsers({ limit: 100 });
-    setUsers(refreshed.data);
-    return newSpot;
-  };
-
   const toggleSpotLive = async (spotId: string) => {
     const spot = spots.find((s) => s.id === spotId);
     if (!spot) return;
@@ -613,16 +599,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           : b
       )
     );
-  };
-
-  const rescheduleBooking = async (req: ConfirmRescheduleRequest): Promise<Booking> => {
-    const res = await bookingsService.confirmReschedule(req);
-    if (!res.booking) {
-      throw new Error(res.message || 'Reschedule failed');
-    }
-    const updatedBooking = res.booking;
-    setBookings((prev) => prev.map((b) => (b.id === req.bookingId ? updatedBooking : b)));
-    return updatedBooking;
   };
 
   const extendBooking = async (_bookingId: string, _extraHours: number) => {};
@@ -789,7 +765,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateSpotVerificationRecords,
         verifySpotDocument,
         verifySpot,
-        createSpot,
         toggleSpotLive,
         updateSpotCommission,
         selectedBookingForDetail,
@@ -797,7 +772,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         checkInBooking,
         checkOutBooking,
         cancelBooking,
-        rescheduleBooking,
         extendBooking,
         createManualBooking,
         createBooking,

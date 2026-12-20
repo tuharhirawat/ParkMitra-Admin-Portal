@@ -8,8 +8,13 @@ import {
   ParkingSpot,
   HostPayout,
   VerificationStatus,
-  BookingStatus,
+  BookingStatus as LegacyBookingStatus,
 } from './index';
+import {
+  BookingStatus as RealBookingStatus,
+  PayoutStatus,
+  RefundStatus,
+} from '../constants/statuses';
 
 // ---------------------------------------------------------------------------
 // Generic Wrappers
@@ -217,50 +222,8 @@ export interface ReorderBannersRequest {
 }
 
 // ---------------------------------------------------------------------------
-// Reschedule & Cancellation DTOs
+// Cancellation DTOs
 // ---------------------------------------------------------------------------
-
-export interface PreviewRescheduleRequest {
-  bookingId: string;
-  bookingDate: string; // "yyyy-MM-dd"
-  startTime: string;   // "HH:mm:ss"
-  endTime: string;     // "HH:mm:ss"
-  applyGraceExtension?: boolean;
-}
-
-export interface ConfirmRescheduleRequest {
-  bookingId: string;
-  bookingDate: string; // "yyyy-MM-dd"
-  startTime: string;   // "HH:mm:ss"
-  endTime: string;     // "HH:mm:ss"
-  applyGraceExtension?: boolean;
-  reason: string;      // min 10 chars
-}
-
-export interface RescheduleBookingResultDto {
-  success: boolean;
-  message: string;
-  paymentRequired: boolean;
-  paymentId?: string;
-  extraMinutes: number;
-  currentBookingPrice: number;
-  parkingExtensionCost: number;
-  graceApplied: boolean;
-  graceDiscount: number;
-  serviceFee: number;
-  gst: number;
-  totalPayable: number;
-  newBookingTotal: number;
-  canUseFreeExtension: boolean;
-  nextHasUsedFreeExtension: boolean;
-  booking?: Booking;
-  // UI helper aliases for components
-  allowed?: boolean;
-  conflictReason?: string;
-  isReducedDuration?: boolean;
-}
-
-export type PreviewRescheduleResponse = RescheduleBookingResultDto;
 
 export interface CancelBookingRequest {
   reason: string;
@@ -308,7 +271,7 @@ export interface BookingsQuery {
   page?: number;
   limit?: number;
   search?: string;
-  status?: BookingStatus | 'all';
+  status?: LegacyBookingStatus | 'all';
   city?: string | 'all';
   spotId?: string;
   paymentMethod?: string | 'all';
@@ -377,32 +340,6 @@ export interface SpotImageUploadResponse {
   url: string;
 }
 
-export interface SpotSlot {
-  slotId: string;
-  code: string;
-  category: 'car' | 'bike' | 'ev';
-}
-
-export interface CreateSpotRequest {
-  hostUserId: string;
-  title: string;
-  description?: string;
-  address: string;
-  cityId: string;
-  latitude: number;
-  longitude: number;
-  vehicleTypes: ('car' | 'bike')[];
-  capacity: {
-    car: number;
-    bike: number;
-    ev: number;
-  };
-  pricePerHour: number;
-  pricePerDay?: number;
-  features: string[];
-  imageUrls: string[];
-}
-
 // ---------------------------------------------------------------------------
 // Admin Directory Types (GET /admin/users, /admin/users/{id}, etc.)
 // ---------------------------------------------------------------------------
@@ -430,7 +367,7 @@ export interface AdminDirectoryUserDetail extends AdminDirectoryUser {
   blockedBy: string | null;
 }
 
-export type DirectoryBookingStatus = 'upcoming' | 'active' | 'completed' | 'cancelled';
+export type DirectoryBookingStatus = RealBookingStatus | string;
 
 export interface AdminDirectoryBooking {
   id: string;
@@ -510,7 +447,7 @@ export interface UpdateDirectoryUserStatusRequest {
 // Admin Bookings Screen Types (GET /admin/bookings, /admin/bookings/{id}, etc.)
 // ---------------------------------------------------------------------------
 
-export type AdminBookingStatus = 'upcoming' | 'active' | 'completed' | 'cancelled';
+export type AdminBookingStatus = RealBookingStatus;
 
 export type AdminBookingVehicleType = 'car' | 'bike';
 
@@ -546,6 +483,8 @@ export interface AdminBookingListItem {
   status: AdminBookingStatus;
   createdAt: string;   // ISO-8601 UTC
   isCreatedByAdmin?: boolean;
+  refundStatus?: RefundStatus | null;
+  refundAmount?: number | null;
 }
 
 export interface AdminBookingPayment {
@@ -573,6 +512,8 @@ export interface AdminBookingDetail extends AdminBookingListItem {
   isCancelledByAdmin?: boolean;
   cancelledByAdminName?: string | null;
   cancellationReason?: string | null;
+  refundAmount?: number | null;
+  refundStatus?: RefundStatus | null;
   payments: AdminBookingPayment[];
 }
 
@@ -582,6 +523,7 @@ export interface AdminBookingCounts {
   active: number;
   completed: number;
   cancelled: number;
+  refunded: number;
 }
 
 export interface AdminBookingsQuery {
@@ -687,13 +629,14 @@ export interface AdminVerifyRazorpayPaymentRequest {
 export interface AdminVerifyRazorpayPaymentResponse {
   success: boolean;
   message: string;
-  errorCode?: string;
 }
 
 export interface AdminCancelBookingResponse {
   bookingId: string;
-  status: 'cancelled';
-  refundStatus: string;
+  status: RealBookingStatus | string;
+  refundPercent?: number;
+  refundAmount?: number;
+  refundStatus: RefundStatus | null;
   message: string;
 }
 
@@ -736,6 +679,7 @@ export interface AdminSpaceListItem {
   features: string[];
   status: AdminSpaceStatus;
   available: boolean;
+  disabledReason?: string | null;
   imageUrl: string | null;
   imageCount: number;
   reapplyCount: number;
@@ -1132,5 +1076,366 @@ export interface ChangeAdminPasswordRequest {
   currentPassword: string;
   newPassword: string;
 }
+
+// ============================================================================
+// Revenue & Payouts Types (/admin/revenue/* and /admin/payouts/*)
+// ============================================================================
+
+export type AdminPayoutStatus = PayoutStatus;
+export type AdminPayoutPaymentMethod = 'bank_transfer' | 'upi' | 'other';
+export type AdminHostBalancesSortBy = 'payout' | 'host' | 'lines' | 'oldest';
+export type AdminPayoutSortBy = 'createdAt' | 'host' | 'amount' | 'status' | 'paidAt';
+
+export interface AdminRevenueTotals {
+  gbv: number;
+  previousMonthGbv: number;
+  gbvGrowthPercent: number | null;
+  platformCommission: number;
+  serviceFee: number;
+  gst: number;
+  hostPayouts: number;
+  bookingsCount: number;
+  refunded: number;
+}
+
+export interface AdminRevenueDay {
+  date: string; // "yyyy-MM-dd"
+  gbv: number;
+  bookings: number;
+}
+
+export interface AdminPayoutPositionBucket {
+  amount: number;
+  count: number;
+}
+
+export interface AdminPayoutPositionReadyBucket extends AdminPayoutPositionBucket {
+  hosts: number;
+}
+
+export interface AdminPayoutPosition {
+  eligibleThroughDate: string; // "yyyy-MM-dd"
+  settlementDelayDays: number;
+  readyToPay: AdminPayoutPositionReadyBucket;
+  pendingPayouts: AdminPayoutPositionBucket;
+  onHoldPayouts: AdminPayoutPositionBucket;
+  paidInMonth: AdminPayoutPositionBucket;
+  notYetEligible: AdminPayoutPositionBucket;
+  refundsPending: AdminPayoutPositionBucket;
+}
+
+export interface AdminRevenueOverview {
+  month: string; // "yyyy-MM"
+  generatedAt: string; // ISO UTC
+  totals: AdminRevenueTotals;
+  daily: AdminRevenueDay[];
+  position: AdminPayoutPosition;
+}
+
+export interface AdminStatementCompany {
+  isConfigured: boolean;
+  legalName: string | null;
+  cin: string | null;
+  gstin: string | null;
+  address: string | null;
+  state: string | null;
+  city: string | null;
+  pincode: string | null;
+  supportEmail: string | null;
+  supportPhone: string | null;
+  website: string | null;
+}
+
+export interface AdminStatementHost {
+  hostId: string;
+  hostName: string;
+  bookings: number;
+  baseTotal: number;
+  commissionTotal: number;
+  payoutTotal: number;
+}
+
+export interface AdminStatement {
+  month: string; // "yyyy-MM"
+  generatedAt: string; // ISO UTC
+  company: AdminStatementCompany;
+  totals: AdminRevenueTotals;
+  hosts: AdminStatementHost[];
+  hostsTruncated: boolean;
+}
+
+export interface AdminHostBalance {
+  hostId: string;
+  hostName: string;
+  hostMobile: string | null;
+  hostEmail: string | null;
+  lines: number;
+  baseTotal: number;
+  commissionTotal: number;
+  payoutTotal: number;
+  oldestBookingDate: string; // "yyyy-MM-dd"
+  hasPayoutAccount: boolean;
+}
+
+export interface AdminHostBalancesSummary {
+  totalHosts: number;
+  totalLines: number;
+  totalPayout: number;
+  eligibleThroughDate: string; // "yyyy-MM-dd"
+  settlementDelayDays: number;
+  hostsWithoutAccount: number;
+}
+
+export interface AdminHostBalancesPage {
+  data: AdminHostBalance[];
+  page: number;
+  total: number;
+  totalPages: number;
+  summary: AdminHostBalancesSummary;
+}
+
+export interface AdminHostBalancesQuery {
+  search?: string;
+  sortBy?: AdminHostBalancesSortBy;
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+}
+
+export interface AdminPayoutCounts {
+  all: number;
+  pending: number;
+  onhold: number;
+  paid: number;
+}
+
+export interface AdminPayoutListItem {
+  id: string;
+  payoutReference: string;
+  hostId: string;
+  hostName: string;
+  hostMobile: string | null;
+  hostEmail: string | null;
+  throughDate: string; // "yyyy-MM-dd"
+  linesCount: number;
+  baseTotal: number;
+  commissionTotal: number;
+  amount: number;
+  status: AdminPayoutStatus;
+  holdReason: string | null;
+  paymentMethod: AdminPayoutPaymentMethod | string | null;
+  paymentReference: string | null;
+  paymentNote: string | null;
+  hasCancelledBookings: boolean;
+  cancelledBookingsCount: number;
+  createdAt: string;
+  createdByName: string | null;
+  paidAt: string | null;
+  paidByName: string | null;
+}
+
+export interface AdminPayoutsPage {
+  data: AdminPayoutListItem[];
+  counts: AdminPayoutCounts;
+  pendingAmount: number;
+  page: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface AdminPayoutsQuery {
+  status?: AdminPayoutStatus;
+  search?: string;
+  sortBy?: AdminPayoutSortBy;
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+}
+
+export interface AdminPayoutDetail {
+  id: string;
+  payoutReference: string;
+  hostId: string;
+  hostName: string;
+  hostMobile: string | null;
+  hostEmail: string | null;
+  throughDate: string; // "yyyy-MM-dd"
+  linesCount: number;
+  baseTotal: number;
+  commissionTotal: number;
+  amount: number;
+  status: AdminPayoutStatus;
+  holdReason: string | null;
+  heldAt: string | null;
+  heldByName: string | null;
+  releaseNote: string | null;
+  releasedAt: string | null;
+  releasedByName: string | null;
+  paymentMethod: AdminPayoutPaymentMethod | string | null;
+  paymentReference: string | null;
+  paymentNote: string | null;
+  hasCancelledBookings: boolean;
+  cancelledBookingsCount: number;
+  hasPayoutAccount?: boolean;
+  accountUpdatedAt: string | null;
+  createdAt: string;
+  createdByName: string | null;
+  paidAt: string | null;
+  paidByName: string | null;
+}
+
+export interface AdminPayoutItem {
+  id: string;
+  paymentType: 'booking' | 'reschedule' | string;
+  bookingId: string;
+  bookingReference: string;
+  bookingDate: string; // "yyyy-MM-dd"
+  spaceTitle: string;
+  spaceCity?: string | null;
+  baseAmount: number;
+  commissionPercent: number | null;
+  commissionAmount: number;
+  hostPayoutAmount: number;
+  isBookingCancelled: boolean;
+  createdAt: string;
+}
+
+export interface AdminPayoutItemsPage {
+  data: AdminPayoutItem[];
+  page: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface AdminPayoutAccount {
+  payoutId: string;
+  payoutReference: string;
+  hostId: string;
+  hostName: string;
+  hasAccount: boolean;
+  accountType: 'bank' | 'upi' | string | null;
+  accountHolderName: string | null;
+  bankName: string | null;
+  accountNumber: string | null;
+  ifscCode: string | null;
+  upiId: string | null;
+  panMasked?: string | null;
+  accountUpdatedAt: string | null;
+}
+
+export interface AdminHostBalanceLine {
+  paymentId: string;
+  bookingId: string;
+  bookingReference: string;
+  bookingDate: string; // "yyyy-MM-dd"
+  spaceTitle: string;
+  spaceCity: string | null;
+  paymentType: 'booking' | 'reschedule' | string;
+  basePrice: number;
+  hostCommission: number;
+  hostPayout: number;
+}
+
+export interface AdminHostBalanceLinesPage {
+  data: AdminHostBalanceLine[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  totalLines: number;
+  totalPayout: number;
+  throughDate: string; // "yyyy-MM-dd"
+  eligibleThroughDate: string; // "yyyy-MM-dd"
+}
+
+export interface AdminHostBalanceLinesQuery {
+  throughDate?: string;
+  page?: number;
+}
+
+export interface AdminCreatePayoutRequest {
+  hostId: string;
+  throughDate?: string;
+  excludedPaymentIds: string[];
+  expectedAmount: number;
+}
+
+export interface AdminCreatePayoutResponse {
+  payoutId: string;
+  reference: string;
+  lines: number;
+  totalPayout: number;
+  throughDate: string;
+}
+
+export interface AdminMarkPayoutPaidRequest {
+  paymentMethod: AdminPayoutPaymentMethod;
+  paymentReference: string;
+  paymentNote?: string;
+}
+
+export interface AdminHoldPayoutRequest {
+  reason: string;
+}
+
+// ============================================================================
+// Admin Refunds Types (/admin/refunds)
+// ============================================================================
+
+export type AdminRefundStatus = RefundStatus;
+export type AdminRefundSortBy = 'requestedAt' | 'amount' | 'customer' | 'status';
+
+export interface AdminRefundItem {
+  paymentId: string;
+  reference: string;
+  status: AdminRefundStatus;
+  bookingId: string;
+  bookingReference: string;
+  customerId: string;
+  customerName: string;
+  customerMobile: string | null;
+  customerEmail: string | null;
+  spaceTitle: string;
+  refundPercent: number;
+  amountPaid: number;
+  amount: number;
+  razorpayPaymentId: string | null;
+  cancelledByAdmin: boolean;
+  cancellationReason: string | null;
+  requestedAt: string; // ISO UTC
+  processedAt: string | null; // ISO UTC
+  processedByName: string | null;
+  gatewayRefundId: string | null;
+  note: string | null;
+}
+
+export interface AdminRefundCounts {
+  all: number;
+  pending: number;
+  refunded: number;
+  pendingAmount: number;
+}
+
+export interface AdminRefundsPage {
+  data: AdminRefundItem[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  counts: AdminRefundCounts;
+}
+
+export interface AdminRefundsQuery {
+  search?: string;
+  status?: AdminRefundStatus | 'all';
+  sortBy?: AdminRefundSortBy;
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+}
+
+export interface AdminMarkRefundedRequest {
+  reference: string;
+  note?: string;
+}
+
+
 
 

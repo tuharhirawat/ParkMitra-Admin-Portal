@@ -8,14 +8,13 @@ import {
 import { AdminPricingValues, UpdateAdminPricingRequest } from '../../types';
 import {
   computePricingDeltas,
-  extractSettingsErrorCode,
   formatPricingHistoryActor,
   formatPricingVersionChip,
-  formatSettingsErrorMessage,
   formatSettingsIstDateTime,
   hasPricingChanged,
   validatePricingInput,
 } from '../../utils/settings';
+import { getErrorMessage } from '../../services/apiClient';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { ErrorState } from '../common/ErrorState';
 import { InfoTip } from '../common/InfoTip';
@@ -183,9 +182,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({ onToast }) => {
       setHistoryPage(1);
       onToast('Pricing rules updated successfully.');
     } catch (err) {
-      setSubmitError(
-        formatSettingsErrorMessage(err, 'Failed to update pricing rules.')
-      );
+      setSubmitError(getErrorMessage(err));
     }
   };
 
@@ -215,23 +212,11 @@ export const PricingTab: React.FC<PricingTabProps> = ({ onToast }) => {
   }
 
   if (pricingQuery.isError && !pricingQuery.data) {
-    const isPricingNotConfigured =
-      extractSettingsErrorCode(pricingQuery.error) === 'PRICING_NOT_CONFIGURED';
     return (
       <ErrorState
-        title={
-          isPricingNotConfigured
-            ? 'Pricing Not Configured'
-            : 'Unable to Load Pricing Rules'
-        }
-        message={
-          isPricingNotConfigured
-            ? 'Pricing has not been set up on the server yet. Ask a developer to run the pricing seed.'
-            : formatSettingsErrorMessage(
-                pricingQuery.error,
-                'Could not load platform pricing configuration.'
-              )
-        }
+        error={pricingQuery.error}
+        title="Unable to Load Pricing Rules"
+        message={getErrorMessage(pricingQuery.error)}
         onRetry={() => pricingQuery.refetch()}
       />
     );
@@ -637,11 +622,9 @@ export const PricingTab: React.FC<PricingTabProps> = ({ onToast }) => {
           </div>
         ) : historyQuery.isError && !historyQuery.data ? (
           <ErrorState
+            error={historyQuery.error}
             title="Unable to Load Change History"
-            message={formatSettingsErrorMessage(
-              historyQuery.error,
-              'Could not load pricing change history.'
-            )}
+            message={getErrorMessage(historyQuery.error)}
             onRetry={() => historyQuery.refetch()}
           />
         ) : !historyQuery.data || historyQuery.data.data.length === 0 ? (

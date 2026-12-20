@@ -58,7 +58,7 @@ const WARN_STATUSES = new Set([
   'scheduled',
   'disabled',
   'hold',
-  'on_hold',
+  'onhold',
   'on hold',
 ]);
 

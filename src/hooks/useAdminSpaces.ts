@@ -101,6 +101,9 @@ export function useUpdateSpaceVerification() {
       queryClient.setQueryData(['adminSpaces', 'detail', variables.id], updatedDetail);
       queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
     },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
+    },
   });
 }
 
@@ -119,6 +122,9 @@ export function useReviewSpace() {
     }) => spotsService.reviewAdminSpace(id, payload, adminName),
     onSuccess: (updatedDetail, variables) => {
       queryClient.setQueryData(['adminSpaces', 'detail', variables.id], updatedDetail);
+      queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
+    },
+    onError: () => {
       queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
     },
   });
@@ -141,6 +147,9 @@ export function useToggleSpaceAvailability() {
       queryClient.setQueryData(['adminSpaces', 'detail', variables.id], updatedDetail);
       queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
     },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
+    },
   });
 }
 
@@ -156,6 +165,10 @@ export function useCreateChecklistItem() {
       adminName?: string;
     }) => spotsService.createAdminChecklistItem(payload, adminName),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminChecklist'] });
+      queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
+    },
+    onError: () => {
       queryClient.invalidateQueries({ queryKey: ['adminChecklist'] });
       queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
     },
@@ -176,6 +189,10 @@ export function useUpdateChecklistItem() {
       adminName?: string;
     }) => spotsService.updateAdminChecklistItem(id, payload, adminName),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminChecklist'] });
+      queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
+    },
+    onError: () => {
       queryClient.invalidateQueries({ queryKey: ['adminChecklist'] });
       queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
     },

@@ -149,17 +149,3 @@ export function formatDisplayTime(timeStr?: string | null): string {
   return timeStr.slice(0, 5);
 }
 
-/**
- * Maps directory block/unblock API errors to human-friendly messages.
- */
-export function formatBlockErrorMessage(err: any): string {
-  const code = err?.response?.data?.error || err?.code || '';
-  if (code === 'CANNOT_BLOCK_SELF') return "You can't block your own account.";
-  if (code === 'SUPER_ADMIN_PROTECTED') return "The Super Admin account can't be blocked.";
-  if (code === 'FORBIDDEN_ROLE') return "Only the Super Admin can block or unblock admin accounts.";
-  if (code === 'NOT_AN_ADMIN') return "You don't have permission to do this.";
-
-  const serverMsg = err?.response?.data?.message || err?.message;
-  if (serverMsg) return serverMsg;
-  return 'Failed to update user status.';
-}

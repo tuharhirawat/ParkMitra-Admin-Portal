@@ -3,12 +3,11 @@ import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AdminSpaceReview, AdminSpaceReviewsPage } from '../types';
 import {
   formatSpaceIstDate,
-  formatSpaceReviewsErrorMessage,
   formatReviewCountLabel,
   getReviewerInitial,
   getRatingBarPercentage,
-  extractSpaceErrorCode,
 } from '../utils/spaces';
+import { getErrorMessage } from '../services/apiClient';
 import { EmptyState } from './common/EmptyState';
 import { ErrorState } from './common/ErrorState';
 import { Skeleton } from './common/Skeletons';
@@ -218,19 +217,13 @@ export const SpaceReviewsTab: React.FC<SpaceReviewsTabProps> = ({
 
   if (error && !data) {
     const status = (error as any)?.response?.status ?? (error as any)?.status;
-    const code = extractSpaceErrorCode(error);
-    const hideRetry =
-      status === 403 ||
-      status === 404 ||
-      code === 'FORBIDDEN_ROLE' ||
-      code === 'NOT_AN_ADMIN' ||
-      code === 'SPACE_NOT_FOUND';
+    const hideRetry = status === 403 || status === 404;
 
     return (
       <ErrorState
         error={error}
         title="Unable to Load Reviews"
-        message={formatSpaceReviewsErrorMessage(error)}
+        message={getErrorMessage(error)}
         onRetry={hideRetry ? undefined : onRetry}
       />
     );
@@ -262,7 +255,7 @@ export const SpaceReviewsTab: React.FC<SpaceReviewsTabProps> = ({
           role="alert"
           className="p-3 pm-alert-bad text-xs flex items-center justify-between gap-2"
         >
-          <span>{formatSpaceReviewsErrorMessage(error)}</span>
+          <span>{getErrorMessage(error)}</span>
           <button
             type="button"
             onClick={onRetry}

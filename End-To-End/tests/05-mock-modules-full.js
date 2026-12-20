@@ -75,26 +75,10 @@ async (page) => {
   await page.waitForTimeout(1300);
   assert('Mock New Booking completes via DemoPaymentModal', true);
 
-  // Switch to All Bookings tab (or Upcoming) so newly created tomorrow booking is listed
-  const allTabBtn = page.getByRole('button', { name: /^All/i }).first();
-  if (await allTabBtn.isVisible().catch(() => false)) {
-    await allTabBtn.click();
-    await page.waitForTimeout(200);
-  }
-
-  // Mock Reschedule button should be visible for upcoming/parked bookings
-  const rescheduleBtn = page.getByRole('button', { name: /Reschedule/i }).first();
-  assert('Reschedule action is visible in mock mode', await rescheduleBtn.isVisible());
-  await rescheduleBtn.click();
-  await page.getByText(/Reschedule Booking #/i).waitFor({ timeout: 10000 });
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
-
-  // 3. Mock Parking Spaces: Add Parking Space button + Mock Reviews tab
+  // 3. Mock Parking Spaces: Mock Reviews tab
   await page.getByRole('button', { name: 'Parking Spaces', exact: true }).click();
   await page.getByRole('heading', { name: 'Parking Spaces', exact: true }).waitFor({ timeout: 10000 });
   await page.getByText('Demo data').waitFor({ timeout: 10000 });
-  const addSpaceBtn = page.getByRole('button', { name: /Add Parking Space/i });
-  assert('Add Parking Space button visible in mock mode', await addSpaceBtn.isVisible());
 
   // Open a space detail and verify 5 mock reviews with Edited + No written review
   await page.locator('article').filter({ hasText: 'Nexus Mall Adjacent Basement Park' }).getByRole('button', { name: /View details|Review & verify/i }).click();

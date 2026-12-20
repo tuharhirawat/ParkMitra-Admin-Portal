@@ -3,7 +3,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Search,
   Settings,
-  Plus,
   Camera,
   RotateCcw,
   ArrowUp,
@@ -14,6 +13,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Ban,
+  AlertTriangle,
+  PauseCircle,
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import {
@@ -36,17 +37,17 @@ import {
   getInitialSortOrderForSpaceField,
   formatSpaceCapacity,
   formatSpaceIstDate,
-  formatSpaceErrorMessage,
   canEditSpaceVerification,
   canToggleSpaceAvailability,
   canManageChecklistItems,
+  getSpaceDisabledDisplayMode,
 } from '../utils/spaces';
+import { getErrorMessage } from '../services/apiClient';
 import { formatINR } from '../utils/revenue';
 import { SpaceStatusBadge } from './SpaceStatusBadge';
 import { SpaceDetailDialog } from './SpaceDetailDialog';
 import { SpaceAvailabilityDialog } from './SpaceAvailabilityDialog';
 import { ChecklistManagerDialog } from './ChecklistManagerDialog';
-import { AddParkingSpotModal } from './AddParkingSpotModal';
 import { EmptyState } from './common/EmptyState';
 import { ErrorState } from './common/ErrorState';
 import { Skeleton } from './common/Skeletons';
@@ -152,9 +153,6 @@ export const ParkingSpacesManager: React.FC = () => {
 
   const role = currentUser?.role ?? null;
   const canManageChecklist = canManageChecklistItems(role);
-  // TODO: enable when the create endpoint exists
-  const canShowAddSpace =
-    !realMode && (role === 'superadmin' || role === 'operations');
 
   // Container width for responsive numbered pagination (>= 480px)
   const containerRef = useRef<HTMLDivElement>(null);
@@ -267,7 +265,6 @@ export const ParkingSpacesManager: React.FC = () => {
     mode: 'disable' | 'enable';
   } | null>(null);
   const [isChecklistOpen, setIsChecklistOpen] = useState(false);
-  const [isAddSpaceOpen, setIsAddSpaceOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -490,17 +487,6 @@ export const ParkingSpacesManager: React.FC = () => {
               <span>Manage checklist</span>
             </button>
           )}
-
-          {canShowAddSpace && (
-            <button
-              type="button"
-              onClick={() => setIsAddSpaceOpen(true)}
-              className="pm-btn-primary-pill touch-manipulation"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Add parking space</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -643,7 +629,7 @@ export const ParkingSpacesManager: React.FC = () => {
         <ErrorState
           error={listError}
           title="Unable to Load Parking Spaces"
-          message={formatSpaceErrorMessage(listError, 'list')}
+          message={getErrorMessage(listError)}
           onRetry={listErrorStatus === 403 ? undefined : () => refetchList()}
         />
       ) : spaces.length === 0 ? (
@@ -670,7 +656,7 @@ export const ParkingSpacesManager: React.FC = () => {
               role="alert"
               className="p-3 pm-alert-bad text-xs flex items-center justify-between gap-2"
             >
-              <span>{formatSpaceErrorMessage(listError, 'list')}</span>
+              <span>{getErrorMessage(listError)}</span>
               {listErrorStatus !== 403 && (
                 <button
                   type="button"
@@ -689,6 +675,10 @@ export const ParkingSpacesManager: React.FC = () => {
               const canToggle = canToggleSpaceAvailability(role, space.status);
               const canReviewThisCard = canEditSpaceVerification(role, space.status);
               const displayRef = space.spaceReference || space.id;
+              const disabledMode =
+                space.status === 'disabled'
+                  ? getSpaceDisabledDisplayMode(space.status, space.disabledReason)
+                  : 'none';
 
               return (
                 <article
@@ -764,6 +754,25 @@ export const ParkingSpacesManager: React.FC = () => {
                         )}
                       </div>
                     </div>
+
+                    {disabledMode === 'host_paused' && (
+                      <div className="px-3 py-2 pm-inner flex items-center gap-2 type-meta text-[var(--text-muted)]">
+                        <PauseCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Paused by the host</span>
+                      </div>
+                    )}
+
+                    {disabledMode === 'staff_disabled' && (
+                      <div className="p-3 pm-alert-warn space-y-1 type-meta">
+                        <p className="font-semibold flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>Disabled by ParkMitra staff</span>
+                        </p>
+                        <p className="text-[var(--text)] line-clamp-2" title={space.disabledReason ?? undefined}>
+                          {space.disabledReason}
+                        </p>
+                      </div>
+                    )}
 
                     {/* Actions */}
                     <div className="flex items-center gap-2 pt-1">
@@ -913,19 +922,6 @@ export const ParkingSpacesManager: React.FC = () => {
         onClose={() => setIsChecklistOpen(false)}
         onToast={showToast}
       />
-
-      {/* Mock-Only Add Parking Space Modal */}
-      {canShowAddSpace && (
-        <AddParkingSpotModal
-          isOpen={isAddSpaceOpen}
-          onClose={() => setIsAddSpaceOpen(false)}
-          onSuccess={(newSpot) => {
-            setIsAddSpaceOpen(false);
-            queryClient.invalidateQueries({ queryKey: ['adminSpaces'] });
-            showToast(`Parking space "${newSpot.title}" created successfully`);
-          }}
-        />
-      )}
     </div>
   );
 };

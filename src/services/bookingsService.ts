@@ -5,10 +5,6 @@ import {
   BookingStatus,
   CreateBookingRequest,
   ParkingSpot,
-  PreviewRescheduleRequest,
-  PreviewRescheduleResponse,
-  ConfirmRescheduleRequest,
-  RescheduleBookingResultDto,
   CancelBookingResponse,
   AdminBookingListItem,
   AdminBookingDetail,
@@ -33,11 +29,11 @@ import {
 } from '../types';
 import { INITIAL_BOOKINGS, INITIAL_SPOTS } from '../data/mockData';
 import { calculateBookingFinancials, getRefundForCancellation } from '../utils/revenue';
-import { DEFAULT_TIMEZONE, MIN_DURATION, STEP_DURATION } from '../constants/bookingConstants';
-import { validatePastTime } from '../lib/bookingHelpers';
+import { DEFAULT_TIMEZONE } from '../constants/bookingConstants';
 import apiClient from './apiClient';
 import { isRealApi } from '../config/integration';
-import { buildAdminBookingsParams } from '../utils/bookings';
+import { buildAdminBookingsParams, BOOKING_STATUS_SORT_RANK } from '../utils/bookings';
+import { BookingStatus as RealBookingStatus } from '../constants/statuses';
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 const DEFAULT_PAGE_SIZE = 20;
@@ -107,7 +103,14 @@ function getStoredSpots(): ParkingSpot[] {
 
 function mapMockBookingToAdminItem(b: Booking, spots: ParkingSpot[]): AdminBookingListItem {
   const computed = computeBookingStatus(b);
-  const status: AdminBookingStatus = computed === 'confirmed' ? 'upcoming' : computed;
+  const status: AdminBookingStatus =
+    computed === 'confirmed'
+      ? RealBookingStatus.upcoming
+      : computed === 'active'
+      ? RealBookingStatus.active
+      : computed === 'completed'
+      ? RealBookingStatus.completed
+      : RealBookingStatus.cancelled;
   const spot = spots.find((s) => s.id === b.spotId);
   const bookingDate = b.startTime.slice(0, 10);
   const startTime = b.startTime.includes('T') ? b.startTime.split('T')[1].slice(0, 8) : b.startTime;
@@ -199,14 +202,15 @@ export const bookingsService = {
 
     const counts: AdminBookingCounts = {
       all: preStatusFiltered.length,
-      upcoming: preStatusFiltered.filter((b) => b.status === 'upcoming').length,
-      active: preStatusFiltered.filter((b) => b.status === 'active').length,
-      completed: preStatusFiltered.filter((b) => b.status === 'completed').length,
-      cancelled: preStatusFiltered.filter((b) => b.status === 'cancelled').length,
+      upcoming: preStatusFiltered.filter((b) => b.status === RealBookingStatus.upcoming).length,
+      active: preStatusFiltered.filter((b) => b.status === RealBookingStatus.active).length,
+      completed: preStatusFiltered.filter((b) => b.status === RealBookingStatus.completed).length,
+      cancelled: preStatusFiltered.filter((b) => b.status === RealBookingStatus.cancelled).length,
+      refunded: preStatusFiltered.filter((b) => b.status === RealBookingStatus.refunded).length,
     };
 
     const filtered =
-      query.status && query.status !== 'all'
+      query.status && (query.status as string) !== 'all'
         ? preStatusFiltered.filter((b) => b.status === query.status)
         : preStatusFiltered;
 
@@ -232,8 +236,11 @@ export const bookingsService = {
           return dir * (a.slotLabel || '').localeCompare(b.slotLabel || '');
         case 'amount':
           return dir * (a.totalAmount - b.totalAmount);
-        case 'status':
-          return dir * a.status.localeCompare(b.status);
+        case 'status': {
+          const rankA = BOOKING_STATUS_SORT_RANK[a.status] ?? 99;
+          const rankB = BOOKING_STATUS_SORT_RANK[b.status] ?? 99;
+          return dir * (rankA - rankB);
+        }
         case 'startTime':
         default: {
           const keyA = `${a.bookingDate}T${a.startTime}`;
@@ -498,9 +505,14 @@ export const bookingsService = {
   /**
    * POST /admin/bookings/{id}/cancel
    */
-  async cancelAdminBooking(id: string, reason: string): Promise<AdminCancelBookingResponse> {
+  async cancelAdminBooking(
+    id: string,
+    reason: string,
+    fullRefund: boolean = false
+  ): Promise<AdminCancelBookingResponse> {
     const res = await apiClient.post<AdminCancelBookingResponse>(`/admin/bookings/${id}/cancel`, {
       reason: reason.trim(),
+      fullRefund,
     });
     return res.data;
   },
@@ -613,215 +625,6 @@ export const bookingsService = {
       message: `Booking ${id} was successfully cancelled.`,
       refundAmount: refundInfo.amount,
       refundStatus: refundInfo.status,
-    };
-  },
-
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: POST /admin/bookings/preview-reschedule
-   * Request: { bookingId: string, bookingDate: "yyyy-MM-dd", startTime: "HH:mm:ss", endTime: "HH:mm:ss", applyGraceExtension: false }
-   * Response: { success, message, paymentRequired, paymentId?, extraMinutes, currentBookingPrice, parkingExtensionCost, graceApplied, graceDiscount, serviceFee, gst, totalPayable, newBookingTotal, canUseFreeExtension, nextHasUsedFreeExtension }
-   * Errors:
-   *   404: Booking not found
-   *   400: Only confirmed bookings can be rescheduled
-   *   400: Past time ("Cannot reschedule reservation to a past date or time.")
-   *   400: Invalid duration
-   *   409: Slot conflict
-   *   409: Vehicle conflict
-   */
-  async previewReschedule(req: PreviewRescheduleRequest): Promise<PreviewRescheduleResponse> {
-    await delay();
-    const list = getStoredBookings();
-    const booking = list.find((b) => b.id === req.bookingId);
-    if (!booking) {
-      const err: any = new Error('Booking not found');
-      err.status = 404;
-      throw err;
-    }
-
-    const currentStatus = computeBookingStatus(booking);
-    if (currentStatus !== 'confirmed' && currentStatus !== 'active') {
-      const err: any = new Error('Only confirmed bookings can be rescheduled');
-      err.status = 400;
-      throw err;
-    }
-
-    // Format times
-    const startPart = req.startTime.length === 5 ? `${req.startTime}:00` : req.startTime;
-    const endPart = req.endTime.length === 5 ? `${req.endTime}:00` : req.endTime;
-
-    const startMs = new Date(`${req.bookingDate}T${startPart}`).getTime();
-    const endMs = new Date(`${req.bookingDate}T${endPart}`).getTime();
-
-    // Validate duration
-    if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) {
-      const err: any = new Error('Invalid duration: End time must be after start time.');
-      err.status = 400;
-      throw err;
-    }
-
-    const newDurationMins = Math.round((endMs - startMs) / 60000);
-    if (newDurationMins < MIN_DURATION) {
-      const err: any = new Error(`Invalid duration: Minimum booking duration is ${MIN_DURATION} minutes.`);
-      err.status = 400;
-      throw err;
-    }
-
-    // Check past time
-    if (validatePastTime(req.bookingDate, startPart.slice(0, 5))) {
-      const err: any = new Error('Cannot reschedule reservation to a past date or time.');
-      err.status = 400;
-      throw err;
-    }
-
-    const newStartISO = new Date(startMs).toISOString();
-    const newEndISO = new Date(endMs).toISOString();
-
-    // Check slot conflict
-    const slotConflict = list.find((other) => {
-      if (other.id === booking.id || other.status === 'cancelled') return false;
-      if (other.spotId !== booking.spotId || other.slotNumber !== booking.slotNumber) return false;
-
-      const otherStart = new Date(other.startTime).getTime();
-      const otherEnd = new Date(other.endTime).getTime();
-      return startMs < otherEnd && endMs > otherStart;
-    });
-
-    if (slotConflict) {
-      const err: any = new Error(`Slot conflict: Slot ${booking.slotNumber} is already booked for this time window.`);
-      err.status = 409;
-      err.code = 'SLOT_CONFLICT';
-      throw err;
-    }
-
-    // Check vehicle conflict
-    const vehicleConflict = list.find((other) => {
-      if (other.id === booking.id || other.status === 'cancelled') return false;
-      if (other.vehicleNumber.toUpperCase() !== booking.vehicleNumber.toUpperCase()) return false;
-
-      const otherStart = new Date(other.startTime).getTime();
-      const otherEnd = new Date(other.endTime).getTime();
-      return startMs < otherEnd && endMs > otherStart;
-    });
-
-    if (vehicleConflict) {
-      const err: any = new Error(`Vehicle conflict: Vehicle ${booking.vehicleNumber} already has an active reservation for this time window.`);
-      err.status = 409;
-      err.code = 'VEHICLE_CONFLICT';
-      throw err;
-    }
-
-    // Financial calculations
-    const origStartMs = new Date(booking.startTime).getTime();
-    const origEndMs = new Date(booking.endTime).getTime();
-    const origDurationMins = Math.round((origEndMs - origStartMs) / 60000);
-
-    const extraMinutes = Math.max(0, newDurationMins - origDurationMins);
-    const origHours = Math.max(0.5, origDurationMins / 60);
-    const hourlyRate = Math.round(booking.baseAmount / origHours) || 50;
-
-    const newHours = Math.max(0.5, newDurationMins / 60);
-    const newFinancials = calculateBookingFinancials(newHours, hourlyRate, 15);
-
-    const currentBookingPrice = booking.totalAmount;
-    let paymentRequired = false;
-    let totalPayable = 0;
-    let parkingExtensionCost = 0;
-    let serviceFee = 0;
-    let gst = 0;
-    let newBookingTotal = currentBookingPrice;
-
-    if (newFinancials.totalAmount > currentBookingPrice) {
-      paymentRequired = true;
-      totalPayable = newFinancials.totalAmount - currentBookingPrice;
-      parkingExtensionCost = Math.max(0, newFinancials.baseAmount - booking.baseAmount);
-      serviceFee = Math.max(0, newFinancials.platformFee - booking.platformFee);
-      gst = Math.max(0, newFinancials.taxAmount - booking.taxAmount);
-      newBookingTotal = newFinancials.totalAmount;
-    }
-
-    return {
-      success: true,
-      message: paymentRequired
-        ? `Extension requires additional customer payment of ₹${totalPayable}.`
-        : 'Reschedule preview generated successfully.',
-      paymentRequired,
-      paymentId: paymentRequired ? `pay_reschedule_${Date.now()}` : undefined,
-      extraMinutes,
-      currentBookingPrice,
-      parkingExtensionCost,
-      graceApplied: false,
-      graceDiscount: 0,
-      serviceFee,
-      gst,
-      totalPayable,
-      newBookingTotal,
-      canUseFreeExtension: false,
-      nextHasUsedFreeExtension: false,
-      allowed: !paymentRequired,
-      isReducedDuration: newDurationMins < origDurationMins,
-    };
-  },
-
-  /**
-   * TODO(API): Replace with real call.
-   * Endpoint: POST /admin/bookings/confirm-reschedule
-   * Request: { bookingId, bookingDate, startTime, endTime, applyGraceExtension, reason (min 10 chars) }
-   * Errors:
-   *   409 PAYMENT_REQUIRED_NOT_SUPPORTED when paymentRequired is true
-   */
-  async confirmReschedule(req: ConfirmRescheduleRequest): Promise<RescheduleBookingResultDto> {
-    await delay();
-    if (!req.reason || req.reason.trim().length < 10) {
-      const err: any = new Error('Reschedule reason must be at least 10 characters long.');
-      err.status = 400;
-      throw err;
-    }
-
-    const preview = await this.previewReschedule(req);
-
-    if (preview.paymentRequired) {
-      const err: any = new Error(
-        `PAYMENT_REQUIRED_NOT_SUPPORTED: This extension needs ₹${preview.totalPayable} additional payment from the customer. Customer payments are not collected via the admin portal. Ask the customer to extend from the ParkMitra app.`
-      );
-      err.status = 409;
-      err.code = 'PAYMENT_REQUIRED_NOT_SUPPORTED';
-      throw err;
-    }
-
-    const startPart = req.startTime.length === 5 ? `${req.startTime}:00` : req.startTime;
-    const endPart = req.endTime.length === 5 ? `${req.endTime}:00` : req.endTime;
-    const newStartISO = new Date(`${req.bookingDate}T${startPart}`).toISOString();
-    const newEndISO = new Date(`${req.bookingDate}T${endPart}`).toISOString();
-
-    const list = getStoredBookings();
-    const idx = list.findIndex((b) => b.id === req.bookingId);
-    if (idx === -1) {
-      const err: any = new Error('Booking not found');
-      err.status = 404;
-      throw err;
-    }
-
-    const booking = list[idx];
-    const updated: Booking = {
-      ...booking,
-      startTime: newStartISO,
-      endTime: newEndISO,
-      status: computeBookingStatus({
-        ...booking,
-        startTime: newStartISO,
-        endTime: newEndISO,
-      }),
-    };
-
-    list[idx] = updated;
-    saveBookings(list);
-
-    return {
-      ...preview,
-      success: true,
-      booking: updated,
-      message: `Booking ${booking.id} was successfully rescheduled.`,
     };
   },
 

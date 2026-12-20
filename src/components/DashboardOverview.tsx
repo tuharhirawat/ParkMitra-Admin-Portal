@@ -16,7 +16,6 @@ import { formatWallClockTime } from '../utils/bookings';
 import {
   computeCityBarPercent,
   computeOccupancyPercent,
-  formatDashboardErrorMessage,
   formatDashboardGrowth,
   formatDashboardIstDate,
   formatDashboardIstTime,
@@ -26,6 +25,7 @@ import {
   getDashboardMonthOptions,
   resolveDashboardMonthFromSearch,
 } from '../utils/dashboard';
+import { getErrorMessage } from '../services/apiClient';
 import { SafeImage } from './common/SafeImage';
 import { EmptyState } from './common/EmptyState';
 import { ErrorState } from './common/ErrorState';
@@ -222,7 +222,10 @@ const RealDashboardOverview: React.FC = () => {
   } = useAdminDashboard(selectedMonth);
 
   const selectedMonthLabel = formatDashboardMonthLabel(selectedMonth);
-  const errorInfo = isError ? formatDashboardErrorMessage(error) : null;
+  const isErrorForbidden = (error as any)?.response?.status === 403;
+  const errorInfo = isError
+    ? { message: getErrorMessage(error), isForbidden: isErrorForbidden }
+    : null;
 
   const revenue = data?.revenue ?? null;
   const operations = data?.operations ?? null;

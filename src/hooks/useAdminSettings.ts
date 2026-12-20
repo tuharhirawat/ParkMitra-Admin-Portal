@@ -62,6 +62,10 @@ export function useUpdateAdminPricing() {
       queryClient.invalidateQueries({ queryKey: ['adminSettings', 'pricing'] });
       queryClient.invalidateQueries({ queryKey: ['adminSettings', 'pricingHistory'] });
     },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminSettings', 'pricing'] });
+      queryClient.invalidateQueries({ queryKey: ['adminSettings', 'pricingHistory'] });
+    },
   });
 }
 
@@ -83,6 +87,9 @@ export function useUpdateAdminCompany() {
       settingsService.updateRealCompany(payload),
     onSuccess: (updated) => {
       queryClient.setQueryData(['adminSettings', 'company'], updated);
+      queryClient.invalidateQueries({ queryKey: ['adminSettings', 'company'] });
+    },
+    onError: () => {
       queryClient.invalidateQueries({ queryKey: ['adminSettings', 'company'] });
     },
   });
@@ -133,6 +140,9 @@ export function useUpdateAdminTeamRole() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminSettings', 'team'] });
     },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminSettings', 'team'] });
+    },
   });
 }
 
@@ -142,6 +152,9 @@ export function useRemoveAdminTeamMember() {
   return useMutation({
     mutationFn: (userId: string) => settingsService.removeRealTeamMember(userId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminSettings', 'team'] });
+    },
+    onError: () => {
       queryClient.invalidateQueries({ queryKey: ['adminSettings', 'team'] });
     },
   });
@@ -186,6 +199,9 @@ export function useUpdateAdminProfile() {
     mutationFn: (fullName: string) => settingsService.updateRealProfile(fullName),
     onSuccess: (updated) => {
       queryClient.setQueryData(['adminSettings', 'profile'], updated);
+      queryClient.invalidateQueries({ queryKey: ['adminSettings', 'profile'] });
+    },
+    onError: () => {
       queryClient.invalidateQueries({ queryKey: ['adminSettings', 'profile'] });
     },
   });

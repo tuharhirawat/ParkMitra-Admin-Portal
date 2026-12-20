@@ -1456,16 +1456,18 @@ html[data-palette="mono"].dark {
   *,
   *::before,
   *::after {
-    background: transparent !important;
-    color: var(--ink) !important;
+    background: #ffffff !important;
+    color: #000000 !important;
     box-shadow: none !important;
     text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
 
   html,
   body {
-    background: transparent !important;
-    color: var(--ink) !important;
+    background: #ffffff !important;
+    color: #000000 !important;
     font-size: 11pt !important;
   }
 
@@ -1473,10 +1475,38 @@ html[data-palette="mono"].dark {
     display: none !important;
   }
 
+  body.pm-printing-statement > *:not(.pm-statement-print-root) {
+    display: none !important;
+  }
+
+  .pm-statement-print-root {
+    position: static !important;
+    inset: auto !important;
+    padding: 0 !important;
+    display: block !important;
+    background: #ffffff !important;
+  }
+
+  .pm-statement-sheet {
+    position: static !important;
+    max-width: none !important;
+    max-height: none !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+
+  .pm-statement-sheet > div {
+    overflow: visible !important;
+  }
+
   .print\:hidden,
   aside,
   header,
-  nav {
+  nav,
+  button {
     display: none !important;
   }
 
@@ -1484,8 +1514,13 @@ html[data-palette="mono"].dark {
     display: block !important;
   }
 
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   @page {
-    margin: 1.5cm;
+    margin: 16mm;
     size: A4 portrait;
   }
 }

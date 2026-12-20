@@ -52,14 +52,13 @@ import {
   VALID_BANNER_STATUSES,
   BANNER_PROPAGATION_HINT,
   buildAdminBannersParams,
-  extractBannerErrorCode,
-  formatBannerErrorMessage,
   formatBannerIstDate,
   formatBannerIstDateTime,
   formatBannerTypeLabel,
   getInitialSortOrderForBannerField,
   normalizeBannerType,
 } from '../utils/banners';
+import { getErrorMessage } from '../services/apiClient';
 import { ConfirmDialog } from './ConfirmDialog';
 import { BannerStatusBadge } from './BannerStatusBadge';
 import { BannerFormDialog, BannerFormMode } from './BannerFormDialog';
@@ -427,7 +426,7 @@ const RealBannersManager: React.FC = () => {
         showToast(`Banner "${created.title}" created.`, BANNER_PROPAGATION_HINT);
       }
     } catch (err) {
-      const msg = formatBannerErrorMessage(err, 'save');
+      const msg = getErrorMessage(err);
       setFormState((prev) => ({ ...prev, serverError: msg }));
     }
   };
@@ -452,13 +451,7 @@ const RealBannersManager: React.FC = () => {
         BANNER_PROPAGATION_HINT
       );
     } catch (err) {
-      const code = extractBannerErrorCode(err);
-      const msg = formatBannerErrorMessage(err, 'status');
-      if (code === 'BANNER_EXPIRED' || (err as any)?.response?.status === 409) {
-        setVisibilityTarget(null);
-        showToast(msg, undefined, 'error');
-        return;
-      }
+      const msg = getErrorMessage(err);
       setVisibilityError(msg);
       throw err;
     }
@@ -733,7 +726,7 @@ const RealBannersManager: React.FC = () => {
         <ErrorState
           error={listError}
           title="Unable to Load Banners"
-          message={formatBannerErrorMessage(listError, 'list')}
+          message={getErrorMessage(listError)}
           onRetry={listErrorStatus === 403 ? undefined : () => refetchList()}
         />
       ) : banners.length === 0 ? (
@@ -762,7 +755,7 @@ const RealBannersManager: React.FC = () => {
               role="alert"
               className="p-3 pm-alert-bad text-xs flex items-center justify-between gap-2"
             >
-              <span>{formatBannerErrorMessage(listError, 'list')}</span>
+              <span>{getErrorMessage(listError)}</span>
               {listErrorStatus !== 403 && (
                 <button
                   type="button"

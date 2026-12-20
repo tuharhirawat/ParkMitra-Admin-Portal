@@ -10,7 +10,6 @@ import {
   validateBannerSchedule,
   validateAdminBannerForm,
   buildBannerUpsertRequest,
-  formatBannerErrorMessage,
   LINK_URL_ERROR_MESSAGE,
 } from './banners';
 
@@ -211,25 +210,4 @@ test('buildBannerUpsertRequest omits startDate when blank and nulls image/alt fo
   assert.ok(offerErrors.linkUrl);
   assert.ok(offerErrors.displayOrder);
   assert.ok(offerErrors.endDate);
-});
-
-test('formatBannerErrorMessage maps 404, 409, 403, and 400 error codes accurately', () => {
-  assert.equal(
-    formatBannerErrorMessage({ response: { status: 404, data: { error: 'BANNER_NOT_FOUND' } } }),
-    'This banner no longer exists'
-  );
-  assert.equal(
-    formatBannerErrorMessage({ response: { status: 409, data: { error: 'BANNER_EXPIRED' } } }),
-    "This banner has expired and can't be changed. Use Duplicate to create a new one."
-  );
-  assert.equal(
-    formatBannerErrorMessage({ response: { status: 403, data: { error: 'FORBIDDEN_ROLE' } } }),
-    "You don't have permission to manage banners"
-  );
-  assert.equal(
-    formatBannerErrorMessage({
-      response: { status: 400, data: { error: 'INVALID_INPUT', message: 'End date must be in the future' } },
-    }),
-    'End date must be in the future'
-  );
 });

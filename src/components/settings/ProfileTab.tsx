@@ -17,11 +17,11 @@ import {
 } from '../../hooks/useAdminSettings';
 import { PALETTE_OPTIONS, THEME_OPTIONS } from '../../utils/theme';
 import {
-  formatSettingsErrorMessage,
   getRoleLabel,
   validatePasswordChangeInput,
   validateProfileName,
 } from '../../utils/settings';
+import { getErrorMessage } from '../../services/apiClient';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Avatar } from '../common/Avatar';
 import { ErrorState } from '../common/ErrorState';
@@ -119,9 +119,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
       }
       onToast('Profile name updated successfully.');
     } catch (err) {
-      setProfileError(
-        formatSettingsErrorMessage(err, 'Failed to update profile name.')
-      );
+      setProfileError(getErrorMessage(err));
     }
   };
 
@@ -154,9 +152,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
       setPwTouched({});
       onToast('Password changed successfully.');
     } catch (err) {
-      setPwServerError(
-        formatSettingsErrorMessage(err, 'Failed to change password.')
-      );
+      setPwServerError(getErrorMessage(err));
     }
   };
 
@@ -184,11 +180,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onToast }) => {
   if (profileQuery.isError && !profileQuery.data) {
     return (
       <ErrorState
+        error={profileQuery.error}
         title="Unable to Load Profile"
-        message={formatSettingsErrorMessage(
-          profileQuery.error,
-          'Could not load your administrator profile.'
-        )}
+        message={getErrorMessage(profileQuery.error)}
         onRetry={() => profileQuery.refetch()}
       />
     );

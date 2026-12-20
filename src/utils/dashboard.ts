@@ -224,35 +224,3 @@ export function computeOccupancyPercent(occupiedCount: number, totalBays: number
   return Math.min(100, Math.max(0, Math.round((occupiedCount / totalBays) * 100)));
 }
 
-/**
- * Maps GET /admin/dashboard API errors into user-facing copy.
- */
-export function formatDashboardErrorMessage(err: any): {
-  message: string;
-  isForbidden: boolean;
-} {
-  const status = err?.response?.status ?? err?.status;
-  const code = String(
-    err?.response?.data?.errorCode ||
-      err?.response?.data?.error ||
-      err?.code ||
-      ''
-  ).trim();
-
-  if (status === 403 || code === 'FORBIDDEN_ROLE' || code === 'NOT_AN_ADMIN') {
-    return {
-      message: "You don't have permission to view the overview",
-      isForbidden: true,
-    };
-  }
-
-  const serverMsg = err?.response?.data?.message || err?.message;
-  if (serverMsg && typeof serverMsg === 'string') {
-    return { message: serverMsg, isForbidden: false };
-  }
-
-  return {
-    message: 'Failed to load overview data. Please try again.',
-    isForbidden: false,
-  };
-}

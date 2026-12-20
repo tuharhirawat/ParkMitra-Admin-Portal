@@ -12,7 +12,6 @@ import {
   formatSpaceBaysSummary,
   computeCityBarPercent,
   computeOccupancyPercent,
-  formatDashboardErrorMessage,
 } from './dashboard';
 
 test('getCurrentIstYearMonth computes IST month across UTC midnight boundary', () => {
@@ -107,27 +106,4 @@ test('computeOccupancyPercent clamps bay utilization percentage cleanly', () => 
   assert.equal(computeOccupancyPercent(10, 0), 0);
   assert.equal(computeOccupancyPercent(18, 24), 75);
   assert.equal(computeOccupancyPercent(30, 24), 100);
-});
-
-test('formatDashboardErrorMessage maps 403 / FORBIDDEN_ROLE / NOT_AN_ADMIN cleanly', () => {
-  assert.deepEqual(formatDashboardErrorMessage({ response: { status: 403 } }), {
-    message: "You don't have permission to view the overview",
-    isForbidden: true,
-  });
-  assert.deepEqual(
-    formatDashboardErrorMessage({ response: { status: 403, data: { error: 'NOT_AN_ADMIN' } } }),
-    {
-      message: "You don't have permission to view the overview",
-      isForbidden: true,
-    }
-  );
-  assert.deepEqual(
-    formatDashboardErrorMessage({
-      response: { status: 400, data: { error: 'INVALID_INPUT', message: 'Invalid month' } },
-    }),
-    {
-      message: 'Invalid month',
-      isForbidden: false,
-    }
-  );
 });

@@ -4,13 +4,17 @@ import {
   AdminBookingStatus,
   AdminBookingVehicleType,
 } from '../types';
+import { BOOKING_STATUS_LIST, BookingStatus } from '../constants/statuses';
 
-export const VALID_BOOKING_STATUSES: readonly AdminBookingStatus[] = [
-  'upcoming',
-  'active',
-  'completed',
-  'cancelled',
-];
+export const VALID_BOOKING_STATUSES: readonly AdminBookingStatus[] = BOOKING_STATUS_LIST;
+
+export const BOOKING_STATUS_SORT_RANK: Record<BookingStatus, number> = {
+  [BookingStatus.active]: 1,
+  [BookingStatus.upcoming]: 2,
+  [BookingStatus.completed]: 3,
+  [BookingStatus.cancelled]: 4,
+  [BookingStatus.refunded]: 5,
+};
 
 export const VALID_BOOKING_VEHICLE_TYPES: readonly AdminBookingVehicleType[] = [
   'car',
@@ -275,107 +279,7 @@ export function formatUtcToIst(isoStr?: string | null): string {
   return `${formatted} IST`;
 }
 
-/**
- * Extracts structured backend error code from an Axios or service error.
- */
-export function extractBookingErrorCode(err: any): string {
-  return String(
-    err?.response?.data?.errorCode ||
-      err?.response?.data?.error ||
-      err?.code ||
-      ''
-  ).trim();
-}
 
-/**
- * Maps booking list / detail API errors to user-facing messages.
- */
-export function formatBookingErrorMessage(err: any): string {
-  const status = err?.response?.status ?? err?.status;
-  const code = extractBookingErrorCode(err);
-
-  if (status === 403 || code === 'FORBIDDEN_ROLE' || code === 'NOT_AN_ADMIN') {
-    return "You don't have permission to view bookings";
-  }
-  if (status === 404 || code === 'BOOKING_NOT_FOUND') {
-    return 'Booking not found.';
-  }
-
-  const serverMsg = err?.response?.data?.message || err?.message;
-  if (serverMsg && typeof serverMsg === 'string') return serverMsg;
-  return 'Failed to load bookings. Please try again.';
-}
-
-/**
- * Maps POST /admin/bookings and verification error codes to plain user-facing messages.
- */
-export function formatCreateBookingErrorMessage(err: any): string {
-  const status = err?.response?.status ?? err?.status;
-  const code = extractBookingErrorCode(err);
-
-  switch (code) {
-    case 'USER_NOT_FOUND':
-      return 'Selected user account could not be found.';
-    case 'USER_BLOCKED':
-      return 'This user account is blocked and cannot create new bookings.';
-    case 'SPACE_NOT_AVAILABLE':
-      return 'This parking facility is currently unavailable for bookings.';
-    case 'SPACE_OWNED_BY_USER':
-      return 'A host cannot book their own parking space.';
-    case 'VEHICLE_NOT_FOUND':
-      return 'Selected vehicle could not be found.';
-    case 'VEHICLE_TYPE_NOT_SUPPORTED':
-      return 'Selected vehicle type is not supported at this parking facility.';
-    case 'INVALID_DURATION':
-      return 'Invalid booking duration. Bookings must be at least 30 minutes and end by 23:59.';
-    case 'PAST_TIME_NOT_ALLOWED':
-      return 'Cannot create a booking in the past for this facility timezone.';
-    case 'SLOT_REQUIRED':
-      return 'Please select an available parking slot.';
-    case 'SLOT_INVALID':
-      return 'The selected parking slot is invalid for this facility or vehicle type.';
-    case 'VEHICLE_CONFLICT':
-      return 'This vehicle already has an overlapping booking in the selected time window.';
-    case 'SLOT_CONFLICT':
-      return 'The selected parking slot was just booked for this time window. Please pick another slot.';
-    case 'BOOKING_FAILED':
-      return 'Unable to create booking right now. Please check the details and try again.';
-    default:
-      break;
-  }
-
-  if (status === 404) return 'Requested user, facility, or vehicle was not found.';
-  if (status === 409) return 'A slot or vehicle conflict occurred. Please select another slot or time.';
-
-  const serverMsg = err?.response?.data?.message || err?.message;
-  if (serverMsg && typeof serverMsg === 'string') return serverMsg;
-  return 'Unable to create booking. Please try again.';
-}
-
-/**
- * Maps POST /admin/bookings/{id}/cancel error codes to plain user-facing messages.
- */
-export function formatCancelBookingErrorMessage(err: any): string {
-  const status = err?.response?.status ?? err?.status;
-  const code = extractBookingErrorCode(err);
-
-  if (code === 'BOOKING_NOT_CANCELLABLE' || status === 409) {
-    return 'This booking can no longer be cancelled (it may have already ended or been cancelled)';
-  }
-  if (code === 'BOOKING_NOT_FOUND' || status === 404) {
-    return 'Booking not found.';
-  }
-  if (code === 'INVALID_INPUT') {
-    return 'Please enter a reason of at least 10 characters';
-  }
-  if (status === 403 || code === 'FORBIDDEN_ROLE' || code === 'NOT_AN_ADMIN') {
-    return "You don't have permission to cancel bookings.";
-  }
-
-  const serverMsg = err?.response?.data?.message || err?.message;
-  if (serverMsg && typeof serverMsg === 'string') return serverMsg;
-  return 'Failed to cancel booking. Please try again.';
-}
 
 /**
  * Masks mobile numbers in lookup results while keeping leading country/prefix & last 2 digits.

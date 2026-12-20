@@ -12,13 +12,12 @@ import {
   canEditSpaceVerification,
   canToggleSpaceAvailability,
   canManageChecklistItems,
-  formatSpaceErrorMessage,
   formatSpaceIstDate,
   getDefaultSpaceDetailTab,
   getReviewerInitial,
   getRatingBarPercentage,
   formatReviewCountLabel,
-  formatSpaceReviewsErrorMessage,
+  getSpaceDisabledDisplayMode,
 } from './spaces';
 import { AdminSpaceChecklistEntry } from '../types';
 
@@ -223,29 +222,6 @@ test('Role permission helpers match Parking Spaces RBAC rules', () => {
   assert.equal(canManageChecklistItems('fieldofficer'), false);
 });
 
-test('formatSpaceErrorMessage maps backend error codes cleanly', () => {
-  assert.equal(
-    formatSpaceErrorMessage({ response: { status: 404, data: { error: 'SPACE_NOT_FOUND' } } }),
-    'This parking space no longer exists'
-  );
-  assert.equal(
-    formatSpaceErrorMessage({ response: { status: 409, data: { error: 'SPACE_NOT_PENDING' } } }),
-    'This space is no longer pending review. Refreshing...'
-  );
-  assert.equal(
-    formatSpaceErrorMessage({ response: { status: 409, data: { error: 'SPACE_NOT_APPROVED' } } }),
-    'Only approved spaces can be disabled or enabled. Refreshing...'
-  );
-  assert.equal(
-    formatSpaceErrorMessage({ response: { status: 403, data: { error: 'FORBIDDEN_ROLE' } } }, 'list'),
-    "You don't have permission to view parking spaces"
-  );
-  assert.equal(
-    formatSpaceErrorMessage({ response: { status: 403, data: { error: 'FORBIDDEN_ROLE' } } }, 'review'),
-    "Your role can't do this"
-  );
-});
-
 test('getDefaultSpaceDetailTab defaults to Verification for pending and Reviews otherwise', () => {
   assert.equal(getDefaultSpaceDetailTab('pending'), 'verification');
   assert.equal(getDefaultSpaceDetailTab(undefined), 'verification');
@@ -271,21 +247,12 @@ test('Reviews formatting and bar percentage helpers work for edge cases', () => 
   assert.equal(formatSpaceIstDate('2026-12-01T20:00:00Z'), '02 Dec 2026');
 });
 
-test('formatSpaceReviewsErrorMessage maps 404, 403, and generic retry messages cleanly', () => {
-  assert.equal(
-    formatSpaceReviewsErrorMessage({ response: { status: 404, data: { error: 'SPACE_NOT_FOUND' } } }),
-    'This parking space no longer exists'
-  );
-  assert.equal(
-    formatSpaceReviewsErrorMessage({ response: { status: 403, data: { error: 'FORBIDDEN_ROLE' } } }),
-    "You don't have permission to view reviews"
-  );
-  assert.equal(
-    formatSpaceReviewsErrorMessage({ response: { status: 403, data: { error: 'NOT_AN_ADMIN' } } }),
-    "You don't have permission to view reviews"
-  );
-  assert.equal(
-    formatSpaceReviewsErrorMessage({ response: { status: 500, data: { message: 'Internal boom' } } }),
-    'Unable to load reviews. Please try again.'
-  );
+test('getSpaceDisabledDisplayMode distinguishes host-paused vs staff-disabled spaces', () => {
+  assert.equal(getSpaceDisabledDisplayMode('disabled', null), 'host_paused');
+  assert.equal(getSpaceDisabledDisplayMode('disabled', undefined), 'host_paused');
+  assert.equal(getSpaceDisabledDisplayMode('disabled', '   '), 'host_paused');
+  assert.equal(getSpaceDisabledDisplayMode('disabled', 'Gate under repair'), 'staff_disabled');
+  assert.equal(getSpaceDisabledDisplayMode('live', null), 'none');
+  assert.equal(getSpaceDisabledDisplayMode('pending', null), 'none');
+  assert.equal(getSpaceDisabledDisplayMode('rejected', null), 'none');
 });

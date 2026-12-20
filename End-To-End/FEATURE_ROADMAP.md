@@ -19,9 +19,7 @@ Mode selection is governed centrally by `src/config/integration.ts`:
 | **Theme & Color Palette Switcher** | **Real (Local Preference)** | `AdminContext` + `localStorage` | `localStorage` |
 | **User Directory (`/users`)** | **Real** | TanStack Query (`useAdminUsers`) | `usersService` + `apiClient` |
 | **User Bookings — List, Detail, Create + Razorpay, Cancel (`/bookings`)** | **Real** | TanStack Query (`useAdminBookings`) | `bookingsService` + `razorpayCheckout` |
-| **User Bookings — Reschedule** | **Mocked Only** *(hidden in real mode)* | `AdminContext` + `localStorage` | `bookingsService` (mock branch) |
 | **Parking Spaces — List, Detail, Verification, Review, Availability, Checklist, Reviews (`/parking-spaces`)** | **Real** | TanStack Query (`useAdminSpaces`) | `spotsService` + `apiClient` |
-| **Parking Spaces — Add Parking Space** | **Mocked Only** *(hidden in real mode)* | `AdminContext` + `localStorage` | `spotsService.createSpot` |
 | **Operations Overview (`/overview`)** | **Mocked** | `AdminContext` + `localStorage` | `INITIAL_*` / `dashboardService` |
 | **Promotional Banners (`/banners`)** | **Mocked** | Local component state + `localStorage` | `bannersService` |
 | **Revenue & Financial Reports (`/revenue-reports`)** | **Mocked** | `AdminContext` + `localStorage` | `revenueService` + `utils/revenue` |
@@ -48,7 +46,7 @@ Mode selection is governed centrally by `src/config/integration.ts`:
 - **User Parking Spots Tab (`GET /admin/bookings/{id}/spots?page=`)**: Fixed 20-row server pagination, Previous/Next controls.
 - **Block / Unblock Mutation (`PATCH /admin/users/{id}/status`)**: Reason validation, `CANNOT_BLOCK_SELF`, `SUPER_ADMIN_PROTECTED`, and `FORBIDDEN_ROLE` (admin modification protection) 403 handling.
 
-### 3. User Bookings (`/bookings`) — **PARTIAL (Core Real / Reschedule Mocked)**
+### 3. User Bookings (`/bookings`) — **REAL**
 - **Allowed Roles**: `superadmin`, `admin`, `operations`.
 - **Server-Driven List (`GET /admin/bookings`)**: **Real**. Search, status tabs (`all`, `upcoming`, `active`, `completed`, `cancelled` with tab-independent counts), city dropdown (`GET /admin/bookings/booking-cities`), vehicle type (`car` / `bike`), date range filter (`dateFrom`/`dateTo` validation), sorting on all 10 columns, 20-row server pagination, 60s background-paused auto-refetch.
 - **Booking Detail Modal (`GET /admin/bookings/{id}`)**: **Real**. Driver/host contacts, admin-created/cancelled metadata, and payment breakdown (`payments[]`: base price, commission, GST, host payout, total payable, refund amount).
@@ -57,9 +55,8 @@ Mode selection is governed centrally by `src/config/integration.ts`:
   - Execution sequence: `POST /admin/bookings` $\to$ `POST /admin/payments/create-order` $\to$ `https://checkout.razorpay.com/v1/checkout.js` $\to$ `POST /admin/payments/verify` (or `mark-abandoned` / `mark-failed`).
   - Mock mode uses `MockNewBookingModal` + `DemoPaymentModal` via `paymentService` pub-sub.
 - **Cancel Booking (`POST /admin/bookings/{id}/cancel`)**: **Real** (`RealCancelBookingDialog.tsx`). Active-vehicle warning, 10–500 char reason validation, `409 BOOKING_NOT_CANCELLABLE` inline recovery.
-- **Reschedule Booking (`AdminRescheduleDialog.tsx`)**: **Mocked Only** (hidden in UI whenever `isRealApi('bookings')` is `true`). Planned endpoints: `POST /api/AdminBookings/{id}/Reschedule/Preview` & Confirm.
 
-### 4. Parking Spaces & Verification (`/parking-spaces`) — **PARTIAL (Core Real / Add Space Mocked)**
+### 4. Parking Spaces & Verification (`/parking-spaces`) — **REAL**
 - **Allowed Roles**:
   - View / Filter / Reviews / Availability toggle: `superadmin`, `admin`, `operations`, `fieldofficer`.
   - Checklist Verification & Approve/Reject Review: `superadmin`, `admin`, `fieldofficer` (`operations` is read-only / 403).
@@ -70,7 +67,6 @@ Mode selection is governed centrally by `src/config/integration.ts`:
 - **Availability Toggle (`POST /admin/parking-spaces/{id}/availability`)**: **Real** (`SpaceAvailabilityDialog.tsx`). Disable requires 10–500 char internal reason and warns about `upcomingBookingsCount`.
 - **Read-Only Space Reviews Tab (`GET /admin/reviews/{id}?page=1`)**: **Real** (`SpaceReviewsTab.tsx`). Lazy-loaded only when the Reviews tab is opened; renders rating summary breakdown (1–5 stars), `Edited` badge, `"No written review"` fallback, and 20-row server paging.
 - **Global Checklist Manager (`ChecklistManagerDialog.tsx`)**: **Real** (`GET /admin/verification-checklist`, `POST /admin/verification-checklist/create`, `PATCH /admin/verification-checklist/update/{id}`).
-- **Add Parking Space on Behalf of Host (`AddParkingSpotModal.tsx`)**: **Mocked Only** (hidden when `isRealApi('spaces')` is `true`; planned backend endpoint in `API_CONTRACT.md` §8.2).
 
 ### 5. Operations Overview (`/overview`) — **MOCKED**
 - **Current State**: Reads `spots`, `bookings`, `payouts` directly from `AdminContext` (backed by `INITIAL_*` in `src/data/mockData.ts` + `localStorage`). Even when `users`, `bookings`, and `spaces` are in Real API mode, Overview still displays mock data and its `"View"` / `"Inspect"` shortcuts mutate `AdminContext` selections that real-mode `BookingsManager` / `ParkingSpacesManager` do not read.

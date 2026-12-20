@@ -6,10 +6,10 @@ import {
 } from '../../hooks/useAdminSettings';
 import { AdminDirectoryUser } from '../../types';
 import {
-  formatSettingsErrorMessage,
   getRoleDescription,
   getRoleLabel,
 } from '../../utils/settings';
+import { getErrorMessage } from '../../services/apiClient';
 import { maskMobileNumber } from '../../utils/spots';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Avatar } from '../common/Avatar';
@@ -140,9 +140,7 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
       setConfirmOpen(false);
       onClose();
     } catch (err) {
-      setSubmitError(
-        formatSettingsErrorMessage(err, 'Failed to add administrator.')
-      );
+      setSubmitError(getErrorMessage(err));
       setConfirmOpen(false);
     }
   };
@@ -232,10 +230,7 @@ export const AddAdminDialog: React.FC<AddAdminDialogProps> = ({
                     </div>
                   ) : usersQuery.isError ? (
                     <div className="p-3 text-center text-[var(--bad)]">
-                      {formatSettingsErrorMessage(
-                        usersQuery.error,
-                        'Failed to search users.'
-                      )}
+                      {getErrorMessage(usersQuery.error)}
                     </div>
                   ) : searchResults.length === 0 ? (
                     <div className="p-3 text-center text-[var(--text-muted)]">
