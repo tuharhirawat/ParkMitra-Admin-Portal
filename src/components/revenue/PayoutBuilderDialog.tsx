@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ExternalLink, Loader2, X } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Loader2, X } from 'lucide-react';
 import {
   AdminCreatePayoutResponse,
   AdminHostBalance,
@@ -239,6 +239,16 @@ export const PayoutBuilderDialog: React.FC<PayoutBuilderDialogProps> = ({
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
+            </div>
+
+            <div
+              role="note"
+              className="p-3 pm-alert-warn flex items-start gap-2.5 text-xs leading-relaxed"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <p>
+                Check the bookings carefully before creating this payout. Once bookings are added to a payout they cannot be taken out again. Bookings you deselect now stay in Ready to pay and can go into a later payout.
+              </p>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -531,7 +541,7 @@ export const PayoutBuilderDialog: React.FC<PayoutBuilderDialogProps> = ({
           selectedCount
         )} of ${host.hostName}? ${excludedCount} ${bookingWord(
           excludedCount
-        )} are left out and stay in Ready to pay. No money moves until you mark the payout as paid after transferring it.`}
+        )} are left out and stay in Ready to pay. No money moves until you mark the payout as paid after transferring it. Bookings in a payout can't be removed later.`}
         confirmLabel={`Create payout of ${formatINR(selectedAmount)}`}
         variant="primary"
         isLoading={isBusy}
