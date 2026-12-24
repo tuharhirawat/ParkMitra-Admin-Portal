@@ -36,6 +36,7 @@ export const VALID_TABS: AdminTab[] = [
 export const VALID_ROUTES = [
   '/',
   '/login',
+  '/auth/callback',
   '/overview',
   '/bookings',
   '/parking-spaces',

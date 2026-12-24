@@ -73,6 +73,8 @@ interface AdminContextType {
   authLoading: boolean;
   login: (credentials: LoginRequest) => Promise<LoginResponse>;
   logout: () => Promise<void>;
+  refreshSession: () => Promise<AdminUser | null>;
+  restoreSession: (admin: AdminUser) => void;
   canAccessTab: (tab: AdminTab) => boolean;
   actualAdminRole: AdminRole | null;
 
@@ -177,8 +179,16 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
 
-  // Initial session check
+  // Initial session check (skipped on /auth/callback where AuthCallbackView runs GET /AdminAuth/Me directly)
   useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.location.pathname.replace(/\/+$/, '') === '/auth/callback'
+    ) {
+      setAuthLoading(false);
+      return;
+    }
+
     const initializeAuth = async () => {
       try {
         const session = await authService.getSession();
@@ -504,6 +514,31 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return res;
   };
 
+  const restoreSession = useCallback((admin: AdminUser) => {
+    setCurrentUser(admin);
+    setActualAdminRole(admin.role);
+    setIsAuthenticated(true);
+  }, []);
+
+  const refreshSession = useCallback(async (): Promise<AdminUser | null> => {
+    try {
+      const session = await authService.getSession();
+      if (session?.admin) {
+        restoreSession(session.admin);
+        return session.admin;
+      }
+      setCurrentUser(null);
+      setActualAdminRole(null);
+      setIsAuthenticated(false);
+      return null;
+    } catch {
+      setCurrentUser(null);
+      setActualAdminRole(null);
+      setIsAuthenticated(false);
+      return null;
+    }
+  }, [restoreSession]);
+
   const logout = async (): Promise<void> => {
     await authService.logout();
 
@@ -751,6 +786,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         authLoading,
         login,
         logout,
+        refreshSession,
+        restoreSession,
         canAccessTab,
         spots,
         bookings,

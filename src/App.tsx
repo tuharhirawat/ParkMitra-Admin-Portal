@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { Car, Loader2 } from 'lucide-react';
 import { AdminProvider, useAdmin } from './context/AdminContext';
 import { Sidebar } from './components/Sidebar';
 import { TopNav } from './components/TopNav';
@@ -12,6 +13,7 @@ import { SettingsView } from './components/SettingsView';
 import { BannersManager } from './components/BannersManager';
 import { DesignSystemShowcase } from './components/DesignSystemShowcase';
 import { LoginView } from './pages/LoginView';
+import { AuthCallbackView } from './pages/AuthCallbackView';
 import { UnauthorizedView } from './components/UnauthorizedView';
 import { NotFoundView } from './components/NotFoundView';
 import { NewBookingModal } from './components/NewBookingModal';
@@ -22,6 +24,11 @@ import {
   getTabFromPath,
   isValidRoute,
 } from './utils/routes';
+import {
+  DEFAULT_POST_LOGIN_ROUTE,
+  getLoginUrlWithRedirect,
+  safeRedirect,
+} from './utils/adminAuth';
 
 const AdminLayout: React.FC = () => {
   const {
@@ -131,6 +138,40 @@ const Redirect: React.FC<{
   return null;
 };
 
+const RedirectToLogin: React.FC = () => {
+  const { navigate } = useAdmin();
+  const hasRedirectedRef = React.useRef(false);
+
+  useEffect(() => {
+    if (hasRedirectedRef.current) return;
+    hasRedirectedRef.current = true;
+    const target =
+      typeof window !== 'undefined'
+        ? getLoginUrlWithRedirect(`${window.location.pathname}${window.location.search}`)
+        : '/login';
+    navigate(target, true);
+  }, [navigate]);
+
+  return null;
+};
+
+const PostLoginRedirect: React.FC = () => {
+  const { navigate } = useAdmin();
+  const hasRedirectedRef = React.useRef(false);
+
+  useEffect(() => {
+    if (hasRedirectedRef.current) return;
+    hasRedirectedRef.current = true;
+    const redirectTo =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('redirectTo')
+        : null;
+    navigate(safeRedirect(redirectTo), true);
+  }, [navigate]);
+
+  return null;
+};
+
 const RootRouter: React.FC = () => {
   const {
     isAuthenticated,
@@ -140,8 +181,39 @@ const RootRouter: React.FC = () => {
     authLoading,
   } = useAdmin();
 
+  // Public route: must sit outside both authLoading and signed-in guards
+  if (currentPath === '/auth/callback') {
+    return <AuthCallbackView />;
+  }
+
   if (authLoading) {
-    return null;
+    return (
+      <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-transparent text-[var(--text)] transition-colors select-none">
+        <div
+          className="relative w-full max-w-[420px] pm-card p-6 sm:p-8 text-center"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex flex-col items-center mb-5">
+            <div className="w-14 h-14 pm-inner border border-[var(--hairline)] flex items-center justify-center text-[var(--text)] mb-3.5">
+              <Car className="w-7 h-7 text-[var(--text)]" aria-hidden="true" />
+            </div>
+            <div className="flex items-center gap-2">
+              <h1 className="type-page-title text-[var(--text)]">ParkMitra</h1>
+              <span className="text-[10px] font-mono uppercase tracking-wider bg-[var(--input)] text-[var(--text-muted)] px-2.5 py-0.5 rounded-full font-semibold border border-[var(--hairline)]">
+                ADMIN CONSOLE
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-col items-center gap-2.5 py-1">
+            <Loader2 className="w-6 h-6 animate-spin text-[var(--accent)]" aria-hidden="true" />
+            <p className="type-meta text-[var(--text-muted)]">
+              Checking your admin session...
+            </p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   // 1. Legacy route redirects (/spot-verification, /spots-directory -> /parking-spaces)
@@ -150,7 +222,7 @@ const RootRouter: React.FC = () => {
     if (!isAuthenticated) {
       return (
         <>
-          <Redirect to="/login" />
+          <RedirectToLogin />
           <LoginView />
         </>
       );
@@ -178,7 +250,7 @@ const RootRouter: React.FC = () => {
     return <NotFoundView pathname={currentPath} />;
   }
 
-  // 2. /login
+  // 3. /login
   if (currentPath === '/login') {
     if (!isAuthenticated) {
       return <LoginView />;
@@ -190,13 +262,13 @@ const RootRouter: React.FC = () => {
 
     return (
       <>
-        <Redirect to="/overview" />
+        <PostLoginRedirect />
         <AdminLayout />
       </>
     );
   }
 
-  // 3. /
+  // 5. /
   if (currentPath === '/') {
     if (!isAuthenticated) {
       return (
@@ -213,17 +285,17 @@ const RootRouter: React.FC = () => {
 
     return (
       <>
-        <Redirect to="/overview" />
+        <Redirect to={DEFAULT_POST_LOGIN_ROUTE} />
         <AdminLayout />
       </>
     );
   }
 
-  // 4. Any other valid route requires authentication
+  // 5. Any other valid route requires authentication
   if (!isAuthenticated) {
     return (
       <>
-        <Redirect to="/login" />
+        <RedirectToLogin />
         <LoginView />
       </>
     );

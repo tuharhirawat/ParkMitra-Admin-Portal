@@ -26,7 +26,7 @@ $$\text{superadmin} > \text{admin} > \text{operations} > \text{fieldofficer} > \
 
 | Module | Route | Status | Backend Endpoints / Behaviour |
 | :--- | :--- | :---: | :--- |
-| **Authentication** | `/login` | **Integrated** | `POST /AdminAuth/Login`, `GET /AdminAuth/Me`, `POST /AdminAuth/Logout` (`admin_access_token` HttpOnly cookie). |
+| **Authentication** | `/login`, `/auth/callback` | **Integrated** | Configurable via `src/config/authconfig.ts` (currently Google-only in real mode). `GET /api/admin/thirdpartyauth/google/login`, `callback`, `error?key={key}`, `GET /AdminAuth/Me`, `POST /AdminAuth/Logout` (email login `POST /AdminAuth/Login` and mock/demo login preserved). |
 | **Operations Overview** | `/overview` | **Integrated** | `GET /admin/dashboard` (optional `?month=yyyy-MM` in IST; role-scoped `revenue`, `operations`, `verification`). |
 | **User Bookings** | `/bookings` | **Integrated** | `GET /admin/bookings`, `{id}`, `booking-cities`, creation lookups (`available-spaces`, `vehicles`, `bookable-slots`, `price-preview`), `POST /admin/bookings`, `/admin/payments/*`, `POST /admin/bookings/{id}/cancel`. |
 | **Parking Spaces** | `/parking-spaces` | **Integrated** | `GET /admin/parking-spaces`, `filtered-cities`, `{id}`, `GET /admin/reviews/{id}`, `PUT /verification`, `POST /review`, `POST /availability`, `/admin/verification-checklist` (`GET`, `create`, `update/{id}`). |
@@ -115,6 +115,8 @@ $$\text{superadmin} > \text{admin} > \text{operations} > \text{fieldofficer} > \
 │   │   ├── UnauthorizedView.tsx
 │   │   └── UsersManager.tsx
 │   ├── config/
+│   │   ├── authconfig.ts            # AUTH_CONFIG & provider mode helpers (Google-only default)
+│   │   ├── authconfig.test.ts
 │   │   ├── integration.ts           # INTEGRATED_MODULES & isRealApi()
 │   │   └── integration.test.ts
 │   ├── constants/
@@ -139,6 +141,7 @@ $$\text{superadmin} > \text{admin} > \text{operations} > \text{fieldofficer} > \
 │   │   ├── razorpayCheckout.ts
 │   │   └── razorpayCheckout.test.ts
 │   ├── pages/
+│   │   ├── AuthCallbackView.tsx     # /auth/callback OAuth session bootstrap & safe redirect
 │   │   └── LoginView.tsx
 │   ├── services/                    # Axios apiClient + per-module REST & mock services
 │   │   ├── apiClient.ts
@@ -157,6 +160,7 @@ $$\text{superadmin} > \text{admin} > \text{operations} > \text{fieldofficer} > \
 │   │   ├── api.ts
 │   │   └── index.ts
 │   ├── utils/                       # Pure normalization, formatting, validation, RBAC & tests
+│   │   ├── adminAuth.ts             # OAuth URL builder (no duplicate /api) & safe returnTo validation
 │   │   ├── appearance.ts / appearance.test.ts
 │   │   ├── banners.ts / banners.test.ts
 │   │   ├── bookings.ts / bookings.test.ts
@@ -180,6 +184,32 @@ $$\text{superadmin} > \text{admin} > \text{operations} > \text{fieldofficer} > \
 ---
 
 ## 4. Module Guide
+
+### 4.0. Authentication & Google OAuth (`/login`, `/auth/callback`)
+- **Configuration (`src/config/authconfig.ts`)**: Mirrors the User Portal `authconfig` pattern with `AUTH_CONFIG` and helpers (`getEnabledAuthProviders`, `isAuthProviderEnabled`, `hasAnyAuthProvider`, `validateAuthConfig`, `hasEmailAuth`, `hasPhoneAuth`, `hasSocialAuth`, `hasAlternativeAuth`, `isDirectAuthMode`, `isMixedAuthMode`, `isEmailOnlyMode`, `getLoginRoute`).
+  - **Current real-mode configuration**: `google` is enabled (`"Continue with Google"`); `email`, `github`, `apple`, and `phone` are disabled.
+  - **To enable/disable providers**: Toggle the `enabled` boolean in `AUTH_CONFIG` and keep it aligned with the backend `OAuth.AdminAllowedProviders` and `LoginMethods.Admin` settings. Phone login is only rendered when both enabled and supported.
+  - **Preserved email & mock/demo login**: The existing email/password form (`POST /AdminAuth/Login`) remains intact for future activation. When `VITE_USE_MOCKS=true` (`!isRealApi('auth')`), mock/demo email sign-in remains active even while `AUTH_CONFIG.email.enabled` is `false`.
+- **OAuth Flow & Endpoints**:
+  - `GET /api/admin/thirdpartyauth/google/login` — Initiated via full-page browser navigation (`window.location.assign`), never AJAX. Appends `?redirectTo=...` (validated via `safeRedirect`) only when a return path is present. Path resolution checks whether `VITE_API_BASE_URL` already ends with `/api` to avoid duplicate `/api/api`.
+  - `GET /api/admin/thirdpartyauth/callback` — Backend OAuth callback sets the `HttpOnly` `admin_access_token` cookie and redirects to `/auth/callback` (optional `?redirectTo=...`) or `/login?error_key={key}` on failure.
+  - `GET /api/admin/thirdpartyauth/error?key={key}` — Called by `/login` with no credentials (`withCredentials: false`) when `error_key` is present; displays the backend message as plain text (or `"Google sign-in failed. Please try again."`) and strips `error_key` from the URL via `history.replaceState`.
+  - `GET /AdminAuth/Me` — Called by the public `/auth/callback` route and on app bootstrap (`withCredentials: true`) to restore the admin session. After success, navigates (replace) to `safeRedirect(redirectTo)` or `/overview`; on failure, navigates to `/login` and displays `getErrorMessage(error)`.
+- **Admin Authorization Requirement**: Google sign-in never auto-creates admin accounts or grants privileges. Only existing authorized ParkMitra admins whose Google account matches their registered admin email are permitted access by the backend.
+- **Required Backend Configuration**:
+  ```json
+  {
+    "OAuth": {
+      "AdminAllowedProviders": ["google"]
+    },
+    "LoginMethods": {
+      "Admin": {
+        "EmailLoginEnabled": false,
+        "GoogleLoginEnabled": true
+      }
+    }
+  }
+  ```
 
 ### 4.1. Operations Overview (`/overview`)
 - **Endpoints**: `GET /admin/dashboard` (optional `?month=yyyy-MM` in IST).
@@ -341,7 +371,7 @@ Runs **93 tests across 13 `*.test.ts` files**:
 - `src/utils/appearance.test.ts`, `banners.test.ts`, `bookings.test.ts`, `dashboard.test.ts`, `revenue.test.ts`, `routes.test.ts`, `settings.test.ts`, `spaces.test.ts`, `spots.test.ts`, `theme.test.ts`, `users.test.ts`
 
 ### Local ASP.NET Core & Cross-Origin Cookie Notes
-Run the ASP.NET Core API with its HTTPS profile and `AllowCredentials()` CORS matching the portal origin (`http://localhost:3000` or your Dev Tunnel / preview domain). In cloud preview iframes where the SPA origin differs from `localhost`, browsers treat `admin_access_token` as a third-party cookie—allow third-party cookies for the preview origin or run locally on `http://localhost:3000` / HTTPS Dev Tunnel.
+Run the ASP.NET Core API with its HTTPS profile, matching Google OAuth redirect URI / backend `OAuth.AdminAllowedProviders` + `LoginMethods.Admin` settings, and `AllowCredentials()` CORS matching the portal origin (`http://localhost:3000` or your Dev Tunnel / preview domain). In cloud preview iframes where the SPA origin differs from `localhost`, browsers treat `admin_access_token` as a third-party cookie—allow third-party cookies for the preview origin or run locally on `http://localhost:3000` / HTTPS Dev Tunnel. Ensure `/auth/callback` and `/login` are allowed redirect origins on the backend.
 
 ---
 
@@ -349,7 +379,7 @@ Run the ASP.NET Core API with its HTTPS profile and `AllowCredentials()` CORS ma
 
 The portal compiles to a static SPA in `dist/` via `npm run build` (`vite build`).
 
-1. **Static Host SPA Rewrite**: Configure your static host (Nginx, Cloudflare Pages, Netlify, Vercel, S3/CloudFront) to rewrite all non-file routes to `/index.html` (`200 OK`) so clean URLs (`/overview`, `/bookings`, `/parking-spaces`, `/users`, `/banners`, `/revenue-reports`, `/settings`, `/design`, `/login`) work directly on deep-links and browser refreshes. Unknown routes still render `NotFoundView` client-side while preserving the URL.
+1. **Static Host SPA Rewrite**: Configure your static host (Nginx, Cloudflare Pages, Netlify, Vercel, S3/CloudFront) to rewrite all non-file routes to `/index.html` (`200 OK`) so clean URLs (`/overview`, `/bookings`, `/parking-spaces`, `/users`, `/banners`, `/revenue-reports`, `/settings`, `/design`, `/login`, `/auth/callback`) work directly on deep-links and browser refreshes. Unknown routes still render `NotFoundView` client-side while preserving the URL.
 2. **Build-Time Environment Variables**:
    - `VITE_API_BASE_URL` — Public HTTPS URL of your production API (e.g. `https://api.parkmitra.in/api`).
    - `VITE_USE_MOCKS` — `false` (or omitted) for production.

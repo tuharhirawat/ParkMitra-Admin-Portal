@@ -1,4 +1,5 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
+import { getLoginUrlWithRedirect } from '../utils/adminAuth';
 
 /**
  * Shared HTTP API client for ParkMitra Admin Portal.
@@ -6,11 +7,12 @@ import axios, { AxiosInstance, AxiosError } from 'axios';
  * No Authorization header and no frontend token storage.
  * A 401 response redirects to /login.
  */
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'https://localhost:7111/api';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://localhost:7111/api';
 
 export const apiClient: AxiosInstance = axios.create({
-  baseURL,
+  baseURL: API_BASE_URL,
   withCredentials: true,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -24,6 +26,17 @@ export function getErrorMessage(error: unknown): string {
   if (typeof message === 'string' && message.trim()) return message;
   if (!e?.response) return "Can't reach the server. Check your connection and try again.";
   return 'Something went wrong. Please try again.';
+}
+
+export function setAuthRedirectMessage(message: string): void {
+  if (typeof window === 'undefined') return;
+  const trimmed = message.trim();
+  if (!trimmed) return;
+  try {
+    window.sessionStorage.setItem(AUTH_REDIRECT_MESSAGE_KEY, trimmed);
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function consumeAuthRedirectMessage(): string | null {
@@ -53,13 +66,11 @@ apiClient.interceptors.response.use(
     ) {
       const serverMsg = error.response.data?.message;
       if (typeof serverMsg === 'string' && serverMsg.trim()) {
-        try {
-          window.sessionStorage.setItem(AUTH_REDIRECT_MESSAGE_KEY, serverMsg.trim());
-        } catch {
-          // ignore storage errors
-        }
+        setAuthRedirectMessage(serverMsg);
       }
-      window.location.href = '/login';
+      window.location.href = getLoginUrlWithRedirect(
+        `${window.location.pathname}${window.location.search}`
+      );
     }
 
     return Promise.reject(error);

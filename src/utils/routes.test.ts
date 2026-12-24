@@ -21,6 +21,7 @@ test('normalizePath cleans trailing slashes without altering root', () => {
 
 test('isValidRoute correctly identifies all valid admin routes', () => {
   assert.strictEqual(isValidRoute('/login'), true);
+  assert.strictEqual(isValidRoute('/auth/callback'), true);
   assert.strictEqual(isValidRoute('/overview'), true);
   assert.strictEqual(isValidRoute('/bookings'), true);
   assert.strictEqual(isValidRoute('/parking-spaces'), true);

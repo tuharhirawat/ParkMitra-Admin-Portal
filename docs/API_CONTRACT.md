@@ -179,6 +179,41 @@ Clears the `admin_access_token` cookie.
 }
 ```
 
+### 3.4. Admin Third-Party OAuth Endpoints (`/api/admin/thirdpartyauth`)
+**Portal Routes**: `/login` (provider buttons & `?error_key={key}` handling), `/auth/callback` (session restoration & safe redirect).
+
+**Frontend Configuration (`src/config/authconfig.ts`)**: Mirrors the User Portal `authconfig` structure. Initially `google` is enabled (`"Continue with Google"`) and `email`, `github`, `apple`, and `phone` are disabled. Toggle `enabled` in `AUTH_CONFIG` to activate/deactivate providers while keeping it consistent with backend configuration. Email login (`POST /AdminAuth/Login`) and mock/demo login (`VITE_USE_MOCKS=true`) remain preserved.
+
+**URL Resolution**: Frontend helpers check whether `VITE_API_BASE_URL` already ends with `/api` before appending `/admin/thirdpartyauth/...` so `/api/api/...` is never produced.
+
+| Purpose | Method & Path | Behaviour |
+| :--- | :--- | :--- |
+| **Start Google OAuth** | `GET /api/admin/thirdpartyauth/google/login` | Initiated with full-page browser navigation (`window.location.assign`), never AJAX. Appends `?redirectTo=...` (validated via `safeRedirect`) only when a return path is present. |
+| **OAuth Callback** | `GET /api/admin/thirdpartyauth/callback` | Backend validates provider response and admin authorization, sets `HttpOnly` `admin_access_token` cookie, and redirects to `/auth/callback` (optional `?redirectTo=...`) or `/login?error_key={key}` on failure. |
+| **OAuth Error Lookup** | `GET /api/admin/thirdpartyauth/error?key={key}` | Called from `/login` with `withCredentials: false` when `error_key` is present; returns `{ "message": "..." }`. Frontend displays the message as plain text (or `"Google sign-in failed. Please try again."`) and removes `error_key` with `history.replaceState`. |
+
+**Frontend `/auth/callback` Flow**:
+1. Public route (outside `authLoading` and signed-in guards) shows `"Signing you in..."`.
+2. Calls `GET /AdminAuth/Me` with `withCredentials: true` to restore the admin session without reading cookies in JavaScript or storing access tokens in storage.
+3. On success, navigates (replace) to `safeRedirect(redirectTo)` (must start with `/`, not `//`, no backslash or control chars, `<= 500` chars; otherwise `/overview`). On failure, redirects to `/login` and displays `getErrorMessage(error)`.
+
+**Authorization Rule**: Google OAuth never auto-creates admin accounts or grants privileges. Only existing authorized ParkMitra admins whose Google account matches their registered admin email are permitted access.
+
+**Required Backend Configuration**:
+```json
+{
+  "OAuth": {
+    "AdminAllowedProviders": ["google"]
+  },
+  "LoginMethods": {
+    "Admin": {
+      "EmailLoginEnabled": false,
+      "GoogleLoginEnabled": true
+    }
+  }
+}
+```
+
 ---
 
 ## 4. Operations Overview Endpoint (`/admin/dashboard`)
